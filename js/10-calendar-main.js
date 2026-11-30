@@ -2335,16 +2335,17 @@ document.addEventListener('pointerdown',e=>{
     else if(u.tool==='tpl')bmTplStart(e);
     else if(u.tool==='paint')bmPaintStart(e);
     else if(u.tool==='fog')bmFgStart(e);
+    else if(u.tool==='hz')bmHzStart(e);
     else{const k=e.target.closest('.bmt,.bmk');if(k)bmDragStart(k,e);}
   }
 });
 /* a picture inside a token must never start the browser's own picture drag, which would cancel ours */
 document.addEventListener('dragstart',e=>{if(e.target&&e.target.closest&&e.target.closest('#bmmap'))e.preventDefault();});
-document.addEventListener('pointermove',e=>{if(ntFrDrag)ntFrameMove(e);if(bmDrag)bmDragMove(e);if(bmRl)bmRulerMove(e);if(bmTp)bmTplMove(e);if(bmPn)bmPaintMove(e);if(bmFp)bmFgMove(e);});
-const pointerEnd=()=>{if(ntFrDrag)ntFrameEnd();if(bmDrag)bmDragEnd();if(bmRl)bmRulerEnd();if(bmTp)bmTplEnd();if(bmPn)bmPaintEnd();if(bmFp)bmFgEnd();};
+document.addEventListener('pointermove',e=>{if(ntFrDrag)ntFrameMove(e);if(bmDrag)bmDragMove(e);if(bmRl)bmRulerMove(e);if(bmTp)bmTplMove(e);if(bmPn)bmPaintMove(e);if(bmFp)bmFgMove(e);if(bmHp)bmHzMove(e);});
+const pointerEnd=()=>{if(ntFrDrag)ntFrameEnd();if(bmDrag)bmDragEnd();if(bmRl)bmRulerEnd();if(bmTp)bmTplEnd();if(bmPn)bmPaintEnd();if(bmFp)bmFgEnd();if(bmHp)bmHzEnd();};
 document.addEventListener('pointerup',pointerEnd);
 document.addEventListener('pointercancel',pointerEnd);
-document.addEventListener('lostpointercapture',e=>{if(e.target&&e.target.closest&&(bmDrag||bmRl||bmTp||bmPn||bmFp))setTimeout(pointerEnd,0);});
+document.addEventListener('lostpointercapture',e=>{if(e.target&&e.target.closest&&(bmDrag||bmRl||bmTp||bmPn||bmFp||bmHp))setTimeout(pointerEnd,0);});
 document.addEventListener('focusout',e=>{
   const t=e.target;
   if(t&&t.dataset&&t.dataset.b)onSpeciesChange(t);
@@ -2358,6 +2359,7 @@ document.addEventListener('keydown',e=>{
   }
   if(e.target&&e.target.classList&&e.target.classList.contains('ptr')&&e.target.classList.contains('edit')&&ntFrameKey(e.target,e))return;
   if(e.target&&e.target.classList&&(e.target.classList.contains('bmt')||e.target.classList.contains('bmk'))&&bmKey(e.target,e))return;
+  if(bmUndoKey(e))return;
   if(e.key==='Escape'&&S.ui.bm&&S.ui.bm.full&&!S.ui.lbx){e.preventDefault();bmFs(false);return;}
   if(e.key==='Escape'&&tipId)hideTip(true);
   if(e.key==='Escape'&&S.ui.navOpen){S.ui.navOpen=false;render();const m=$('.menu-btn');if(m)m.focus({preventScroll:true});}

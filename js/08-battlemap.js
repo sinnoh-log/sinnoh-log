@@ -34,7 +34,10 @@ function bmCfg(){
     grid:d.grid!==false,name:String(d.name||''),src:d.blank?'':(adm?S.bmGmSrc:S.bmSrc),live:adm?!!d.live:true,adm,
     ter:Array.isArray(d.ter)?d.ter.map(String):[],tsh:d.tsh!==false,wt:d.wt!==false,mk:obj(d.mk),tp:obj(d.tp),
     fg:d.fg===true,fa:d.fa!==false,fv:clamp(Math.round(num(d.fv))||6,1,30),fw:d.fw!==false,
-    fz:adm&&Array.isArray(d.fz)?d.fz.map(String):[],fr:!adm&&Array.isArray(d.fr)?d.fr.map(String):[]};
+    fz:adm&&Array.isArray(d.fz)?d.fz.map(String):[],fr:!adm&&Array.isArray(d.fr)?d.fr.map(String):[],
+    /* Updates 75 and 76: hazards, light, terrain stages and the look of a blank grid */
+    hz:Array.isArray(d.hz)?d.hz.map(String):[],hzs:d.hzs!==false,lt:['d','k','t'].indexOf(d.lt)>=0?d.lt:'b',ltt:d.ltt===true,
+    th:typeof d.th==='string'?d.th:'',st:adm?obj(d.st):{},stc:adm?String(d.stc||''):''};
 }
 /* the picture comes in chunks: put them together once every one has arrived */
 function bmJoin(chunks,n,v){
@@ -77,15 +80,16 @@ function bmTokens(cfg){
     if(c.s==='a'){
       const m=getLocal('p',c.r)||{},bp=m.bpos;
       const ok=!!bp&&num(bp.v)===cfg.v&&num(bp.x)>=0&&num(bp.y)>=0;
-      out.push({cid,side:'a',v,x:ok?num(bp.x):-1,y:ok?num(bp.y):-1,placed:ok,fp:bmFoot(m.size),mine:canEditT(v.uid),vis:true});
+      out.push({cid,side:'a',v,x:ok?num(bp.x):-1,y:ok?num(bp.y):-1,placed:ok,fp:bmFoot(m.size),mine:canEditT(v.uid),vis:true,tm:ok&&bp.tm?bp.tm:null});
     }else{
       const e=gm?(bmG().f||{})[cid]:((S.bmap||{}).f||{})[cid];
       const ok=!!e&&num(e.x)>=0&&num(e.y)>=0;
       const fp=gm?bmFoot((foeOf(cid)||{}).sz):clamp(Math.round(num(e&&e.s))||1,1,4);
-      out.push({cid,side:'f',al:!!c.al,v,x:ok?num(e.x):-1,y:ok?num(e.y):-1,placed:ok,fp,mine:gm,vis:gm?(ok&&num(e.vis)>0):true});
+      out.push({cid,side:'f',al:!!c.al,v,x:ok?num(e.x):-1,y:ok?num(e.y):-1,placed:ok,fp,mine:gm,vis:gm?(ok&&num(e.vis)>0):true,tm:ok&&e.tm?e.tm:null});
     }
   });
   bmTrainerToks(cfg,out);
+  bmRideResolve(out);
   return out;
 }
 /* ----- trainer tokens: every player with a Pokémon in the battle, and every NPC trainer whose Pokémon are foes.
@@ -104,21 +108,21 @@ function bmTrainerToks(cfg,out){
     const t=S.trainers[uid],bp=t.bpos,ok=!!bp&&num(bp.v)===cfg.v&&num(bp.x)>=0&&num(bp.y)>=0;
     const hp=t.hp&&num(t.hp.max)>0?{cur:num(t.hp.cur),max:num(t.hp.max)}:null;
     const v={name:tName(t),owner:tName(t),uid,hp,showHp:2,down:!!hp&&hp.cur<=0,status:'',types:[],tr:t,side:'t'};
-    out.push({cid:'tr_'+uid,side:'t',v,x:ok?num(bp.x):-1,y:ok?num(bp.y):-1,placed:ok,fp:1,mine:canEditT(uid),vis:true});
+    out.push({cid:'tr_'+uid,side:'t',v,x:ok?num(bp.x):-1,y:ok?num(bp.y):-1,placed:ok,fp:1,mine:canEditT(uid),vis:true,tm:ok&&bp.tm?bp.tm:null,ride:!!bp&&num(bp.v)===cfg.v&&bp.ride?String(bp.ride):''});
   });
   if(gm){
     const tn=bmG().tn||{};
     nts.forEach(id=>{
       const nt=NTS()[id],e=tn[id],ok=!!e&&num(e.x)>=0&&num(e.y)>=0;
       const v={name:ntName(nt),owner:'NPC trainer',hp:null,showHp:0,down:false,status:'',types:[],nt,side:'n'};
-      out.push({cid:'nt_'+id,side:'n',v,x:ok?num(e.x):-1,y:ok?num(e.y):-1,placed:ok,fp:1,mine:true,vis:ok&&num(e.vis)>0});
+      out.push({cid:'nt_'+id,side:'n',v,x:ok?num(e.x):-1,y:ok?num(e.y):-1,placed:ok,fp:1,mine:true,vis:ok&&num(e.vis)>0,tm:ok&&e.tm?e.tm:null,ride:e&&e.ride?String(e.ride):''});
     });
   }else{
     const tn=(S.bmap||{}).tn||{};
     Object.keys(tn).forEach(id=>{
       const e=tn[id];
       const v={name:String(e.n||'Trainer'),owner:'Trainer',hp:null,showHp:0,down:false,status:'',types:[],side:'n'};
-      out.push({cid:'nt_'+id,side:'n',v,x:num(e.x),y:num(e.y),placed:true,fp:1,mine:false,vis:true});
+      out.push({cid:'nt_'+id,side:'n',v,x:num(e.x),y:num(e.y),placed:true,fp:1,mine:false,vis:true,ride:e.r?String(e.r):''});
     });
   }
 }
@@ -142,14 +146,17 @@ function bmTok(cfg,t){
 function bmClampXY(cfg,t,x,y){
   return {x:clamp(Math.round(x),0,Math.max(0,cfg.cols-t.fp)),y:clamp(Math.round(y),0,Math.max(0,cfg.rows-t.fp))};
 }
-/* o.free: the square was already checked (a drag does that as it goes) or the GM chose to ignore walls */
+/* o.free: the square was already checked (a drag does that as it goes) or the GM chose to ignore walls.
+   o.gmFree: the GM held Shift, so nothing is counted and no hazard goes off. o.path: the squares a drag went over. */
 function bmSetPos(cid,x,y,o){
   const cfg=bmCfg();
   if(!cfg)return;
   const t=bmTokens(cfg).find(k=>k.cid===cid);
   if(!t||!t.mine)return;
+  o=o||{};
+  if(t.riding&&!S.me.admin){toast(t.v.name+' is riding. Tap Get off first.');return;}
   let p=bmClampXY(cfg,t,x,y),msg='';
-  if(!(o&&o.free)&&bmWallsOn(cfg)){
+  if(!o.free&&bmWallsOn(cfg)){
     if(!t.placed){
       if(bmFootBlocked(cfg,t.fp,p.x,p.y)){toast('That square is a wall.');return;}
     }else{
@@ -161,28 +168,52 @@ function bmSetPos(cid,x,y,o){
       p={x:r.x,y:r.y};
     }
   }
+  /* Update 75: on its own turn a move is counted against its movement, and hazards on the way go off */
+  let tm=t.tm||null,hzMsg='';
+  if(t.placed&&!t.riding&&!o.gmFree&&bmActing(t)&&(p.x!==t.x||p.y!==t.y)){
+    let path=Array.isArray(o.path)&&o.path.length?o.path.map(c=>[num(c[0]),num(c[1])]):bmLinePath({x:t.x,y:t.y},p);
+    const end=path[path.length-1];
+    if(!end||end[0]!==p.x||end[1]!==p.y)path.push([p.x,p.y]);
+    let hz=bmHzHits(cfg,t,path);
+    if(hz.stop>=0){
+      const sp=path[hz.stop];
+      if(sp[0]!==p.x||sp[1]!==p.y){p={x:sp[0],y:sp[1]};path=path.slice(0,hz.stop+1);hz=bmHzHits(cfg,t,path);}
+      msg=(msg?msg+' ':'')+'Sticky Web stopped it: it keeps going this action only on an Attack check (15).';
+    }
+    const k=bmTurnKey(),prev=bmTmNow(t)||{k,n:0,hz:[],b:bmMoveSq(t,cfg)},al=bmAllow(t,cfg);
+    const n=num(prev.n)+bmPathCost(cfg,t,{x:t.x,y:t.y},p);
+    tm={k,n,b:num(prev.b)||bmMoveSq(t,cfg),hz:(Array.isArray(prev.hz)?prev.hz:[]).concat(hz.hits.map(z=>({k:z.k,x:z.x,y:z.y}))).slice(-12)};
+    if(hz.hits.length)hzMsg=bmHzHitText(t.v.name,hz.hits);
+    if(n>al)msg=(msg?msg+' ':'')+t.v.name+' has moved '+n+' squares this turn: '+(n-al)+' more than its '+al+'.';
+  }
+  if(!o.gmFree&&t.side!=='t'&&t.side!=='n'&&bmMoveKind(t).sink&&bmFootTer(cfg,t.fp,p.x,p.y).w)msg=(msg?msg+' ':'')+t.v.name+' cannot swim (Sinker).';
+  const snap=S.me.admin?bmPosSnap(t):null;
+  const tmF=tm?{tm}:{};
   if(t.side==='t'){
-    edit('t',cid.slice(3),'bpos',{x:p.x,y:p.y,v:cfg.v});
+    edit('t',cid.slice(3),'bpos',Object.assign({x:p.x,y:p.y,v:cfg.v},tmF));
   }else if(t.side==='n'){
     const id=cid.slice(3),old=(bmG().tn||{})[id]||{};
-    edit('bg','bmap','tn.'+id,{x:p.x,y:p.y,vis:num(old.vis)>0?1:0});
+    edit('bg','bmap','tn.'+id,Object.assign({x:p.x,y:p.y,vis:num(old.vis)>0?1:0},tmF));
     bmSync();
   }else if(t.side==='a'){
-    edit('p',btC(cid).r,'bpos',{x:p.x,y:p.y,v:cfg.v});
+    edit('p',btC(cid).r,'bpos',Object.assign({x:p.x,y:p.y,v:cfg.v},tmF));
   }else{
     const old=(bmG().f||{})[cid];
     /* an ally (Update 64) is on the table's map as soon as it is placed */
-    edit('bg','bmap','f.'+cid,{x:p.x,y:p.y,vis:old?(num(old.vis)>0?1:0):(t.al?1:0)});
+    edit('bg','bmap','f.'+cid,Object.assign({x:p.x,y:p.y,vis:old?(num(old.vis)>0?1:0):(t.al?1:0)},tmF));
     bmSync();
   }
+  if(snap)bmUndoPush((t.placed?'Move ':'Place ')+t.v.name,[snap]);
   /* said after the save has started, or "Saving…" would replace it */
-  if(msg)toast(msg);
+  const say=[msg,hzMsg].filter(Boolean).join(' ');
+  if(say)toast(say);
   if(t.side==='a'||t.side==='t')bmFogSoon();
 }
 function bmOff(cid){
   const cfg=bmCfg();
   const t=cfg&&bmTokens(cfg).find(k=>k.cid===cid);
   if(!t||!t.mine)return;
+  if(S.me.admin)bmUndoPush('Take '+t.v.name+' off the map',[bmPosSnap(t)]);
   if(t.side==='t'){edit('t',cid.slice(3),'bpos',null);bmFogSoon();}
   else if(t.side==='n'){const tn=Object.assign({},bmG().tn||{});delete tn[cid.slice(3)];edit('bg','bmap','tn',tn);bmSync();}
   else if(t.side==='a'){edit('p',btC(cid).r,'bpos',null);bmFogSoon();}
@@ -236,8 +267,10 @@ function bmSync(){
   Object.keys(tnKeep).forEach(id=>{
     const e=tnKeep[id];
     if(num(e.vis)>0&&num(e.x)>=0){
-      if(fe&&!bmRowsSeen(fe,num(e.x),num(e.y),1))return;
       const p=ntPub(id);
+      /* riding (Update 75): they go where the foe they ride is, and only if the table can see that foe */
+      if(e.ride){const m=pubF[e.ride];if(!m)return;pubTn[id]={x:m.x,y:m.y,n:p&&p.n?String(p.n):'Trainer',r:String(e.ride)};return;}
+      if(fe&&!bmRowsSeen(fe,num(e.x),num(e.y),1))return;
       pubTn[id]={x:num(e.x),y:num(e.y),n:p&&p.n?String(p.n):'Trainer'};
     }
   });
@@ -250,6 +283,7 @@ function bmSync(){
     if(m&&num(m.vis)>0&&num(m.x)>=0&&num(m.y)>=0){
       if(fe&&((fe[num(m.y)]||'')[num(m.x)]||'.')==='.')return;
       mkPub[id]={x:num(m.x),y:num(m.y),k:String(m.k||'note'),l:String(m.l||'')};
+      if(m.k==='lamp')mkPub[id].r=clamp(Math.round(num(m.r))||4,1,12);
     }
   });
   Object.keys(g.tp||{}).forEach(id=>{
@@ -265,7 +299,12 @@ function bmSync(){
       tpPub[id]=o;
     }
   });
-  const want={on:true,v:g.v,w:num(g.w),h:num(g.h),blank:!!g.blank,gx:Math.max(4,num(g.gx)||50),ox:num(g.ox),oy:num(g.oy),grid:g.grid!==false,name:String(g.name||''),f:pubF,tn:pubTn,ter,wt:g.wt!==false,mk:mkPub,tp:tpPub,fg:!!fe,fr:fe||[]};
+  /* hazards (Update 75), when the GM shows them, and not from covered squares */
+  let hz=g.hzs===false||!Array.isArray(g.hz)?[]:g.hz.map(String);
+  if(fe)hz=bmTerPack(hz.map((r,y)=>{let o='';for(let x=0;x<r.length;x++)o+=((fe[y]||'')[x]||'.')==='.'?'.':r[x];return o;}));
+  else hz=bmTerPack(hz);
+  const want={on:true,v:g.v,w:num(g.w),h:num(g.h),blank:!!g.blank,gx:Math.max(4,num(g.gx)||50),ox:num(g.ox),oy:num(g.oy),grid:g.grid!==false,name:String(g.name||''),f:pubF,tn:pubTn,ter,wt:g.wt!==false,mk:mkPub,tp:tpPub,fg:!!fe,fr:fe||[],
+    hz,th:typeof g.th==='string'?g.th:'',lt:['d','k','t'].indexOf(g.lt)>=0?g.lt:'b'};
   const cur=S.bmap||{};
   Object.keys(want).forEach(k=>{if(JSON.stringify(cur[k])!==JSON.stringify(want[k]))edit('bm','bmap',k,want[k]);});
 }
@@ -338,7 +377,7 @@ async function bmBlank(){
   setStatus('busy');
   await bmHidePublic();
   for(let i=0;i<oldN;i++)await S.db.collection('gm').doc('bmi_'+i).delete();
-  const doc={v,name:'Blank grid',w:cols*50,h:rows*50,blank:true,n:0,gx:50,ox:0,oy:0,grid:true,live:false,f:{}};
+  const doc={v,name:bmThOk(u.th)?BM_THK[u.th]:'Blank grid',w:cols*50,h:rows*50,blank:true,n:0,gx:50,ox:0,oy:0,grid:true,live:false,f:{},th:bmThOk(u.th)?u.th:''};
   putLocal('bg','bmap',doc);save('bg','bmap',doc,{create:true});
   S.ui.bm.sel='';S.ui.bm.setup=true;
   toast('Blank grid added. Show it to the players when you are ready.',true);
@@ -361,7 +400,7 @@ function bmClearTokens(){
     const c=BT().c[cid];
     if(c&&c.s==='a'){const m=getLocal('p',c.r);if(m&&m.bpos)edit('p',c.r,'bpos',null);}
   });
-  if(bmG().v){edit('bg','bmap','f',{});if(Object.keys(bmG().tp||{}).length)edit('bg','bmap','tp',{});bmSync();}
+  if(bmG().v){edit('bg','bmap','f',{});if(Object.keys(bmG().tp||{}).length)edit('bg','bmap','tp',{});if(Array.isArray(bmG().hz)&&bmG().hz.length)edit('bg','bmap','hz',[]);bmSync();}
 }
 function bmCols(){
   const g=bmG(),n=Math.round(num(S.ui.bm.cn));
@@ -403,7 +442,7 @@ function bmPoint(e){
 const bmCellOf=(cfg,p)=>({x:clamp(Math.floor((p.ix-cfg.ox)/cfg.gx),0,cfg.cols-1),y:clamp(Math.floor((p.iy-cfg.oy)/cfg.gx),0,cfg.rows-1)});
 function bmDragStart(tok,e){
   const u=S.ui.bm;
-  if(u.ruler||u.cal||u.tool==='tpl'||u.tool==='paint'||u.tool==='fog')return;
+  if(u.ruler||u.cal||u.tool==='tpl'||u.tool==='paint'||u.tool==='fog'||u.tool==='hz')return;
   const cfg=bmCfg();
   if(!cfg)return;
   let t;
@@ -414,10 +453,11 @@ function bmDragStart(tok,e){
     t={cid:'mk:'+tok.dataset.id,mkId:tok.dataset.id,x:num(m.x),y:num(m.y),fp:1,mine:true,placed:true};
   }else{
     t=bmTokens(cfg).find(k=>k.cid===tok.dataset.cid);
-    if(!t||!t.mine||!t.placed)return;
+    if(!t||!t.mine||!t.placed||t.riding)return;
   }
   const r=bmMapEl().getBoundingClientRect();
-  bmDrag={cid:t.cid,mkId:t.mkId||'',el:tok,x0:e.clientX,y0:e.clientY,t,cfg,sc:r.width/cfg.w,moved:false,cell:{x:t.x,y:t.y},walls:!t.mkId&&bmWallsOn(cfg),blk:false};
+  bmDrag={cid:t.cid,mkId:t.mkId||'',el:tok,x0:e.clientX,y0:e.clientY,t,cfg,sc:r.width/cfg.w,moved:false,cell:{x:t.x,y:t.y},walls:!t.mkId&&bmWallsOn(cfg),blk:false,
+    path:[],gmf:false,act:!t.mkId&&bmActing(t),used:t.mkId?0:bmUsed(t),al:t.mkId?0:bmAllow(t,cfg)};
   try{tok.setPointerCapture(e.pointerId);}catch(err){}
   bmBusy=true;
 }
@@ -430,12 +470,18 @@ function bmDragMove(e){
   const sq=d.cfg.gx*d.sc;
   const want=bmClampXY(d.cfg,d.t,d.t.x+dx/sq,d.t.y+dy/sq);
   /* the token follows the finger one square at a time and stops in front of a wall (the GM can hold Shift to go through) */
+  const was=d.cell;
+  if(bmFree(e))d.gmf=true;
   if(d.walls&&!bmFree(e)){const r=bmWalk(d.cfg,d.t.fp,d.cell,want);d.cell={x:r.x,y:r.y};d.blk=r.blocked;}
   else{d.cell=want;d.blk=false;}
+  /* the squares the drag goes over, for the hazards (Update 75) */
+  if(!d.mkId&&(d.cell.x!==was.x||d.cell.y!==was.y))d.path=d.path.concat(bmLinePath(was,d.cell)).slice(-400);
   d.el.classList.toggle('blk',d.blk);
   d.el.style.left=bmPct(d.cfg.ox+d.cell.x*d.cfg.gx,d.cfg.w);
   d.el.style.top=bmPct(d.cfg.oy+d.cell.y*d.cfg.gx,d.cfg.h);
-  d.el.setAttribute('data-moved',Math.max(Math.abs(d.cell.x-d.t.x),Math.abs(d.cell.y-d.t.y))+' sq'+(d.blk?' · wall':''));
+  const nq=d.mkId?Math.max(Math.abs(d.cell.x-d.t.x),Math.abs(d.cell.y-d.t.y)):bmPathCost(d.cfg,d.t,{x:d.t.x,y:d.t.y},d.cell);
+  d.el.setAttribute('data-moved',nq+' sq'+(d.act&&!d.gmf?' · '+(d.used+nq)+' of '+d.al:'')+(d.blk?' · wall':''));
+  d.el.classList.toggle('over',!!(d.act&&!d.gmf&&d.used+nq>d.al));
 }
 function bmDragEnd(){
   const d=bmDrag;
@@ -448,7 +494,7 @@ function bmDragEnd(){
       if(d.cell.x!==d.t.x||d.cell.y!==d.t.y)bmMkMove(d.mkId,d.cell.x,d.cell.y);
       S.ui.bm.msel=d.mkId;S.ui.bm.sel='';
     }else{
-      if(d.cell.x!==d.t.x||d.cell.y!==d.t.y)bmSetPos(d.cid,d.cell.x,d.cell.y,{free:true});
+      if(d.cell.x!==d.t.x||d.cell.y!==d.t.y)bmSetPos(d.cid,d.cell.x,d.cell.y,{free:true,path:d.path,gmFree:d.gmf});
       if(d.blk)toast(d.cell.x!==d.t.x||d.cell.y!==d.t.y?'A wall stopped it.':'A wall is in the way.');
       S.ui.bm.sel=d.cid;S.ui.bm.msel='';
     }
@@ -551,7 +597,18 @@ function bmTurnBar(){
   const cur=b.turn&&ord.indexOf(b.turn)>=0?b.turn:'';
   const cv=cur?btInfo(cur,gm):null;
   const mine=cv&&(cv.side==='a'||cv.side==='t')&&canEditT(cv.uid);
-  return h`<div class="row sp bmturn">${b.on&&cv?h`<p class="bnow ${mine?'mine':''}"><b>Round ${num(b.round)||1}</b> · ${mine?'Your turn: ':''}<b>${cv.name}</b> is acting${cv.side==='a'?' · '+cv.owner:''}</p>`:h`<span class="sub">${ord.length?(b.on?'':(gm?'Set initiative to start: type the rolls, or roll them on the Turn order page.':'The GM is setting up the battle.')):'No battle is running.'}</span>`}${gm?h`<span class="row">${iniBtn()}${b.on?h`<button class="btn sm" data-act="b_next">Next turn</button>`:''}</span>`:''}</div>`;
+  /* Update 75: how far the one acting has moved this turn, and what it set off */
+  let mv='',over=false;
+  const cfg=b.on&&cv?bmCfg():null;
+  if(cfg){
+    const toks=bmTokens(cfg),t=toks.find(k=>k.cid===cur)||(cv.side==='t'?toks.find(k=>k.cid==='tr_'+cv.uid):null);
+    if(t&&t.placed&&!t.riding&&(gm||t.side==='a'||t.side==='t')){
+      const m=bmTmNow(t),hz=m&&Array.isArray(m.hz)?m.hz.map(x=>(BM_HZK[x.k]||[])[1]).filter((v,i,a)=>v&&a.indexOf(v)===i):[];
+      mv=' · '+bmUsedText(t,cfg)+(hz.length?' · set off '+hz.join(' and '):'');
+      over=bmUsed(t)>bmAllow(t,cfg);
+    }
+  }
+  return h`<div class="row sp bmturn">${b.on&&cv?h`<p class="bnow ${mine?'mine':''}"><b>Round ${num(b.round)||1}</b> · ${mine?'Your turn: ':''}<b>${cv.name}</b> is acting${cv.side==='a'?' · '+cv.owner:''}${mv?h`<span class="bmtmv ${over?'over':''}">${mv}</span>`:''}</p>`:h`<span class="sub">${ord.length?(b.on?'':(gm?'Set initiative to start: type the rolls, or roll them on the Turn order page.':'The GM is setting up the battle.')):'No battle is running.'}</span>`}${gm?h`<span class="row">${iniBtn()}${b.on?h`<button class="btn sm" data-act="b_next">Next turn</button>`:''}</span>`:''}</div>`;
 }
 function bmGridSvg(cfg){
   if(!cfg.grid)return '';
@@ -570,15 +627,21 @@ function bmInfoBar(cfg,toks){
   const mi=u.msel?bmMkInfo(cfg):'';
   if(mi)return mi;
   const t=toks.find(k=>k.cid===u.sel);
-  if(!t)return h`<p class="sub bminfo" aria-live="polite">${u.cal===1?'Tap one corner of a grid square.':u.cal===2?'Now tap the opposite corner of the same square.':u.ruler?'Drag across the map to measure.':u.tool==='tpl'?'Tap a square to place the shape.':u.tool==='paint'?'Drag across the map to paint.':u.tool==='fog'?'Drag across the map to uncover or cover squares.':u.tool==='mark'?'Tap a square to drop a marker.':'Tap a token to select it. Drag a token you may move, or tap it and then tap a square.'}</p>`;
-  const under=t.placed?bmTerUnder(cfg,t):[];
+  if(!t)return h`<p class="sub bminfo" aria-live="polite">${u.cal===1?'Tap one corner of a grid square.':u.cal===2?'Now tap the opposite corner of the same square.':u.ruler?'Drag across the map to measure.':u.tool==='tpl'?'Tap a square to place the shape.':u.tool==='paint'?'Drag across the map to paint.':u.tool==='fog'?'Drag across the map to uncover or cover squares.':u.tool==='hz'?'Drag across the map to lay hazards.':u.tool==='mark'?'Tap a square to drop a marker.':'Tap a token to select it. Drag a token you may move, or tap it and then tap a square.'}</p>`;
+  const under=t.placed?bmTerUnder(cfg,t).concat(bmHzUnder(cfg,t)):[];
   const v=t.v,open=gm||((t.side==='a'||t.side==='t')&&canEditT(v.uid));
+  /* riders and mounts (Update 75) */
+  const mount=t.riding?toks.find(k=>k.cid===t.riding):null,riders=bmRidersOf(toks,t.cid).filter(r=>r.vis||gm);
+  const canRide=bmMountsFor(cfg,toks,t),big=(t.side==='t'||t.side==='n')&&t.mine&&t.placed&&!t.riding&&toks.some(m=>m.placed&&m.fp>=2&&(gm||m.side==='a'));
   return h`<div class="bminfo sel" aria-live="polite"><div class="row sp"><div class="btx"><b>${v.name}</b> <span class="sub">${t.side==='a'?v.owner:t.side==='t'?'Trainer':t.side==='n'?'NPC trainer':'Foe'}${t.placed?' · column '+(t.x+1)+', row '+(t.y+1):' · not on the map yet'}${under.length?' · on '+under.join(' and '):''}</span>
       <div class="types">${v.types&&v.types.length?chipsOf(v.types):''}${v.status?h`<span class="pill status">${v.status}</span>`:''}${v.down?h`<span class="pill">Down</span>`:''}${(t.side==='f'||t.side==='n')&&gm?h`<span class="pill ${t.vis?'good':'gm'}">${t.vis?'Shown to players':'Hidden from players'}</span>`:''}${t.side==='f'&&gm&&t.vis&&t.placed&&cfg.fg&&!bmRowsSeen(bmFe(cfg),t.x,t.y,t.fp)?h`<span class="pill gm">In the fog: players cannot see it</span>`:''}</div></div>
       <div class="bhp">${t.side==='n'?'':t.side==='t'?(v.hp?h`<span class="bhpw">${hpBar(v.hp)}<span class="mono">${v.hp.cur}/${v.hp.max}</span></span>`:''):btHpView(v)}</div></div>
     ${t.mine&&!t.placed?h`<p class="sub">Tap a square on the map to put it there.</p>`:''}
+    ${mount?h`<p class="bmride"><span class="pill good">Riding ${mount.v.name}</span> ${t.mine?h`<button type="button" class="btn sm" data-act="bm_unride" data-cid="${t.cid}">Get off</button>`:''}</p>`:''}
+    ${riders.length?h`<p class="bmride"><span class="pill">Carrying ${riders.map(r=>r.v.name).join(', ')}</span> <span class="sub">${riders.length} of ${bmCap(t.fp)} ${bmCap(t.fp)===1?'rider':'riders'}</span></p>`:''}
+    ${canRide.length?h`<div class="row bmride">${canRide.map(m=>h`<button type="button" class="btn sm" data-act="bm_ride" data-cid="${t.cid}" data-m="${m.cid}">Ride ${m.v.name}</button>`)}</div>`:big&&!gm?h`<p class="sub">Stand next to a Large or bigger Pokémon of the party to ride it.</p>`:''}
     ${bmReachBar(cfg,t,toks)}
-    <div class="row bmbtns">${t.mine&&t.placed?h`<span class="bmnudge" role="group" aria-label="Move one square"><button class="btn sm" data-act="bm_nudge" data-dx="0" data-dy="-1" aria-label="Up one square">↑</button><button class="btn sm" data-act="bm_nudge" data-dx="-1" data-dy="0" aria-label="Left one square">←</button><button class="btn sm" data-act="bm_nudge" data-dx="1" data-dy="0" aria-label="Right one square">→</button><button class="btn sm" data-act="bm_nudge" data-dx="0" data-dy="1" aria-label="Down one square">↓</button></span><button class="btn sm" data-act="bm_off" data-cid="${t.cid}">Take off the map</button>`:''}
+    <div class="row bmbtns">${t.mine&&t.placed&&!t.riding?h`<span class="bmnudge" role="group" aria-label="Move one square"><button class="btn sm" data-act="bm_nudge" data-dx="0" data-dy="-1" aria-label="Up one square">↑</button><button class="btn sm" data-act="bm_nudge" data-dx="-1" data-dy="0" aria-label="Left one square">←</button><button class="btn sm" data-act="bm_nudge" data-dx="1" data-dy="0" aria-label="Right one square">→</button><button class="btn sm" data-act="bm_nudge" data-dx="0" data-dy="1" aria-label="Down one square">↓</button></span><button class="btn sm" data-act="bm_off" data-cid="${t.cid}">Take off the map</button>`:''}
       ${gm&&(t.side==='f'||t.side==='n')&&t.placed?h`<button class="btn sm ${t.vis?'':'primary'}" data-act="bm_vis" data-cid="${t.cid}" data-on="${t.vis?0:1}">${t.vis?'Hide from players':'Show to players'}</button>`:''}
       ${open?h`<button class="btn sm ghost" data-act="bm_open" data-cid="${t.cid}">Open details</button>`:''}
       <button class="btn sm ghost" data-act="bm_desel">Done</button></div></div>`;
@@ -599,17 +662,20 @@ function bmSetup(cfg){
     <div class="row"><button class="btn sm primary" data-act="bm_pick">${has&&!g.blank?'Replace the picture':'Upload a picture'}</button>
       <span class="sub">A photo or drawing of the area. It is shrunk to fit and kept private until you show it.</span></div>
     <div class="fgrid"><label class="fld"><span class="fl">Blank grid: columns</span><input type="number" inputmode="numeric" min="4" max="80" data-u="bm.cols" data-nr value="${u.cols}" placeholder="20"></label>
-      <label class="fld"><span class="fl">Rows</span><input type="number" inputmode="numeric" min="4" max="80" data-u="bm.rows" data-nr value="${u.rows}" placeholder="15"></label></div>
+      <label class="fld"><span class="fl">Rows</span><input type="number" inputmode="numeric" min="4" max="80" data-u="bm.rows" data-nr value="${u.rows}" placeholder="15"></label>
+      ${bmThemeSel('th',u.th,true)}</div>
     <div class="row"><button class="btn sm" data-act="bm_blank">${has?'Replace with a blank grid':'Use a blank grid'}</button></div>
     ${has?h`<div class="bmcal"><b>Grid</b>
       ${g.blank?'':h`<p class="sub">Line the grid up with the squares printed on the picture: say how many squares run across it, or tap two opposite corners of one square, then fine-tune below.</p>
       <div class="row"><label class="fld"><span class="fl">Squares across</span><input type="number" inputmode="numeric" min="1" max="200" data-u="bm.cn" data-nr value="${u.cn}" placeholder="24"></label><button class="btn sm" data-act="bm_cols">Set</button>
         <button class="btn sm ${u.cal?'primary':''}" data-act="bm_cal" aria-pressed="${String(!!u.cal)}">${u.cal===1?'Tap the first corner…':u.cal===2?'Tap the opposite corner…':'Mark one square'}</button></div>
       <div class="fgrid">${fnum('Square size (pixels)','gx',g.gx)}${fnum('Offset across','ox',g.ox)}${fnum('Offset down','oy',g.oy)}</div>`}
+      ${g.blank?h`<div class="fgrid">${bmThemeSel('th',g.th,false)}</div>`:''}
       <label class="row"><input type="checkbox" ${bd('bg','bmap','grid')} ${g.grid!==false?raw('checked'):''}><span>Show the grid lines</span></label>
       <label class="row"><input type="checkbox" ${bd('bg','bmap','tsh')} ${g.tsh!==false?raw('checked'):''}><span>Show painted terrain to the players</span></label>
       <label class="row"><input type="checkbox" ${bd('bg','bmap','wt')} ${g.wt!==false?raw('checked'):''}><span>Walls stop tokens from moving onto or through them</span></label>
       <p class="sub">Paint Wall squares with Paint terrain. Attack shapes stop at walls too (you can turn that off for a single shape). Players are only stopped by walls they can see. Hold Shift while dragging or tapping to move a token through a wall yourself.</p></div>
+    ${has?bmLightSettings(g,cfg):''}
     ${bmFogSettings(g,cfg)}
     <div class="bmlive"><b>Players</b>
       <p class="sub">${live?'The players can see this map, with the foes you have shown.':'The players cannot see this map yet.'}</p>
@@ -662,10 +728,10 @@ function bmWinHtml(){
       ${was?h`<button class="btn sm" data-act="bmw_view">${gmView?'Switch to player view':'Switch to GM view'}</button>`:''}
       <button class="btn sm" data-act="bmw_fs">${document.fullscreenElement?'Exit full screen':'Full screen'}</button></div>`;
     if(!cfg)return h`<div class="bmwin empty">${bar}<p>${was&&!gmView?'The map is hidden from the players. Show it from the battle window, or switch to the GM view.':'No battle map is being shown yet.'}</p></div>`;
-    const toks=bmTokens(cfg),placed=toks.filter(t=>t.placed&&(t.vis||gmView));
-    const bg=cfg.blank?h`<div class="bmbg blank" style="aspect-ratio:${cfg.w}/${cfg.h}"></div>`:(cfg.src?h`<img class="bmbg" src="${cfg.src}" alt="" draggable="false" width="${cfg.w}" height="${cfg.h}" style="aspect-ratio:${cfg.w}/${cfg.h}">`:h`<div class="bmbg blank load" style="aspect-ratio:${cfg.w}/${cfg.h}"><span>Loading the map…</span></div>`);
+    const toks=bmTokens(cfg),placed=toks.filter(t=>t.placed&&!t.riding&&(t.vis||gmView));
+    const bg=bmBgHtml(cfg);
     return h`<div class="bmwin ${gmView?'gmv':'plv'}">${bar}<div class="bmwturn">${bmTurnBar()}</div>
-      <div class="bmwstage"><div class="bmmap bmwmap" id="bmmap" ${gmView?raw('data-act="bm_map"'):''} style="width:min(100vw,calc(100dvh * ${(cfg.w/cfg.h).toFixed(4)}))">${bg}${bmTerSvg(cfg)}${bmFcSvg(cfg)}${bmGridSvg(cfg)}${bmFogSvg(cfg)}${bmMarkSvg(cfg)}${bmMkList(cfg).map(m=>bmMkEl(cfg,m))}${placed.map(t=>bmTok(cfg,t))}</div></div></div>`;
+      <div class="bmwstage"><div class="bmmap bmwmap" id="bmmap" ${gmView?raw('data-act="bm_map"'):''} style="width:min(100vw,calc(100dvh * ${(cfg.w/cfg.h).toFixed(4)}))">${bg}${bmTerSvg(cfg)}${bmHzSvg(cfg)}${bmFcSvg(cfg)}${bmGridSvg(cfg)}${bmLightSvg(cfg,toks)}${bmFogSvg(cfg)}${bmMarkSvg(cfg)}${bmMkList(cfg).map(m=>bmMkEl(cfg,m))}${placed.map(t=>bmTok(cfg,t))}${bmRiderEls(cfg,toks,gmView)}</div></div></div>`;
   }finally{S.me.admin=was;}
 }
 function bmWinAct(d){
@@ -681,34 +747,22 @@ document.addEventListener('fullscreenchange',()=>{if(S.mapWin)render();});
    at least 5 ft; trainers 30 ft; a diagonal step is one square; Dash adds 30 ft in a straight line). Rough ground costs two
    squares; walls stop it. Shown only for tokens you may move. ----- */
 const BM_SPD_PS={chlorophyll:'sunny',swiftswim:'rain',sandrush:'sand',slushrush:'hail'};
-function bmMoveSq(t){
+function bmMoveSq(t,cfg){
   if(t.side==='t'||t.side==='n')return 6;
   const v=t.v,spe=num(v&&v.stat&&v.stat.spe);
   const ps=t.side==='a'?((v.m&&v.m.passives)||[]):((v.f&&v.f.ps)||[]);
   const ks=psKeys(ps),wx=fcAt(t.cid);
   let bonus=0;Object.keys(BM_SPD_PS).forEach(k=>{if(ks.has(k)&&wx.indexOf(BM_SPD_PS[k])>=0)bonus+=2;});
+  /* Swift Swim also works "in water" (the 3.5 handbook), so a token standing in painted water gets it without rain (Update 75) */
+  if(cfg&&t.placed&&ks.has('swiftswim')&&wx.indexOf('rain')<0&&bmFootTer(cfg,t.fp,t.x,t.y).w)bonus+=2;
   return Math.max(1,Math.floor(spe+bonus));
 }
+/* every square a token can reach with n squares of movement, and what it costs: its skills decide what water, rough ground and dry
+   land cost (Update 75), and walls stop it */
 function bmReach(cfg,t,n){
-  const walls=bmWallsOn(cfg),key=(x,y)=>x+','+y,cost={},q=[[t.x,t.y,0]];
-  cost[key(t.x,t.y)]=0;
-  const rough=(x,y)=>{for(let a=0;a<t.fp;a++)for(let b=0;b<t.fp;b++)if(bmTerAt(cfg,x+a,y+b)==='D')return true;return false;};
-  while(q.length){
-    q.sort((a,b)=>a[2]-b[2]);
-    const [x,y,c]=q.shift();
-    if(c>cost[key(x,y)])continue;
-    for(let dx=-1;dx<=1;dx++)for(let dy=-1;dy<=1;dy++){
-      if(!dx&&!dy)continue;
-      const nx=x+dx,ny=y+dy;
-      if(nx<0||ny<0||nx+t.fp>cfg.cols||ny+t.fp>cfg.rows)continue;
-      if(walls&&!bmStepOk(cfg,t.fp,x,y,nx,ny))continue;
-      const nc=c+(rough(nx,ny)?2:1);
-      if(nc>n)continue;
-      const k=key(nx,ny);
-      if(cost[k]==null||nc<cost[k]){cost[k]=nc;q.push([nx,ny,nc]);}
-    }
-  }
-  return cost;
+  const o={};
+  bmCostMap(cfg,t,t.x,t.y,n).forEach((v,k)=>{o[k]=v;});
+  return o;
 }
 /* a move's reach in squares: Melee 1, "Ranged(25ft…)" 5, Self 0; null when it can't be read */
 function bmRangeSq(txt){
@@ -736,8 +790,9 @@ function bmReachSvg(cfg,toks){
   if(!t||!t.placed||!(t.mine||gm))return '';
   let sv='';
   const g=cfg.gx,X=x=>cfg.ox+x*g,Y=y=>cfg.oy+y*g;
-  if(u.mvShow!==false){
-    const n=bmMoveSq(t)+(u.dash?6:0),c=bmReach(cfg,t,n);
+  if(u.mvShow!==false&&!t.riding){
+    /* on its own turn, only what it has left (Update 75) */
+    const n=Math.max(0,bmAllow(t,cfg)-(bmActing(t)?bmUsed(t):0)),c=bmReach(cfg,t,n);
     Object.keys(c).forEach(k=>{const [x,y]=k.split(',').map(Number);if(x===t.x&&y===t.y)return;sv+='<rect x="'+X(x)+'" y="'+Y(y)+'" width="'+(g*t.fp)+'" height="'+(g*t.fp)+'" fill="#2f80ed" fill-opacity=".16" stroke="#2f80ed" stroke-opacity=".35" stroke-width="'+(g*0.03)+'"/>';});
   }
   const mv=u.rmv!=null&&u.rmv!==''?bmMovesOf(t)[num(u.rmv)]:null;
@@ -750,16 +805,20 @@ function bmReachSvg(cfg,toks){
 function bmReachBar(cfg,t,toks){
   const u=S.ui.bm,gm=!!S.me.admin;
   if(!t||!t.placed||!(t.mine||gm))return '';
-  const n=bmMoveSq(t),mvs=bmMovesOf(t);
+  const mvs=bmMovesOf(t);
   const mv=u.rmv!=null&&u.rmv!==''?mvs[num(u.rmv)]:null,rn=mv?bmRangeSq(mv.range):null;
   let who='';
   if(rn){
     const inR=toks.filter(k=>k!==t&&k.placed&&(k.vis||gm)&&!(k.x>t.x+t.fp-1+rn||k.x+k.fp-1<t.x-rn||k.y>t.y+t.fp-1+rn||k.y+k.fp-1<t.y-rn));
     who=inR.length?'In range: '+inR.map(k=>k.v.name).join(', ')+'.':'Nobody is in range.';
   }
+  const al=bmAllow(t,cfg),act=bmActing(t),used=bmUsed(t),over=act&&used>al;
   return h`<div class="bmreachbar"><div class="row">
-      <label class="row"><input type="checkbox" data-u="bm.mvShow" ${u.mvShow!==false?raw('checked'):''}><span>Movement: <b>${n+(u.dash?6:0)} squares</b> (${(n+(u.dash?6:0))*5} ft)</span></label>
-      ${t.side==='a'||t.side==='f'?h`<label class="row"><input type="checkbox" data-u="bm.dash" ${u.dash?raw('checked'):''}><span>Dash (+30 ft, straight line only)</span></label>`:''}</div>
+      ${t.riding?h`<span class="sub">Riding: it moves when the Pokémon it rides moves.</span>`:h`<label class="row"><input type="checkbox" data-u="bm.mvShow" ${u.mvShow!==false?raw('checked'):''}><span>Movement: <b>${al} squares</b> (${al*5} ft)</span></label>
+      ${t.side==='a'||t.side==='f'?h`<label class="row"><input type="checkbox" data-u="bm.dash" ${u.dash?raw('checked'):''}><span>Dash (+30 ft, straight line only)</span></label>`:''}`}</div>
+    ${t.riding?'':h`<p class="sub bmmvk">${bmMoveKindText(t)}</p>`}
+    ${act&&!t.riding?h`<p class="bmused ${over?'over':''}" aria-live="polite"><b>This turn:</b> ${bmUsedText(t,cfg)}${over?'':' ('+(al-used)+' left)'}.${gm&&used?h` <button type="button" class="btn sm ghost" data-act="bm_tmreset" data-cid="${t.cid}">Reset the count</button>`:''}</p>`:''}
+    ${bmHzBar(cfg,t)}
     ${mvs.length?h`<label class="fld"><span class="fl">Show a move’s range</span><select data-u="bm.rmv"><option value="">None</option>${mvs.map((m,i)=>h`<option value="${i}" ${String(u.rmv)===String(i)?raw('selected'):''}>${m.name||'Move '+(i+1)}${m.range?' · '+m.range:''}</option>`)}</select></label>`:''}
     ${mv?h`<p class="sub">${rn==null?'This move’s range can’t be read, so check it by hand.':rn===0?'This move targets the user.':who}</p>`:''}
   </div>`;
@@ -773,13 +832,15 @@ function bmapPanel(){
   const toks=bmTokens(cfg);
   const placed=toks.filter(t=>t.placed&&(t.vis||gm));
   const z=clamp(num(u.zoom)||1,1,4);
-  const tool=!!(u.ruler||u.tool==='tpl'||u.tool==='paint'||u.tool==='fog');
+  const tool=!!(u.ruler||u.tool==='tpl'||u.tool==='paint'||u.tool==='fog'||u.tool==='hz');
   const mks=bmMkList(cfg);
   const tpl=bmTpAll(cfg);
-  const bg=cfg.blank?h`<div class="bmbg blank" style="aspect-ratio:${cfg.w}/${cfg.h}"></div>`:(cfg.src?h`<img class="bmbg" src="${cfg.src}" alt="" draggable="false" width="${cfg.w}" height="${cfg.h}" style="aspect-ratio:${cfg.w}/${cfg.h}">`:h`<div class="bmbg blank load" style="aspect-ratio:${cfg.w}/${cfg.h}"><span>Loading the map…</span></div>`);
+  const bg=bmBgHtml(cfg);
+  const flat=placed.filter(t=>!t.riding);
   return h`<section class="panel bmp ${u.full?'bmfs':''}"><div class="ph"><h2>Battle map</h2>${gm?(cfg.live?h`<span class="pill good">Shown to players</span>`:h`<span class="pill gm">Hidden from players</span>`):''}
       <div class="acts"><span class="seg" role="group" aria-label="Zoom">${[1,2,3,4].map(n=>h`<button data-act="bm_zoom" data-z="${n}" aria-pressed="${String(z===n)}">${n===1?'Fit':n+'×'}</button>`)}</span>
         <button class="btn sm ${u.ruler?'primary':''}" data-act="bm_ruler" aria-pressed="${String(!!u.ruler)}">Ruler</button>
+        ${bmUndoBtn()}
         <button class="btn sm" data-act="bmw_open" title="Open just the map in its own window, for a second screen or a TV">Map window</button>
         <button class="btn sm ${u.full?'primary':''}" data-act="bm_full" aria-pressed="${String(!!u.full)}" title="${u.full?'Leave full screen (Esc)':'Fill the screen with the map'}">${u.full?'Exit full screen':'Full screen'}</button>
         ${gm?h`<button class="btn sm" data-act="bm_setup" aria-expanded="${String(!!u.setup)}">${u.setup?'Close settings':'Settings'}</button>`:''}</div></div>
@@ -788,7 +849,7 @@ function bmapPanel(){
     ${bmOpts(cfg,toks)}
     ${u.ruler?h`<p class="sub" id="bmrlnote" aria-live="polite">${bmRulerText(u.rl)||'Drag across the map to measure.'}</p>`:''}
     <div class="bmview ${tool?'tool':''} ${u.cal?'cal':''}" id="bmview" role="region" aria-label="Battle map, scrollable" tabindex="0">
-      <div class="bmmap" id="bmmap" data-act="bm_map" style="width:${z===1?(u.full?'min(100%,calc((100dvh - 160px) * '+(cfg.w/cfg.h).toFixed(4)+'))':'min(100%,'+(72*cfg.w/cfg.h).toFixed(3)+'vh)'):z*100+'%'}">${bg}${bmTerSvg(cfg)}${bmFcSvg(cfg)}${bmGridSvg(cfg)}${bmFogSvg(cfg)}${bmReachSvg(cfg,toks)}${bmMarkSvg(cfg)}${mks.map(m=>bmMkEl(cfg,m))}${placed.map(t=>bmTok(cfg,t))}</div></div>
+      <div class="bmmap" id="bmmap" data-act="bm_map" style="width:${z===1?(u.full?'min(100%,calc((100dvh - 160px) * '+(cfg.w/cfg.h).toFixed(4)+'))':'min(100%,'+(72*cfg.w/cfg.h).toFixed(3)+'vh)'):z*100+'%'}">${bg}${bmTerSvg(cfg)}${bmHzSvg(cfg)}${bmFcSvg(cfg)}${bmGridSvg(cfg)}${bmLightSvg(cfg,toks)}${bmFogSvg(cfg)}${bmReachSvg(cfg,toks)}${bmMarkSvg(cfg)}${mks.map(m=>bmMkEl(cfg,m))}${flat.map(t=>bmTok(cfg,t))}${bmRiderEls(cfg,toks,gm)}</div></div>
     ${bmLegend(cfg)}
     ${gm&&cfg.fg?h`<p class="sub bmfogkey">Fog of war is on. Hatched squares are hidden from the players; lighter ones were seen earlier but are out of sight now.</p>`:''}
     ${bmInfoBar(cfg,toks)}
@@ -814,14 +875,14 @@ function bmAct(b,e){
       const cfg=bmCfg(),p=bmPoint(e);
       if(!cfg||!p)break;
       if(u.cal){bmCalClick(p);break;}
-      if(u.ruler||u.tool==='tpl'||u.tool==='paint'||u.tool==='fog')break;
+      if(u.ruler||u.tool==='tpl'||u.tool==='paint'||u.tool==='fog'||u.tool==='hz')break;
       if(u.tool==='mark'&&gm){const mc=bmCellOf(cfg,p);bmMkAdd(mc.x,mc.y);render();break;}
       if(!u.sel)break;
       const c=bmCellOf(cfg,p);
       const t=bmTokens(cfg).find(k=>k.cid===u.sel);
       if(!t||!t.mine)break;
       /* the tapped square becomes the token's top left, unless that would push it off the map */
-      bmSetPos(u.sel,c.x,c.y,{free:bmFree(e)});render();break;}
+      bmSetPos(u.sel,c.x,c.y,{free:bmFree(e),gmFree:bmFree(e)});render();break;}
     case 'bm_nudge':{
       const cfg=bmCfg();
       const t=cfg&&bmTokens(cfg).find(k=>k.cid===u.sel);
@@ -869,7 +930,7 @@ const BM_TK=[['burst','Burst'],['cone','Cone'],['line','Line'],['blast','Blast']
 const BM_TKMAX={burst:10,cone:20,line:20,blast:10};
 const BM_TER=[['W','Water'],['D','Rough ground'],['B','Wall'],['H','Hazard'],['C','Cover']];
 const BM_TERK={};BM_TER.forEach(t=>{BM_TERK[t[0]]=t[1];});
-const BM_MK=[['note','Note','i'],['trap','Trap','!'],['item','Item','★'],['exit','Exit','E'],['goal','Objective','◆'],['start','Start','S']];
+const BM_MK=[['note','Note','i'],['trap','Trap','!'],['item','Item','★'],['exit','Exit','E'],['goal','Objective','◆'],['start','Start','S'],['lamp','Lamp','✶']];
 const BM_MKD={};BM_MK.forEach(m=>{BM_MKD[m[0]]=m;});
 const BM_TPMAX=6,BM_MKMAX=40,BM_FMMAX=8,BM_SCENES=6;
 const bmLibOk=()=>!!(typeof CFG!=='undefined'&&CFG&&S.me.admin);
@@ -1150,9 +1211,10 @@ function bmLegend(cfg){
   cfg.ter.forEach(r=>{for(const ch of r)if(BM_TERK[ch])present.add(ch);});
   const all=cfg.adm&&S.ui.bm.tool==='paint';
   const list=BM_TER.filter(t=>all||present.has(t[0]));
-  if(!list.length)return '';
+  const hz=bmHzLegend(cfg);
+  if(!list.length&&!hz.length)return '';
   const g=cfg.gx;
-  return h`<ul class="bmleg" aria-label="Terrain key">${list.map(t=>h`<li><svg class="bmswatch" viewBox="${cfg.ox} ${cfg.oy} ${g} ${g}" aria-hidden="true"><rect x="${cfg.ox}" y="${cfg.oy}" width="${g}" height="${g}" fill="url(#bmt${t[0]})"/></svg>${t[1]}</li>`)}</ul>`;
+  return h`<ul class="bmleg" aria-label="Terrain key">${list.map(t=>h`<li><svg class="bmswatch" viewBox="${cfg.ox} ${cfg.oy} ${g} ${g}" aria-hidden="true"><rect x="${cfg.ox}" y="${cfg.oy}" width="${g}" height="${g}" fill="url(#bmt${t[0]})"/></svg>${t[1]}</li>`)}${hz}</ul>`;
 }
 function bmPaintStamp(cfg,c){
   const d=bmPn;
@@ -1170,7 +1232,7 @@ function bmPaintStart(e){
   const cfg=bmCfg(),p=bmPoint(e),u=S.ui.bm;
   if(!cfg||!p||!cfg.adm)return;
   const c=bmCellOf(cfg,p);
-  bmPn={rows:bmTerGrid(cfg),last:c,ch:u.pb==='.'?'.':(BM_TERK[u.pb]?u.pb:'W'),n:0};
+  bmPn={rows:bmTerGrid(cfg),last:c,ch:u.pb==='.'?'.':(BM_TERK[u.pb]?u.pb:'W'),n:0,old:cfg.ter.slice()};
   bmBusy=true;
   try{bmMapEl().setPointerCapture(e.pointerId);}catch(err){}
   bmPaintStamp(cfg,c);bmPaintDraw();
@@ -1189,12 +1251,13 @@ function bmPaintMove(e){
 function bmPaintEnd(){
   const d=bmPn;
   bmPn=null;bmBusy=false;
-  if(d&&d.n){edit('bg','bmap','ter',bmTerPack(d.rows));bmSync();}
+  if(d&&d.n){bmUndoPush(d.ch==='.'?'Erase terrain':'Paint '+String(BM_TERK[d.ch]||'terrain').toLowerCase(),[{sc:'bg',id:'bmap',path:'ter',old:d.old}]);edit('bg','bmap','ter',bmTerPack(d.rows));bmSync();}
   bmQueued=false;
   render();
 }
 function bmTerClear(){
   if(!S.me.admin)return;
+  bmUndoPush('Clear all terrain',[bmSnap('bg','bmap','ter')]);
   edit('bg','bmap','ter',[]);bmSync();
 }
 
@@ -1213,6 +1276,8 @@ function bmMkAdd(x,y){
   if(Object.keys(mk).length>=BM_MKMAX){toast('That is the most markers a map can hold ('+BM_MKMAX+'). Delete one first.');return;}
   const id='m'+Date.now().toString(36)+Math.random().toString(36).slice(2,4);
   mk[id]={x,y,k:BM_MKD[u.mk]?u.mk:'note',l:String(u.ml||'').trim().slice(0,40),vis:0};
+  if(mk[id].k==='lamp')mk[id].r=4;
+  bmUndoPush('Add a marker',[bmSnap('bg','bmap','mk')]);
   edit('bg','bmap','mk',mk);
   u.msel=id;u.sel='';u.ml='';
   bmSync();
@@ -1220,6 +1285,7 @@ function bmMkAdd(x,y){
 function bmMkMove(id,x,y){
   const cfg=bmCfg();
   if(!cfg||!cfg.adm||!(bmG().mk||{})[id])return;
+  bmUndoPush('Move a marker',[bmSnap('bg','bmap','mk.'+id)]);
   edit('bg','bmap','mk.'+id+'.x',clamp(Math.round(x),0,cfg.cols-1));
   edit('bg','bmap','mk.'+id+'.y',clamp(Math.round(y),0,cfg.rows-1));
   bmSync();
@@ -1227,6 +1293,7 @@ function bmMkMove(id,x,y){
 function bmMkDel(id){
   if(!S.me.admin)return;
   const mk=Object.assign({},bmG().mk||{});
+  bmUndoPush('Delete a marker',[bmSnap('bg','bmap','mk')]);
   delete mk[id];
   edit('bg','bmap','mk',mk);
   if(S.ui.bm.msel===id)S.ui.bm.msel='';
@@ -1241,7 +1308,8 @@ function bmMkInfo(cfg){
   }
   const doc=bmG(),p='mk.'+m.id+'.';
   return h`<div class="bminfo sel" aria-live="polite"><div class="row sp"><div class="btx"><b>${d[1]} marker</b> <span class="sub">column ${num(m.x)+1}, row ${num(m.y)+1}</span> <span class="pill ${shown?'good':'gm'}">${shown?'Shown to players':'Hidden from players'}</span></div></div>
-    <div class="fgrid">${fText('Note','bg','bmap',p+'l',doc,{ph:'What is here? (players see it only if you show the marker)'})}${fSel('Kind','bg','bmap',p+'k',doc,BM_MK.map(k=>[k[0],k[1]]))}</div>
+    <div class="fgrid">${fText('Note','bg','bmap',p+'l',doc,{ph:'What is here? (players see it only if you show the marker)'})}${fSel('Kind','bg','bmap',p+'k',doc,BM_MK.map(k=>[k[0],k[1]]))}${m.k==='lamp'?h`<label class="fld"><span class="fl">Light (squares)</span><input type="number" inputmode="numeric" min="1" max="12" data-min="1" data-max="12" ${bd('bg','bmap',p+'r')} value="${clamp(Math.round(num(m.r))||4,1,12)}"></label>`:''}</div>
+    ${m.k==='lamp'?h`<p class="sub">A lamp lights the squares round it when the map is dim or dark (Settings → Light), even while the marker itself is hidden.</p>`:''}
     <div class="row bmbtns"><button class="btn sm ${shown?'':'primary'}" data-act="bm_mvis" data-id="${m.id}" data-on="${shown?0:1}">${shown?'Hide from players':'Show to players'}</button>
       <button class="btn sm danger" data-act="bm_mdel" data-id="${m.id}">Delete marker</button><button class="btn sm ghost" data-act="bm_mdesel">Done</button></div></div>`;
 }
@@ -1274,8 +1342,9 @@ function bmFmUse(id){
   const g=bmG(),cfg=bmCfg(),fm=(g.fm||{})[id];
   if(!S.me.admin||!cfg||!fm)return;
   let n=0,skip=0;
-  const wl=bmWallsOn(cfg);
+  const wl=bmWallsOn(cfg),snaps=[];
   bmTokens(cfg).forEach(t=>{
+    if((t.side==='a'||t.side==='f')&&btC(t.cid))snaps.push(bmPosSnap(t));
     const c=btC(t.cid);
     if(!c)return;
     if(t.side==='a'){
@@ -1286,6 +1355,7 @@ function bmFmUse(id){
       if(p){const q=bmClampXY(cfg,t,num(p[0]),num(p[1]));if(wl&&bmFootBlocked(cfg,t.fp,q.x,q.y)){skip++;return;}edit('bg','bmap','f.'+t.cid,{x:q.x,y:q.y,vis:num(p[2])>0?1:0});n++;}
     }
   });
+  if(n)bmUndoPush('Formation "'+fm.n+'"',snaps);
   bmSync();
   const sk=skip?' '+skip+' stayed where '+(skip===1?'it was':'they were')+', because a wall is on '+(skip===1?'its':'their')+' saved square.':'';
   toast(n||skip?'Formation "'+fm.n+'" put '+n+(n===1?' token':' tokens')+' in place.'+sk:'Nobody in this battle matches that formation.',!!n);
@@ -1312,7 +1382,8 @@ async function bmSceneSave(){
   id=id||('s'+Date.now().toString(36));
   const col=S.db.collection('config'),oldN=num((S.bmLib[id]||{}).n);
   const meta={kind:'bscene',name,at:Date.now(),v:g.v,w:num(g.w),h:num(g.h),blank:!!g.blank,n,gx:num(g.gx)||50,ox:num(g.ox),oy:num(g.oy),grid:g.grid!==false,
-    ter:Array.isArray(g.ter)?g.ter:[],tsh:g.tsh!==false,wt:g.wt!==false,fg:g.fg===true,fa:g.fa!==false,fv:clamp(Math.round(num(g.fv))||6,1,30),fw:g.fw!==false,fz:bmFogHand(g.fz),mk:g.mk&&typeof g.mk==='object'?JSON.parse(JSON.stringify(g.mk)):{},fm:g.fm&&typeof g.fm==='object'?JSON.parse(JSON.stringify(g.fm)):{}};
+    ter:Array.isArray(g.ter)?g.ter:[],tsh:g.tsh!==false,wt:g.wt!==false,fg:g.fg===true,fa:g.fa!==false,fv:clamp(Math.round(num(g.fv))||6,1,30),fw:g.fw!==false,fz:bmFogHand(g.fz),mk:g.mk&&typeof g.mk==='object'?JSON.parse(JSON.stringify(g.mk)):{},fm:g.fm&&typeof g.fm==='object'?JSON.parse(JSON.stringify(g.fm)):{},
+    lt:['d','k','t'].indexOf(g.lt)>=0?g.lt:'b',ltt:g.ltt===true,th:typeof g.th==='string'?g.th:'',st:g.st&&typeof g.st==='object'?JSON.parse(JSON.stringify(g.st)):{},stc:String(g.stc||''),hzs:g.hzs!==false};
   setStatus('busy');
   try{
     for(let i=0;i<n;i++)await col.doc('bsi_'+id+'_'+i).set({kind:'bsimg',d:S.bmGmCh[i].d,v:g.v});
@@ -1347,7 +1418,8 @@ async function bmSceneUse(id){
     for(let i=n;i<oldN;i++)await gcol.doc('bmi_'+i).delete();
   }catch(e){fail(e);return;}
   const doc={v,name:String(sc.name||'Battle map'),w:num(sc.w),h:num(sc.h),blank:!!sc.blank,n,gx:num(sc.gx)||50,ox:num(sc.ox),oy:num(sc.oy),grid:sc.grid!==false,live:false,f:{},tp:{},
-    ter:Array.isArray(sc.ter)?sc.ter.slice():[],tsh:sc.tsh!==false,wt:sc.wt!==false,fg:sc.fg===true,fa:sc.fa!==false,fv:clamp(Math.round(num(sc.fv))||6,1,30),fw:sc.fw!==false,fz:Array.isArray(sc.fz)?sc.fz.slice():[],mk:sc.mk&&typeof sc.mk==='object'?JSON.parse(JSON.stringify(sc.mk)):{},fm:sc.fm&&typeof sc.fm==='object'?JSON.parse(JSON.stringify(sc.fm)):{}};
+    ter:Array.isArray(sc.ter)?sc.ter.slice():[],tsh:sc.tsh!==false,wt:sc.wt!==false,fg:sc.fg===true,fa:sc.fa!==false,fv:clamp(Math.round(num(sc.fv))||6,1,30),fw:sc.fw!==false,fz:Array.isArray(sc.fz)?sc.fz.slice():[],mk:sc.mk&&typeof sc.mk==='object'?JSON.parse(JSON.stringify(sc.mk)):{},fm:sc.fm&&typeof sc.fm==='object'?JSON.parse(JSON.stringify(sc.fm)):{},
+    hz:[],hzs:sc.hzs!==false,lt:['d','k','t'].indexOf(sc.lt)>=0?sc.lt:'b',ltt:sc.ltt===true,th:typeof sc.th==='string'?sc.th:'',st:sc.st&&typeof sc.st==='object'?JSON.parse(JSON.stringify(sc.st)):{},stc:String(sc.stc||'')};
   putLocal('bg','bmap',doc);save('bg','bmap',doc,{create:true});
   const u=S.ui.bm;
   u.sel='';u.msel='';u.tsel='';u.tp=[];u.tool='';u.ruler=false;u.setup=true;
@@ -1373,7 +1445,7 @@ function bmStep(label,val,unit,act){
 function bmTools(cfg){
   const u=S.ui.bm,gm=cfg.adm;
   const b=(tool,label)=>h`<button type="button" class="btn sm ${u.tool===tool?'primary':''}" data-act="bm_tool" data-tool="${tool}" aria-pressed="${String(u.tool===tool)}">${label}</button>`;
-  return h`<div class="row bmtools" role="group" aria-label="Map tools">${b('tpl','Range shapes')}${gm?b('paint','Paint terrain'):''}${gm?b('mark','Add markers'):''}${gm?b('fog','Fog of war'):''}</div>`;
+  return h`<div class="row bmtools" role="group" aria-label="Map tools">${b('tpl','Range shapes')}${gm?b('paint','Paint terrain'):''}${gm?b('hz','Hazards'):''}${gm?b('mark','Add markers'):''}${gm?b('fog','Fog of war'):''}${bmStageBtn(cfg)}</div>`;
 }
 function bmOpts(cfg,toks){
   const u=S.ui.bm,gm=cfg.adm;
@@ -1397,8 +1469,10 @@ function bmOpts(cfg,toks){
       <div class="row"><span class="seg" role="group" aria-label="Terrain">${BM_TER.map(t=>h`<button type="button" data-act="bm_pb" data-v="${t[0]}" aria-pressed="${String(u.pb===t[0])}">${t[1]}</button>`)}<button type="button" data-act="bm_pb" data-v="." aria-pressed="${String(u.pb==='.')}">Erase</button></span>
         <span class="seg" role="group" aria-label="Brush size">${[1,2,3].map(n=>h`<button type="button" data-act="bm_pz" data-v="${n}" aria-pressed="${String(num(u.pz)===n)}" aria-label="Brush ${n} by ${n}">${n}×${n}</button>`)}</span>
         <button type="button" class="btn sm ${S.ui.confirm==='bm|terclr'?'armed':''}" data-act="bm_terclr">${S.ui.confirm==='bm|terclr'?'Tap again to clear all terrain':'Clear all terrain'}</button></div>
-      <p class="sub">Drag across the map to paint. ${cfg.tsh?'The players see the terrain.':'The players do not see the terrain (change this in Settings).'}${u.pb==='B'?' Walls stop attack shapes'+(cfg.wt!==false?' and keep tokens from moving through them':'')+'.':''}</p></div>`;
+      <p class="sub">Drag across the map to paint. ${cfg.tsh?'The players see the terrain.':'The players do not see the terrain (change this in Settings).'}${u.pb==='B'?' Walls stop attack shapes'+(cfg.wt!==false?' and keep tokens from moving through them':'')+'.':''}${u.pb==='W'?' Water costs two squares of movement for anyone who cannot swim; a Sinker cannot go in at all.':u.pb==='D'?' Rough ground costs two squares of movement, except for Pokémon with Flight or Hover.':''}</p>
+      ${bmStagePanel(cfg)}</div>`;
   }
+  if(u.tool==='hz'&&gm)return bmHzOpts(cfg);
   if(u.tool==='fog'&&gm)return bmFogOpts(cfg);
   if(u.tool==='mark'&&gm){
     return h`<div class="bmopts" role="group" aria-label="Marker options">
@@ -1413,7 +1487,8 @@ function bmTplList(cfg,toks,list){
   const u=S.ui.bm,gm=cfg.adm;
   return h`<div class="bmtpls"><div class="row sp"><span class="fl">Range shapes</span><button type="button" class="btn sm ghost" data-act="bm_tpclear">${gm?'Remove all':'Remove mine'}</button></div>
     <ul class="bmtpl-list">${list.map(t=>h`<li class="${u.tsel===t.id?'sel':''}"><button type="button" class="bmtpl-pick" data-act="bm_tpsel" data-id="${t.id}" aria-pressed="${String(u.tsel===t.id)}"><b>${bmTplName(t)}</b>${t.sh&&!t.own?h` <span class="pill">From the GM</span>`:''}${gm&&t.sh?h` <span class="pill good">Shown to players</span>`:''}${bmTplCut(cfg,t)?h` <span class="pill">Cut short by walls</span>`:''}<span class="sub">In the area: ${bmHitsText(cfg,bmTplHits(cfg,t,toks),t)}.</span></button>
-      <span class="row">${gm?h`<button type="button" class="btn sm" data-act="bm_tpshare" data-id="${t.id}" data-on="${t.sh?0:1}">${t.sh?'Hide from players':'Show to players'}</button>`:''}${t.own?h`<button type="button" class="btn sm ghost" data-act="bm_tpdel" data-id="${t.id}" aria-label="Remove this shape">Remove</button>`:''}</span></li>`)}</ul></div>`;
+      <span class="row">${gm?h`<button type="button" class="btn sm" data-act="bm_tpshare" data-id="${t.id}" data-on="${t.sh?0:1}">${t.sh?'Hide from players':'Show to players'}</button>`:''}${t.own?h`<button type="button" class="btn sm ghost" data-act="bm_tpdel" data-id="${t.id}" aria-label="Remove this shape">Remove</button>`:''}</span>
+      ${gm&&t.own?h`<span class="row bmtpconv"><label class="fld"><span class="fl">Turn it into</span><select data-u="bm.tcv" data-nr>${BM_HZ.filter(z=>z[0]!=='r').map(z=>h`<option value="${z[0]}" ${u.tcv===z[0]?raw('selected'):''}>${z[1]}, set by the ${u.hzs==='a'?'party':'foes'}</option>`)}<option value="D" ${u.tcv==='D'?raw('selected'):''}>Rough ground (Earthquake)</option></select></label><button type="button" class="btn sm" data-act="bm_tpconv" data-id="${t.id}">Make it</button></span>`:''}</li>`)}</ul></div>`;
 }
 function bmSetup2(cfg){
   const g=bmG(),u=S.ui.bm,has=!!cfg;
@@ -1437,9 +1512,9 @@ function bm2Act(b,e){
   switch(d.act){
     case 'bm_tool':{
       const t=d.tool;
-      if((t==='paint'||t==='mark'||t==='fog')&&!gm)break;
+      if((t==='paint'||t==='mark'||t==='fog'||t==='hz')&&!gm)break;
       u.tool=u.tool===t?'':t;u.ruler=false;u.rl=null;u.cal=0;u.calA=null;
-      if(u.tool==='paint'||u.tool==='fog')u.sel='';
+      if(u.tool==='paint'||u.tool==='fog'||u.tool==='hz')u.sel='';
       render();break;}
     case 'bm_tk':if(BM_TKMAX[d.v]){u.tk=d.v;u.tn=clamp(Math.round(num(u.tn))||1,1,BM_TKMAX[d.v]);}render();break;
     case 'bm_tn':u.tn=clamp((Math.round(num(u.tn))||1)+num(d.d),1,BM_TKMAX[u.tk]||10);render();break;
@@ -1463,7 +1538,7 @@ function bm2Act(b,e){
       if(bmMoved)break;
       u.msel=u.msel===d.id?'':d.id;u.sel='';render();break;}
     case 'bm_mdesel':u.msel='';render();break;
-    case 'bm_mvis':if(gm){edit('bg','bmap','mk.'+d.id+'.vis',d.on==='1'?1:0);bmSync();render();}break;
+    case 'bm_mvis':if(gm){bmUndoPush(d.on==='1'?'Show a marker':'Hide a marker',[bmSnap('bg','bmap','mk.'+d.id+'.vis')]);edit('bg','bmap','mk.'+d.id+'.vis',d.on==='1'?1:0);bmSync();render();}break;
     case 'bm_mdel':if(gm){bmMkDel(d.id);render();}break;
     case 'bm_fmsave':if(gm)bmFmSave();break;
     case 'bm_fmuse':if(gm)bmFmUse(d.id);break;
@@ -1502,15 +1577,20 @@ function bmFogSig(cfg,src){
    new squares, fz is the GM's rows with them remembered (merged is true then). The last answer is kept until something changes. */
 function bmFogEff(cfg){
   const src=cfg.fa?bmFogSources(cfg):[];
-  const key=bmFogSig(cfg,src);
+  /* light (Update 76): in the dim sight is halved, in the dark it is the squares next to you, plus whatever is lit */
+  const lv=bmLtNow(cfg);
+  const key=bmFogSig(cfg,src)+'|'+bmLightSig(cfg);
   if(S.bmFogC&&S.bmFogC.key===key)return S.bmFogC;
   const live=new Set(),walls=cfg.fw&&bmHasWalls(cfg);
+  const lit=lv==='b'?null:bmLitSet(cfg,bmLightSources(cfg));
   src.forEach(t=>{
     const o=Math.floor((t.fp-1)/2),cx=t.x+o,cy=t.y+o,R=cfg.fv+Math.floor(t.fp/2);
+    const near=lv==='k'?1+Math.floor(t.fp/2):lv==='d'?Math.max(1,Math.ceil(cfg.fv/2))+Math.floor(t.fp/2):R;
     for(let y=Math.max(0,cy-R);y<=Math.min(cfg.rows-1,cy+R);y++){
       for(let x=Math.max(0,cx-R);x<=Math.min(cfg.cols-1,cx+R);x++){
         const k=x+','+y;
         if(live.has(k))continue;
+        if(Math.max(Math.abs(x-cx),Math.abs(y-cy))>near&&!(lit&&lit.has(k)))continue;
         /* a wall can be seen, but nothing behind it */
         if(!walls||bmClearLine(cfg,cx,cy,x,y,true))live.add(k);
       }
@@ -1606,7 +1686,7 @@ function bmFgStart(e){
   const cfg=bmCfg(),p=bmPoint(e),u=S.ui.bm;
   if(!cfg||!p||!cfg.adm||!cfg.fg)return;
   const c=bmCellOf(cfg,p);
-  bmFp={rows:bmFogGrid(cfg),last:c,ch:BM_FB.some(b=>b[0]===u.fb)?u.fb:'u',n:0,mark:new Set()};
+  bmFp={rows:bmFogGrid(cfg),last:c,ch:BM_FB.some(b=>b[0]===u.fb)?u.fb:'u',n:0,mark:new Set(),old:cfg.fz.slice()};
   bmBusy=true;
   try{bmMapEl().setPointerCapture(e.pointerId);}catch(err){}
   bmFgStamp(cfg,c);bmFgDraw();
@@ -1624,7 +1704,7 @@ function bmFgMove(e){
 function bmFgEnd(){
   const d=bmFp;
   bmFp=null;bmBusy=false;
-  if(d&&d.n){edit('bg','bmap','fz',bmTerPack(d.rows));bmSync();}
+  if(d&&d.n){bmUndoPush('Fog brush',[{sc:'bg',id:'bmap',path:'fz',old:d.old}]);edit('bg','bmap','fz',bmTerPack(d.rows));bmSync();}
   bmQueued=false;
   render();
 }
@@ -1666,6 +1746,7 @@ function bm3Act(b,e){
       const rows=[];for(let y=0;y<cfg.rows;y++)rows.push('u'.repeat(cfg.cols));
       edit('bg','bmap','fz',rows);bmSync();toast('Everything is uncovered.',true);render();break;}
     case 'bm_fgnone':if(gm)ntTwice('bm|fgn',()=>{edit('bg','bmap','fz',[]);bmSync();toast('The map is covered again.',true);render();});break;
+    default:bm4Act(b,e);
   }
 }
 
