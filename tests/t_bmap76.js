@@ -71,6 +71,20 @@ const W=(p,n)=>p.waitForTimeout(n||300);
   await click(p,{act:'bm_blank'});await W(p,800);
   ok(await p.evaluate(()=>bmG().th==='snow'&&bmG().name==='Snow'&&bmCfg().cols===12),'a new blank grid takes the chosen look and is named after it');
 
+  /* ----- a tool left on does not swallow the tap that places a token (fix after Update 76) ----- */
+  for(const tool of ['hz','paint','mark']){
+    await p.evaluate(()=>{edit('bg','bmap','f',{});edit('bg','bmap','mk',{});S.ui.bm.sel='';S.ui.bm.setup=false;render();});await W(p);
+    await click(p,{act:'bm_tool',tool});await W(p);
+    await p.click('.bmtray [data-cid="cF1"]');await W(p);
+    const st=await p.evaluate(()=>({tool:S.ui.bm.tool,sel:S.ui.bm.sel,say:(document.getElementById('savestate')||{}).textContent||''}));
+    await p.evaluate(()=>document.getElementById('bmmap').scrollIntoView({block:'center'}));await W(p,200);
+    const bx=await p.evaluate(()=>{const r=document.getElementById('bmmap').getBoundingClientRect();return {x:r.left,y:r.top,w:r.width,h:r.height};});
+    await p.mouse.click(bx.x+bx.w*0.3,bx.y+bx.h*0.3);await W(p);
+    const after=await p.evaluate(()=>({f:(bmG().f||{}).cF1||null,mk:Object.keys(bmG().mk||{}).length,hz:(bmCfg().hz||[]).join('').replace(/\./g,'').length}));
+    ok(st.tool===''&&st.sel==='cF1'&&/is off now/.test(st.say),'with '+tool+' on, picking a foe from “Not on the map yet” turns the tool off and says so ("'+st.say+'")');
+    ok(!!after.f&&!after.mk&&!after.hz,'and the next tap puts the foe on the map ('+JSON.stringify(after)+')');
+  }
+
   /* ----- the library keeps light, stages and the look -----
      (the library needs the standalone build's sign-in, which the test page does not have, so this checks the code that copies them) */
   const src=require('fs').readFileSync(require('path').join(__dirname,'..','js','08-battlemap.js'),'utf8');

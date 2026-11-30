@@ -646,6 +646,16 @@ function bmInfoBar(cfg,toks){
       ${open?h`<button class="btn sm ghost" data-act="bm_open" data-cid="${t.cid}">Open details</button>`:''}
       <button class="btn sm ghost" data-act="bm_desel">Done</button></div></div>`;
 }
+/* the ruler, lining up the grid and the map tools all take a tap on the map, so placing a token switches them off and says so */
+const BM_TOOLN={tpl:'Range shapes',paint:'Paint terrain',hz:'Hazards',mark:'Add markers',fog:'Fog of war'};
+function bmPlaceReady(t){
+  const u=S.ui.bm,off=[];
+  if(u.tool&&BM_TOOLN[u.tool])off.push(BM_TOOLN[u.tool]);
+  if(u.ruler)off.push('Ruler');
+  if(u.cal)off.push('Line up the grid');
+  u.tool='';u.ruler=false;u.rl=null;u.cal=0;u.calA=null;
+  if(off.length)toast(off.join(' and ')+' is off now, so your next tap on the map puts '+t.v.name+' there.',true);
+}
 function bmTray(toks){
   const u=S.ui.bm;
   const un=toks.filter(t=>!t.placed&&t.mine);
@@ -868,7 +878,10 @@ function bmAct(b,e){
       u.zoom=clamp(+d.z||1,1,4);render();break;}
     case 'bm_sel':{
       if(bmMoved)break;
-      u.sel=u.sel===d.cid?'':d.cid;u.msel='';u.rmv='';u.dash=false;render();break;}
+      u.sel=u.sel===d.cid?'':d.cid;u.msel='';u.rmv='';u.dash=false;
+      /* picking a token that is not on the map yet means the next tap should put it there, so a tool that would take that tap goes off */
+      if(u.sel){const cfg=bmCfg(),t=cfg&&bmTokens(cfg).find(k=>k.cid===u.sel);if(t&&t.mine&&!t.placed)bmPlaceReady(t);}
+      render();break;}
     case 'bm_desel':u.sel='';render();break;
     case 'bm_map':{
       if(bmMoved||bmRl)break;

@@ -1213,3 +1213,8 @@ A GM-only **GM Dashboard** page (first item under Game Master in the menu, with 
 - Saved maps keep the light, the stages and the look.
 - No new database rules: `gm/bmap` gains `lt`, `ltt`, `st`, `stc` and `th`; `meta/bmap` gains `lt` and `th`; a lamp marker has `r`.
 - `tests/t_bmap76.js` checks it.
+
+## Placing a token with a tool left on (Update 77)
+
+- Picking a token from **Not on the map yet** now switches off any map tool that would take the next tap (Range shapes, Paint terrain, Hazards, Add markers, Fog of war, the Ruler, lining up the grid), and the status line says which one went off. Before, a tool left on (for example Paint terrain after switching a terrain stage, or Add markers after dropping a lamp) painted, laid a hazard or dropped a marker where the foe should have gone.
+- `tests/t_bmap76.js` checks it.
