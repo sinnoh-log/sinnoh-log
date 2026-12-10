@@ -1218,3 +1218,13 @@ A GM-only **GM Dashboard** page (first item under Game Master in the menu, with 
 
 - Picking a token from **Not on the map yet** now switches off any map tool that would take the next tap (Range shapes, Paint terrain, Hazards, Add markers, Fog of war, the Ruler, lining up the grid), and the status line says which one went off. Before, a tool left on (for example Paint terrain after switching a terrain stage, or Add markers after dropping a lamp) painted, laid a hazard or dropped a marker where the foe should have gone.
 - `tests/t_bmap76.js` checks it.
+
+## Eggs the players can see (Update 78)
+
+The GM's egg list (GM Dashboard → Eggs) now reaches the players.
+
+- **Giving an egg.** On the GM Desk, **Give a Pokémon** has a **Give it as an egg** switch. Pick the trainer, what it hatches into, and optionally its gender, the hatch time (blank takes it from the Pokédex), who it is from (for example *Gardenia, Eterna Gym*) and what it looks like. The GM Dashboard's Eggs form takes the same species, days, gender and giver. The calendar no longer has to have a date: without one the egg keeps a count of days that **−1 day** and **+1 day** change.
+- **What the player sees.** Their Pokémon page gets an **Eggs** list between the party and the box: a picture of the egg, who it is from, what it looks like, a bar and the days left (it counts down with the calendar), and *Ready to hatch!* when it is due. The Overview feed says they received an egg.
+- **Mystery eggs.** Unless you tick **Tell them what's inside**, the player sees a *Mystery egg*: the species and gender stay in `gm/dash`, which players never receive. You can tell them, or hide it again, from the egg on their page.
+- **Hatching** stays with the GM: **Hatch** (on their page, or the Dashboard) gives them the Pokémon, filled in from the Pokédex, with the gender you set and *Hatched from an egg from …* as how they got it. **Take it back** (tap twice) removes an egg.
+- Data: the table's copy is `meta/eggs` (everyone at the table can read it, only the GM can write it, as with the rest of `meta/`), so `firestore.rules` does not change. New file: `js/09g-eggs.js`; tests: `tests/t_eggs.js`.

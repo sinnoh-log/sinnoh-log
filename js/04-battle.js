@@ -596,15 +596,15 @@ async function giveMon(){
   const g=S.ui.give;
   const uid=g.uid&&S.trainers[g.uid]?g.uid:tids()[0];
   const sp=String(g.sp||'').trim();
-  const nick=String(g.nick||'').trim(),caught=String(g.caught||'').trim();
+  const nick=String(g.nick||'').trim(),caught=String(g.caught||'').trim(),gender=GENDERS.includes(g.gender)?g.gender:'';
   if(!uid){toast('There are no trainers yet.');return;}
   if(!sp){toast('Type a species first.');return;}
-  g.sp='';g.nick='';g.caught='';
+  g.sp='';g.nick='';g.caught='';g.gender='';
   /* load the handbook page for this species first, so the sheet fills in at once and the note below is the last word */
   const pr=ptaResolve(sp);
   if(pr&&!ptaRec(pr)){try{await ptaChunk(ptaLetter(ptaKey(pr)));}catch(e){}}
   const id=S.db.collection('trainers').doc(uid).collection('pokemon').doc().id;
-  newDoc('p',uid+'/'+id,blankMon(uid,{nick,species:sp,caught}));
+  newDoc('p',uid+'/'+id,blankMon(uid,Object.assign({nick,species:sp,caught},gender?{gender}:{})));
   const known=!!(ptaResolve(sp)||speciesInfo(sp));
   if(known)applySpecies(uid,id,true);
   const slot=(getLocal('p',uid+'/'+id)||{}).slot;
@@ -929,14 +929,15 @@ function giveDesk(){
   const g=S.ui.give;
   const uid=g.uid&&S.trainers[g.uid]?g.uid:ids[0];
   return h`<section class="panel"><div class="ph"><h2>Give a Pokémon</h2><span class="pill gm">GM only</span></div>
-    <p class="sub">Pick a trainer and a species. Stats, passives and moves fill in from the handbook, and it goes to their party (or the box if the party is full).</p>
-    ${ids.length?h`<div class="fgrid">
+    <p class="sub">${g.egg?'Pick a trainer and what the egg hatches into. The player sees the egg on their Pokémon page; it counts down with the calendar, and you hatch it from their page or the GM Dashboard.':'Pick a trainer and a species. Stats, passives and moves fill in from the handbook, and it goes to their party (or the box if the party is full).'}</p>
+    ${ids.length?h`<div class="row"><label class="row"><input type="checkbox" data-u="give.egg" ${g.egg?raw('checked'):''}><span>Give it as an egg</span></label></div>
+    <div class="fgrid">
       <label class="fld"><span class="fl">Trainer</span><select data-u="give.uid">${ids.map(u=>h`<option value="${u}" ${uid===u?raw('selected'):''}>${tName(S.trainers[u])}</option>`)}</select></label>
-      <label class="fld"><span class="fl">Species</span><input type="text" list="dl-species" data-u="give.sp" data-nr value="${g.sp}" placeholder="e.g. Riolu"></label>
-      <label class="fld"><span class="fl">Nickname (optional)</span><input type="text" data-u="give.nick" data-nr value="${g.nick}"></label>
-      <label class="fld wide"><span class="fl">Where or how they got it (optional)</span><input type="text" list="dl-places" data-u="give.caught" data-nr value="${g.caught}"></label>
+      <label class="fld"><span class="fl">${g.egg?'Hatches into':'Species'}</span><input type="text" list="dl-species" data-u="give.sp" data-nr value="${g.sp}" placeholder="e.g. Riolu"></label>
+      ${g.egg?giveEggFields():h`<label class="fld"><span class="fl">Nickname (optional)</span><input type="text" data-u="give.nick" data-nr value="${g.nick}"></label>
+      <label class="fld wide"><span class="fl">Where or how they got it (optional)</span><input type="text" list="dl-places" data-u="give.caught" data-nr value="${g.caught}"></label>`}
     </div>
-    <div class="row"><button class="btn primary sm" data-act="b_giveMon">Give it</button></div>`:h`<p class="sub">No trainers yet. Players appear here once they create a sheet.</p>`}
+    <div class="row">${g.egg?h`<button class="btn primary sm" data-act="eg_give">Give the egg</button>`:h`<button class="btn primary sm" data-act="b_giveMon">Give it</button>`}</div>`:h`<p class="sub">No trainers yet. Players appear here once they create a sheet.</p>`}
   </section>`;
 }
 function evoLogRows(){
