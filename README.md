@@ -1236,3 +1236,11 @@ On an egg's card (on the player's Pokémon page, or **Nature and moves** on the 
 - **Nature.** Type a name. The 25 game natures are suggested, and one of them fills in what it raises and lowers. You can also pick the raised and lowered stats yourself.
 - **Moves.** Up to six. Type a name from the move list. When the egg hatches, each move is filled in from the handbook. With **Fill any free slots with its usual moves** on (the default), the species' handbook moves fill the slots that are left, up to six, without repeats. With it off, the Pokémon hatches knowing only the moves you chose.
 - All of this is GM only. It stays in `gm/dash` and never reaches the players, even on a revealed egg. The card shows the GM what the egg will hatch with.
+
+## An egg that looks like what is inside (Update 80)
+
+Every species now has its own egg design, worked out from its data. The shell is its first type's colour, softened toward cream. The pattern colour is its second type's colour, or a deeper shade of the first. The pattern comes from its first egg group: Field spots, Monster scales, Water waves, Bug stripes, Flying feathers, Fairy stars, Grass leaves, Human-Like a zigzag band, Mineral facets, Amorphous swirls, Dragon spines and scales. The species name decides where the spots, leaves and stars fall, so no two eggs are quite alike. About thirty eggs are hand-tuned (`EGG_OVR` in `js/09h-egg-art.js`), including the campaign's starting eggs and the Sinnoh starters.
+
+- The GM always sees the real design, on the egg cards and as a small egg in the GM Dashboard's list.
+- A player sees the design once the GM reveals the egg. A Mystery egg has a plain shell unless the GM uses **Let the shell hint at it** (on the egg, or when giving it). The shell's colours and pattern then go to the player, but the name still doesn't.
+- The egg groups come from pta-extra.json. Without that file, eggs still get their type colours and a speckled pattern.
