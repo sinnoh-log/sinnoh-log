@@ -597,8 +597,8 @@ async function giveMon(){
   const uid=g.uid&&S.trainers[g.uid]?g.uid:tids()[0];
   const sp=String(g.sp||'').trim();
   const nick=String(g.nick||'').trim(),caught=String(g.caught||'').trim(),gender=GENDERS.includes(g.gender)?g.gender:'';
-  if(!uid){toast('There are no trainers yet.');return;}
-  if(!sp){toast('Type a species first.');return;}
+  if(!uid){toast('There are no trainers yet.');return '';}
+  if(!sp){toast('Type a species first.');return '';}
   g.sp='';g.nick='';g.caught='';g.gender='';
   /* load the handbook page for this species first, so the sheet fills in at once and the note below is the last word */
   const pr=ptaResolve(sp);
@@ -610,6 +610,7 @@ async function giveMon(){
   const slot=(getLocal('p',uid+'/'+id)||{}).slot;
   toast('Gave '+sp+' to '+tName(S.trainers[uid])+(slot==='box'?' (their party is full, so it went to the box)':'')+(known?'. Its numbers were filled in from the data':'. That species is not in the data, so fill in its numbers by hand')+'.',true);
   render();
+  return id;
 }
 function foeGive(cid){
   if(!S.me.admin)return;

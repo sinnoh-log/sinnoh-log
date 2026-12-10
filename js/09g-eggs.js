@@ -1,11 +1,13 @@
 'use strict';
 /* Sinnoh Trainer Log · 09g-eggs. The files in js/ are classic scripts that share one scope: load them in order (see index.html). */
 /* ---------- Eggs players can see (Update 78) ----------
-   The GM's egg list stays in gm/dash (eggs [{k, uid, sp, gender, due, days, at, ts, from, note, show}]), so the species stays
+   The GM's egg list stays in gm/dash (eggs [{k, uid, sp, gender, due, days, at, ts, from, note, show,
+   nat {n, up, down}, mv [move names], fill}]), so the species stays
    secret. A copy for the table goes to meta/eggs (eggs [{k, uid, due, days, at, ts, from, note, sp?, gender?}]); sp and gender are there only
    when the GM ticked "Tell them what's inside". The GM gives an egg from the GM Desk (Give a Pokémon, "as an egg") or the
    GM Dashboard; the player sees it on their Pokémon page and in the Overview feed, counting down with the calendar.
-   Hatching stays with the GM: it hands over the Pokémon, filled in from the Pokédex. */
+   Hatching stays with the GM: it hands over the Pokémon, filled in from the Pokédex. Update 79: the GM can set the nature
+   and the moves it hatches with (GM only, never published); the handbook's moves fill the free slots unless fill is off. */
 S.ui.give=Object.assign({egg:false,gender:'',edays:'',efrom:'',enote:'',eshow:false},S.ui.give||{});
 
 /* every egg this viewer may see: the GM's own list, or the copy published to the table */
@@ -63,6 +65,81 @@ function eggShift(k,n){
   }));
 }
 
+/* ----- nature and moves it hatches with (Update 79) ----- */
+/* the 25 natures of the games, as suggestions: [name, raises, lowers] ('' for the five that change nothing) */
+const EGG_NATURES=[['Hardy','',''],['Lonely','atk','def'],['Brave','atk','spe'],['Adamant','atk','spa'],['Naughty','atk','spd'],
+  ['Bold','def','atk'],['Docile','',''],['Relaxed','def','spe'],['Impish','def','spa'],['Lax','def','spd'],
+  ['Timid','spe','atk'],['Hasty','spe','def'],['Serious','',''],['Jolly','spe','spa'],['Naive','spe','spd'],
+  ['Modest','spa','atk'],['Mild','spa','def'],['Quiet','spa','spe'],['Bashful','',''],['Rash','spa','spd'],
+  ['Calm','spd','atk'],['Gentle','spd','def'],['Sassy','spd','spe'],['Careful','spd','spa'],['Quirky','','']];
+const egNatOf=n=>EGG_NATURES.find(x=>x[0].toLowerCase()===String(n||'').trim().toLowerCase());
+const egMoves=e=>(Array.isArray(e&&e.mv)?e.mv:[]).map(x=>String(x||'').trim()).filter(Boolean);
+const egHasSet=e=>!!(e&&((e.nat&&(e.nat.n||e.nat.up||e.nat.down))||egMoves(e).length));
+const egStat=k=>{const s=STATS.find(x=>x[0]===k);return s?s[1]:'';};
+function egNatTxt(n){
+  if(!n||!(n.n||n.up||n.down))return '';
+  const eff=[n.up?'+'+egStat(n.up):'',n.down?'−'+egStat(n.down):''].filter(Boolean).join(', ');
+  return (n.n||'Nature')+(eff?' ('+eff+')':'');
+}
+/* one move row for a sheet, from the handbook when the name is in it */
+function egMoveRow(name){
+  const L=PTA.lists,d=L&&L.moveMap?L.moveMap.get(dexKey(name)):null;
+  return d?{name:d.n,freq:d.f||'At-Will',kind:d.k||'Physical',range:d.r||'',type:d.t||'Normal',dice:d.d||'',text:d.x||'',used:0}
+    :{name,freq:'',kind:'',range:'',type:'',dice:'',text:'',used:0};
+}
+/* after Hatch has made the Pokémon (filled in from the handbook): put on the nature and moves the GM chose */
+async function eggHatchExtras(uid,pid,e){
+  const id=uid+'/'+pid,n=e.nat||{},want=egMoves(e);
+  if(n.n||n.up||n.down){edit('p',id,'natureName',String(n.n||''));edit('p',id,'up',n.up||'');edit('p',id,'down',n.down||'');}
+  if(!want.length)return;
+  if(!PTA.lists)await ptaLists();
+  const m=getLocal('p',id)||{};
+  const rows=want.slice(0,TPL_MAX.moves).map(egMoveRow);
+  if(e.fill!==false){
+    const have=new Set(rows.map(r=>dexKey(r.name)));
+    (m.moves||[]).forEach(x=>{if(rows.length<TPL_MAX.moves&&x&&x.name&&!have.has(dexKey(x.name))){rows.push(Object.assign({},x,{used:0}));have.add(dexKey(x.name));}});
+  }
+  edit('p',id,'moves',rows);
+}
+/* the GM's editor on an egg card: S.ui.ege {k, n, up, down, mv[6], fill} */
+S.ui.ege=S.ui.ege||{k:''};
+function egEditOpen(k){
+  const e=dashEggs().find(x=>x.k===k);if(!e)return;
+  const n=e.nat||{},mv=egMoves(e);
+  const t=egNatOf(n.n),same=t&&(n.up||'')===t[1]&&(n.down||'')===t[2];   /* stats that only follow the nature stay blank, so a new nature brings its own */
+  S.ui.ege={k,n:n.n||'',up:same?'':n.up||'',down:same?'':n.down||'',fill:e.fill!==false};
+  for(let i=0;i<TPL_MAX.moves;i++)S.ui.ege['m'+i]=mv[i]||'';
+  if(!PTA.lists)ptaLists();
+}
+function egEditSave(){
+  const u=S.ui.ege,k=u.k;if(!k)return;
+  let up=u.up||'',down=u.down||'';
+  const nat=egNatOf(u.n);
+  if(nat&&!up&&!down){up=nat[1];down=nat[2];}
+  if(up&&up===down){toast('A nature can’t raise and lower the same stat.');return;}
+  const mv=[];for(let i=0;i<TPL_MAX.moves;i++){const v=String(u['m'+i]||'').trim();if(v&&!mv.some(x=>dexKey(x)===dexKey(v)))mv.push(v.slice(0,60));}
+  const nn={n:nat?nat[0]:String(u.n||'').trim().slice(0,30),up,down};
+  edit('gd','dash','eggs',dashEggs().map(x=>x.k===k?Object.assign({},x,{nat:nn,mv,fill:!!u.fill}):x));
+  S.ui.ege={k:''};
+  toast('Saved. It will hatch'+(nn.n||up||down?' with a '+egNatTxt(nn)+' nature':'')+(mv.length?(nn.n||up||down?' and ':' with ')+mv.join(', ')+(u.fill?' (the handbook’s moves fill the free slots)':''):'')+'.',true);
+  render();
+}
+function egEditor(e){
+  const u=S.ui.ege,sel=(key,v,lab)=>h`<label class="fld"><span class="fl">${lab}</span><select data-u="${'ege.'+key}" data-nr><option value="">${u.n&&egNatOf(u.n)?'From the nature':'None'}</option>${STATS.map(s=>h`<option value="${s[0]}" ${v===s[0]?raw('selected'):''}>${s[1]}</option>`)}</select></label>`;
+  return h`<div class="egged">
+    <p class="sub"><span class="pill gm">GM only</span> What it hatches with. Players never see this.</p>
+    <div class="fgrid">
+      <label class="fld"><span class="fl">Nature</span><input type="text" list="dl-natures" data-u="ege.n" data-nr value="${u.n}" placeholder="e.g. Timid" maxlength="30"></label>
+      ${sel('up',u.up,'Nature raises')}${sel('down',u.down,'Nature lowers')}
+    </div>
+    <p class="fl">Moves (type a name; the handbook fills in the rest when it hatches)</p>
+    <div class="fgrid">${Array.from({length:TPL_MAX.moves},(_,i)=>h`<label class="fld"><span class="fl">Move ${i+1}</span><input type="text" list="dl-moves" data-u="${'ege.m'+i}" data-nr value="${u['m'+i]||''}" autocomplete="off"></label>`)}</div>
+    <label class="row"><input type="checkbox" data-u="ege.fill" data-nr ${u.fill?raw('checked'):''}><span>Fill any free slots with its usual moves from the handbook</span></label>
+    <datalist id="dl-natures">${EGG_NATURES.map(x=>h`<option value="${x[0]}">${x[1]?'+'+egStat(x[1])+', −'+egStat(x[2]):'No change'}</option>`)}</datalist>
+    <div class="row"><button class="btn primary sm" data-act="eg_esave">Save</button><button class="btn sm ghost" data-act="eg_eclose">Cancel</button></div>
+  </div>`;
+}
+
 /* ----- the egg itself: a small picture, spotted, that wobbles when it is ready ----- */
 function eggArt(ready){
   return raw(`<svg class="eggart${ready?' ready':''}" viewBox="0 0 64 80" aria-hidden="true"><path d="M32 3C17 3 5 30 5 49c0 16 12 28 27 28s27-12 27-28C59 30 47 3 32 3z" fill="var(--egg-shell)" stroke="var(--frame)" stroke-width="3"/><circle cx="22" cy="34" r="6" fill="var(--egg-spot)"/><circle cx="41" cy="26" r="4.5" fill="var(--egg-spot)"/><circle cx="44" cy="52" r="7" fill="var(--egg-spot)"/><circle cx="24" cy="60" r="4" fill="var(--egg-spot)"/><path d="M15 26c3-8 8-14 12-16" stroke="#fff" stroke-opacity=".7" stroke-width="4" fill="none" stroke-linecap="round"/></svg>`);
@@ -73,7 +150,7 @@ function eggCard(e,gm){
   const sp=String(e.sp||'');
   const title=sp&&(e.show||!gm)?sp+' egg':'Mystery egg';
   const when=ready?'Ready to hatch!':left+' day'+(left===1?'':'s')+' to go';
-  return h`<article class="egg ${ready?'ready':''}" data-egg="${e.k}">
+  return h`<article class="egg ${ready?'ready':''} ${gm&&S.ui.ege.k===e.k?'editing':''}" data-egg="${e.k}">
     <div class="eggpic">${eggArt(ready)}</div>
     <div class="eggtx">
       <h3>${title}${(e.show||!gm)&&sp?genPill(e.gender):''}</h3>
@@ -82,10 +159,13 @@ function eggCard(e,gm){
       ${e.note?h`<p class="eggnote">${e.note}</p>`:''}
       <div class="eggbar" role="progressbar" aria-label="Hatching" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${pct}"><i style="${'width:'+pct+'%'}"></i></div>
       <p class="sub"><b>${when}</b>${!ready&&clParse(e.due)?' · due '+clNice(e.due):''}${ready&&!gm?' The GM will hatch it.':''}</p>
+      ${gm&&egHasSet(e)?h`<p class="sub"><span class="pill gm">GM only</span> Hatches with ${[egNatTxt(e.nat||{})?'a '+egNatTxt(e.nat)+' nature':'',egMoves(e).length?egMoves(e).join(', ')+(e.fill!==false?' (plus its usual moves)':''):''].filter(Boolean).join(' and ')}.</p>`:''}
+      ${gm&&S.ui.ege.k===e.k?egEditor(e):''}
       ${gm?h`<div class="row">
         <button class="btn sm ${ready?'primary':''}" data-act="gd_hatch" data-k="${e.k}">${ready?'Hatch':'Hatch now'}</button>
         <button class="btn sm ghost" data-act="eg_day" data-k="${e.k}" data-d="-1" aria-label="One day sooner">−1 day</button>
         <button class="btn sm ghost" data-act="eg_day" data-k="${e.k}" data-d="1" aria-label="One day later">+1 day</button>
+        ${S.ui.ege.k===e.k?'':h`<button class="btn sm ghost" data-act="eg_edit" data-k="${e.k}">${egHasSet(e)?'Change nature and moves':'Set nature and moves'}</button>`}
         <button class="btn sm ghost" data-act="eg_show" data-k="${e.k}">${e.show?'Hide what’s inside':'Tell them what’s inside'}</button>
         <button class="btn sm ghost ${S.ui.confirm==='egdel|'+e.k?'danger armed':''}" data-act="eg_del" data-k="${e.k}">${S.ui.confirm==='egdel|'+e.k?'Tap again to take it back':'Take it back'}</button>
       </div>`:''}
@@ -130,6 +210,14 @@ function egAct(b){
   if(!S.me.admin)return;
   switch(d.act){
     case 'eg_give':giveEgg();break;
+    case 'eg_edit':{
+      egEditOpen(d.k);
+      const e=dashEggs().find(x=>x.k===d.k);
+      if(d.go&&e){S.viewUid=e.uid;setTab('pokemon');setTimeout(()=>{const el=document.querySelector('[data-egg="'+d.k+'"]');if(el)el.scrollIntoView({block:'center'});},60);}
+      else render();
+      break;}
+    case 'eg_esave':egEditSave();break;
+    case 'eg_eclose':S.ui.ege={k:''};render();break;
     case 'eg_day':eggShift(d.k,num(d.d));render();break;
     case 'eg_show':edit('gd','dash','eggs',dashEggs().map(x=>x.k===d.k?Object.assign({},x,{show:!x.show}):x));render();break;
     case 'eg_del':{
