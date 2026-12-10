@@ -42,13 +42,26 @@ const seedFn=S=>{S['meta/conditions']={date:'2026-07-11',t:'day',x:'clear',s:'su
   // a day sooner
   await click(p,{act:'eg_day',k:bn.k,d:'-1'});await W(p,900);
   ok(((await get(p,'meta/eggs')).eggs.find(e=>e.uid==='u2')||{}).due==='2026-07-13','−1 day moves the due date for the player too');
+  /* ----- Update 80: each species has its own egg ----- */
+  const looks=await p.evaluate(()=>{pxLoad();return ['Elekid','Buneary','Tinkatink','Cherubi','Shellos','Gible','Bidoof'].map(n=>eggLook(n));});
+  ok(looks[0].k==='zigzag'&&looks[0].s==='#F8DC48'&&looks[2].k==='stars','the starting eggs use their hand-tuned designs');
+  ok(looks[3]&&looks[3].k==='stars'&&looks[4].k==='waves'&&looks[6].k==='waves','other eggs take their pattern from the egg group ('+looks.slice(3).map(x=>x&&x.k).join(',')+')');
+  ok(new Set(looks.map(x=>JSON.stringify(x))).size===looks.length,'every species gets a different egg');
+  ok(await p.evaluate(()=>{const a=eggSvg(eggLook('Shinx'),false),b=eggSvg({s:'#123456"/><script>',p:'red',k:'evil',v:1},false);return /clip-path/.test(a)&&!/script/.test(b)&&/#FFF6E0/.test(b);}),'the drawing never trusts what it is given');
+  pub=(await get(p,'meta/eggs')).eggs;
+  ok(pub.find(e=>e.uid==='u2').look&&pub.find(e=>e.uid==='u2').look.k&&!pub.find(e=>e.uid==='u1').look,'a revealed egg carries its design to the table; a mystery egg does not');
+  await click(p,{act:'eg_hint',k:ek.k});await W(p,1000);
+  pub=(await get(p,'meta/eggs')).eggs;
+  ok(pub.find(e=>e.uid==='u1').look&&pub.find(e=>e.uid==='u1').look.k==='zigzag'&&!('sp' in pub.find(e=>e.uid==='u1')),'“Let the shell hint at it” shows the Elekid egg’s look but still not its name');
+  await click(p,{act:'eg_hint',k:ek.k});await W(p,1000);
+  ok(!(await get(p,'meta/eggs')).eggs.find(e=>e.uid==='u1').look,'and a plain shell takes it back');
   ok(!errs.length,'no page errors (GM) '+JSON.stringify(errs.slice(0,2)));
   await b.close();
 
   /* ----- the players see their own egg ----- */
   const both=S=>{seedFn(S);S['meta/eggs']={eggs:[
     {k:'e1',uid:'u1',due:'2026-07-21',days:10,at:'2026-07-11',ts:Date.now()-1000,from:'A gift from home',note:'Crackles faintly'},
-    {k:'e2',uid:'u2',due:'2026-07-11',days:3,at:'2026-07-08',ts:Date.now()-2000,from:'Gardenia, Eterna Gym',note:'',sp:'Buneary',gender:'Female'}]};
+    {k:'e2',uid:'u2',due:'2026-07-11',days:3,at:'2026-07-08',ts:Date.now()-2000,from:'Gardenia, Eterna Gym',note:'',sp:'Buneary',gender:'Female',look:{s:'#B98A5E',p:'#F6E7C8',x:'',k:'band',v:5}}]};
     S['gm/dash']={eggs:[{k:'e1',uid:'u1',sp:'Elekid',gender:'Female',days:10,due:'2026-07-21'}]};return S;};
   ({b,p,errs}=await open({admin:false,uid:'u1',tab:'pokemon',seedFn:both}));
   await W(p,1500);
@@ -60,6 +73,7 @@ const seedFn=S=>{S['meta/conditions']={date:'2026-07-11',t:'day',x:'clear',s:'su
   t=await txt(p);
   ok(/Buneary egg/.test(t)&&/Female/.test(t)&&/Ready to hatch!/.test(t)&&/The GM will hatch it/.test(t),'Jonas’s revealed Buneary egg shows its gender and that it is ready');
   ok(await p.evaluate(()=>!!document.querySelector('.egg.ready .eggart.ready')),'a ready egg is marked (it wobbles)');
+  ok(await p.evaluate(()=>document.querySelector('.egg.ready .eggart > path').getAttribute('fill')==='#B98A5E'),'Jonas sees the Buneary egg’s own shell');
   await p.evaluate(()=>setTab('overview'));await W(p,600);
   t=await txt(p);
   ok(/Mira received an egg from A gift from home/.test(t)||/received an egg/.test(t),'the Overview feed says an egg was received');

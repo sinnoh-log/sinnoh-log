@@ -8,7 +8,7 @@
    GM Dashboard; the player sees it on their Pokémon page and in the Overview feed, counting down with the calendar.
    Hatching stays with the GM: it hands over the Pokémon, filled in from the Pokédex. Update 79: the GM can set the nature
    and the moves it hatches with (GM only, never published); the handbook's moves fill the free slots unless fill is off. */
-S.ui.give=Object.assign({egg:false,gender:'',edays:'',efrom:'',enote:'',eshow:false},S.ui.give||{});
+S.ui.give=Object.assign({egg:false,gender:'',edays:'',efrom:'',enote:'',eshow:false,ehint:false},S.ui.give||{});
 
 /* every egg this viewer may see: the GM's own list, or the copy published to the table */
 function egList(){
@@ -23,6 +23,7 @@ function egPubList(){
   return dashEggs().filter(e=>e&&e.uid).map(e=>{
     const o={k:String(e.k),uid:String(e.uid),due:String(e.due||''),days:Math.max(0,Math.round(num(e.days))),at:String(e.at||''),ts:num(e.ts),from:String(e.from||''),note:String(e.note||'')};
     if(e.show){o.sp=String(e.sp||'');if(e.gender)o.gender=String(e.gender);}
+    if(e.show||e.hint){const L=eggLook(e.sp);if(L)o.look=L;}   /* the egg's own design (Update 80), only when it may give the species away */
     return o;
   });
 }
@@ -32,9 +33,12 @@ function egPubSoon(){
   clearTimeout(egTimer);
   egTimer=setTimeout(()=>{
     egTimer=0;
-    const nv=egPubList(),cur=(S.eggPub||{}).eggs;
-    if(JSON.stringify(nv)===JSON.stringify(Array.isArray(cur)?cur:[]))return;
-    edit('eg','eggs','eggs',nv);
+    /* the egg groups (for the designs) come with pta-extra; publish once they are in, or without them if they never come */
+    Promise.resolve(typeof pxLoad==='function'?pxLoad():null).catch(()=>null).then(()=>{
+      const nv=egPubList(),cur=(S.eggPub||{}).eggs;
+      if(JSON.stringify(nv)===JSON.stringify(Array.isArray(cur)?cur:[]))return;
+      edit('eg','eggs','eggs',nv);
+    });
   },120);
 }
 
@@ -49,7 +53,7 @@ function eggAdd(o){
   const days=typed?Math.max(0,Math.round(num(o.days))):(auto||10);
   const today=clToday()||'';
   const e={k:rkKey(),uid,sp:(speciesInfo(sp)||{name:sp}).name||sp,days,due:today?clAdd(today,days):'',at:today,ts:Date.now(),
-    gender:GENDERS.includes(o.gender)?o.gender:'',from:String(o.from||'').trim().slice(0,80),note:String(o.note||'').trim().slice(0,300),show:!!o.show};
+    gender:GENDERS.includes(o.gender)?o.gender:'',from:String(o.from||'').trim().slice(0,80),note:String(o.note||'').trim().slice(0,300),show:!!o.show,hint:!!o.hint};
   edit('gd','dash','eggs',dashEggs().concat([e]));
   const what=(e.gender&&e.gender!=='Genderless'?e.gender.toLowerCase()+' ':'')+e.sp;
   toast(tName(S.trainers[uid])+' has '+(e.show?'an egg: '+what:'an egg ('+what+', kept secret)')+': '+days+' day'+(days===1?'':'s')+' to hatch'
@@ -141,9 +145,7 @@ function egEditor(e){
 }
 
 /* ----- the egg itself: a small picture, spotted, that wobbles when it is ready ----- */
-function eggArt(ready){
-  return raw(`<svg class="eggart${ready?' ready':''}" viewBox="0 0 64 80" aria-hidden="true"><path d="M32 3C17 3 5 30 5 49c0 16 12 28 27 28s27-12 27-28C59 30 47 3 32 3z" fill="var(--egg-shell)" stroke="var(--frame)" stroke-width="3"/><circle cx="22" cy="34" r="6" fill="var(--egg-spot)"/><circle cx="41" cy="26" r="4.5" fill="var(--egg-spot)"/><circle cx="44" cy="52" r="7" fill="var(--egg-spot)"/><circle cx="24" cy="60" r="4" fill="var(--egg-spot)"/><path d="M15 26c3-8 8-14 12-16" stroke="#fff" stroke-opacity=".7" stroke-width="4" fill="none" stroke-linecap="round"/></svg>`);
-}
+function eggArt(ready,look){return raw(eggSvg(look,ready));}   /* js/09h-egg-art.js */
 function eggCard(e,gm){
   const left=dashEggLeft(e),tot=Math.max(1,num(e.days)),ready=left<=0;
   const pct=clamp(Math.round(100*(tot-Math.max(0,left))/tot),0,100);
@@ -151,10 +153,10 @@ function eggCard(e,gm){
   const title=sp&&(e.show||!gm)?sp+' egg':'Mystery egg';
   const when=ready?'Ready to hatch!':left+' day'+(left===1?'':'s')+' to go';
   return h`<article class="egg ${ready?'ready':''} ${gm&&S.ui.ege.k===e.k?'editing':''}" data-egg="${e.k}">
-    <div class="eggpic">${eggArt(ready)}</div>
+    <div class="eggpic">${eggArt(ready,gm?eggLook(e.sp):e.look)}</div>
     <div class="eggtx">
       <h3>${title}${(e.show||!gm)&&sp?genPill(e.gender):''}</h3>
-      ${gm&&sp&&!e.show?h`<p class="sub"><span class="pill gm">GM only</span> Hatches into <b>${e.gender&&e.gender!=='Genderless'?e.gender.toLowerCase()+' ':''}${sp}</b>. The player sees “Mystery egg”.</p>`:''}
+      ${gm&&sp&&!e.show?h`<p class="sub"><span class="pill gm">GM only</span> Hatches into <b>${e.gender&&e.gender!=='Genderless'?e.gender.toLowerCase()+' ':''}${sp}</b>. The player sees “Mystery egg”${e.hint?', with this shell':' with a plain shell'}.</p>`:''}
       ${e.from?h`<p class="sub">From <b>${e.from}</b>${clParse(e.at)?' · '+clNice(e.at):''}</p>`:clParse(e.at)?h`<p class="sub">Received ${clNice(e.at)}</p>`:''}
       ${e.note?h`<p class="eggnote">${e.note}</p>`:''}
       <div class="eggbar" role="progressbar" aria-label="Hatching" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${pct}"><i style="${'width:'+pct+'%'}"></i></div>
@@ -166,6 +168,7 @@ function eggCard(e,gm){
         <button class="btn sm ghost" data-act="eg_day" data-k="${e.k}" data-d="-1" aria-label="One day sooner">−1 day</button>
         <button class="btn sm ghost" data-act="eg_day" data-k="${e.k}" data-d="1" aria-label="One day later">+1 day</button>
         ${S.ui.ege.k===e.k?'':h`<button class="btn sm ghost" data-act="eg_edit" data-k="${e.k}">${egHasSet(e)?'Change nature and moves':'Set nature and moves'}</button>`}
+        ${e.show?'':h`<button class="btn sm ghost" data-act="eg_hint" data-k="${e.k}">${e.hint?'Give it a plain shell':'Let the shell hint at it'}</button>`}
         <button class="btn sm ghost" data-act="eg_show" data-k="${e.k}">${e.show?'Hide what’s inside':'Tell them what’s inside'}</button>
         <button class="btn sm ghost ${S.ui.confirm==='egdel|'+e.k?'danger armed':''}" data-act="eg_del" data-k="${e.k}">${S.ui.confirm==='egdel|'+e.k?'Tap again to take it back':'Take it back'}</button>
       </div>`:''}
@@ -177,6 +180,7 @@ function eggPanel(uid){
   const L=egOf(uid);
   if(!L.length)return '';
   const gm=!!S.me.admin;
+  if(gm&&typeof pxLoad==='function')pxLoad();   /* egg groups, for the designs */
   return h`<div class="list" id="eggs"><div class="ph"><h2>Eggs</h2><span class="sub">${L.length} ${L.length===1?'egg':'eggs'}${clToday()?' · they count down with the calendar':''}</span></div>
     <div class="eggs">${L.map(e=>eggCard(e,gm))}</div></div>`;
 }
@@ -195,13 +199,14 @@ function giveEggFields(){
       <label class="fld"><span class="fl">Hatches in (days)</span><input type="number" min="0" inputmode="numeric" data-u="give.edays" data-nr value="${g.edays}" placeholder="From the Pokédex"></label>
       <label class="fld"><span class="fl">From (the player sees this)</span><input type="text" data-u="give.efrom" data-nr value="${g.efrom}" maxlength="80" placeholder="e.g. Gardenia, Eterna Gym"></label>
       <label class="fld wide"><span class="fl">What it looks like (optional, the player sees this)</span><input type="text" data-u="give.enote" data-nr value="${g.enote}" maxlength="300" placeholder="e.g. Warm to the touch, with green leafy spots"></label>
-      <label class="row wide"><input type="checkbox" data-u="give.eshow" data-nr ${g.eshow?raw('checked'):''}><span>Tell them what’s inside (otherwise it is a Mystery egg until it hatches)</span></label>`;
+      <label class="row wide"><input type="checkbox" data-u="give.eshow" data-nr ${g.eshow?raw('checked'):''}><span>Tell them what’s inside (otherwise it is a Mystery egg until it hatches)</span></label>
+      <label class="row wide"><input type="checkbox" data-u="give.ehint" data-nr ${g.ehint?raw('checked'):''}><span>Let the shell hint at it (a Mystery egg still shows its own colours and pattern)</span></label>`;
 }
 function giveEgg(){
   const g=S.ui.give;
   const uid=g.uid&&S.trainers[g.uid]?g.uid:tids()[0];
-  if(!eggAdd({uid,sp:g.sp,gender:g.gender,days:g.edays,from:g.efrom,note:g.enote,show:g.eshow}))return;
-  g.sp='';g.gender='';g.edays='';g.efrom='';g.enote='';g.eshow=false;
+  if(!eggAdd({uid,sp:g.sp,gender:g.gender,days:g.edays,from:g.efrom,note:g.enote,show:g.eshow,hint:g.ehint}))return;
+  g.sp='';g.gender='';g.edays='';g.efrom='';g.enote='';g.eshow=false;g.ehint=false;
   render();
 }
 
@@ -219,6 +224,7 @@ function egAct(b){
     case 'eg_esave':egEditSave();break;
     case 'eg_eclose':S.ui.ege={k:''};render();break;
     case 'eg_day':eggShift(d.k,num(d.d));render();break;
+    case 'eg_hint':edit('gd','dash','eggs',dashEggs().map(x=>x.k===d.k?Object.assign({},x,{hint:!x.hint}):x));render();break;
     case 'eg_show':edit('gd','dash','eggs',dashEggs().map(x=>x.k===d.k?Object.assign({},x,{show:!x.show}):x));render();break;
     case 'eg_del':{
       const key='egdel|'+d.k;
