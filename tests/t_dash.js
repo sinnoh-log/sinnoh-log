@@ -101,7 +101,7 @@ const seedFn=S=>{
   ok(/gear:0/.test(list)&&/trip:0/.test(list)&&/road:0/.test(list)&&/wkgym:0/.test(list)&&/egg\w+:0/.test(list)&&/cal:0/.test(list),'the list starts again, with the weekly rankings, the ready egg and today’s event ('+list+')');
   t=await txt(p);
   ok(/Run the Gym circuit week/.test(t)&&/Sunday is rankings day/.test(t)&&/Shinx egg is ready to hatch/.test(t)&&/Today on the calendar/.test(t)&&/Test Festival/.test(t),'Today shows rankings day, the egg and today’s event');
-  ok(/Pichu · Mira · \d+ days left/.test(t.replace(/\s+/g,' ')),'the other egg counts down with the calendar');
+  ok(/Pichu(?: secret)? · Mira · \d+ days left/.test(t.replace(/\s+/g,' ')),'the other egg counts down with the calendar');
   const n0=await p.evaluate(()=>monsOf('u1').length);
   const eggK=await p.evaluate(()=>S.dashGm.eggs.find(e=>e.sp==='Shinx').k);
   await click(p,{act:'gd_hatch',k:eggK});await W(p,1500);

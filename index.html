@@ -361,6 +361,20 @@ progress.hp.bad::-moz-progress-bar{background:var(--bad)}
 .mon .mh{padding:12px 14px 12px 24px;display:flex;flex-direction:column;gap:8px}
 .mon .mt{display:flex;justify-content:space-between;gap:12px;align-items:center}
 .mon h3{font:600 21px/1.1 var(--f-pix);overflow-wrap:anywhere}
+/* eggs (Update 78) */
+.eggs{display:grid;gap:14px;grid-template-columns:repeat(auto-fill,minmax(min(100%,340px),1fr))}
+.egg{--egg-shell:#FFF6E0;--egg-spot:#7CC57A;display:flex;gap:14px;align-items:flex-start;padding:12px 14px;border:2px solid var(--frame);border-radius:16px;background:var(--raised);box-shadow:0 3px 0 var(--frame-sh);min-width:0}
+.egg.ready{border-color:var(--gold);box-shadow:inset 0 0 0 2px var(--gold),0 3px 0 var(--frame-sh)}
+.egg .eggpic{flex:0 0 64px}
+.egg .eggart{width:64px;height:80px;display:block}
+.egg .eggtx{flex:1;min-width:0;display:flex;flex-direction:column;gap:6px}
+.egg h3{font:600 21px/1.1 var(--f-pix);overflow-wrap:anywhere;display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:0}
+.egg .eggnote{margin:0;font-style:italic;overflow-wrap:anywhere}
+.egg .eggbar{height:10px;border-radius:6px;background:var(--line-soft);border:1px solid var(--line);overflow:hidden}
+.egg .eggbar i{display:block;height:100%;background:var(--egg-spot)}
+.egg.ready .eggbar i{background:var(--gold)}
+@media (prefers-reduced-motion:no-preference){.eggart.ready{animation:eggWob 2.4s ease-in-out infinite;transform-origin:50% 90%}
+@keyframes eggWob{0%,70%,100%{transform:rotate(0)}76%{transform:rotate(-8deg)}84%{transform:rotate(7deg)}92%{transform:rotate(-4deg)}}}
 .mon .types{display:flex;gap:5px;flex-wrap:wrap;margin-top:6px}
 .mon .mbtn{display:flex;gap:6px;flex-wrap:wrap}
 .mon .mb{border-top:2px solid color-mix(in srgb,var(--t1) 45%,var(--line));padding:14px 14px 14px 24px;display:flex;flex-direction:column;gap:14px;background:color-mix(in srgb,var(--panel) 82%,transparent)}
@@ -1801,5 +1815,6 @@ input,select,textarea{border-radius:9px}
 <script src="js/09d-dash.js?v=2026-11-30-bmap2"></script>
 <script src="js/09e-badge.js?v=2026-11-30-bmap2"></script>
 <script src="js/09f-timeline.js?v=2026-11-30-bmap2"></script>
+<script src="js/09g-eggs.js?v=2026-12-10-eggs"></script>
 <script src="js/10-calendar-main.js?v=2026-11-30-bmap2"></script>
 </body></html>

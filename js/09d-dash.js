@@ -8,9 +8,9 @@
    The trip and road battles fold to one line each; open them for the full panels from the Calendar.
    Then the weekly jobs, eggs and a to-do list.
    Kept in gm/dash (GM only): wd (weekday the weeks run, 0 = Sunday), day {date, done{}}, wk {gym, con} (date each week
-   was last run), eggs [{k, uid, sp, due, days}], todo [{k, t, done}] */
+   was last run), eggs [{k, uid, sp, due, days, at, ts, from, note, show}] (the players see a copy: js/09g-eggs.js), todo [{k, t, done}] */
 
-S.ui.gd=Object.assign({euid:'',esp:'',edays:'',todo:'',open:{}},S.ui.gd||{});
+S.ui.gd=Object.assign({euid:'',esp:'',edays:'',efrom:'',egen:'',eshow:false,todo:'',open:{}},S.ui.gd||{});
 const dashG=()=>S.dashGm||{};
 const dashWd=()=>{const w=dashG().wd;return w==null?0:clamp(Math.round(num(w)),0,6);};
 const DASH_WD=['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
@@ -125,22 +125,16 @@ const dashIsOpen=k=>{const v=S.ui.gd.open[k];return v===undefined?(k==='road'?da
 async function dashHatch(k){
   const e=dashEggs().find(x=>x.k===k);if(!e)return;
   if(!S.trainers[e.uid]){toast('That trainer is gone. Remove the egg instead.');return;}
-  S.ui.give=Object.assign(S.ui.give||{},{uid:e.uid,sp:e.sp,nick:'',caught:'Hatched from an egg'+(clToday()?' on '+clNice(clToday()):'')});
+  S.ui.give=Object.assign(S.ui.give||{},{uid:e.uid,sp:e.sp,nick:'',gender:e.gender||'',caught:'Hatched from an egg'+(e.from?' from '+e.from:'')+(clToday()?' on '+clNice(clToday()):'')});
   await giveMon();
   tlLogHatch(e);
   edit('gd','dash','eggs',dashEggs().filter(x=>x.k!==k));
   render();
 }
 function dashEggAdd(){
-  const u=S.ui.gd,uid=u.euid&&S.trainers[u.euid]?u.euid:dashPcs()[0],sp=String(u.esp||'').trim();
-  if(!uid){toast('There are no trainers yet.');return;}
-  if(!sp){toast('Type the species the egg will hatch into.');return;}
-  if(!clToday()){toast('Set today’s date on the Calendar first, so the egg can count days.');return;}
-  const r=pxRec(sp),auto=r&&parseInt(r.hr,10);
-  const days=String(u.edays).trim()!==''?Math.max(0,Math.round(num(u.edays))):(auto||10);
-  edit('gd','dash','eggs',dashEggs().concat([{k:rkKey(),uid,sp:(speciesInfo(sp)||{name:sp}).name||sp,days,due:clAdd(clToday(),days),at:clToday()}]));
-  toast(tName(S.trainers[uid])+' has a '+sp+' egg: '+days+' day'+(days===1?'':'s')+' to hatch'+(String(u.edays).trim()===''?(auto?' (from the Pokédex)':' (no hatch time in the Pokédex, so 10)'):'')+'.',true);
-  u.esp='';u.edays='';render();
+  const u=S.ui.gd,uid=u.euid&&S.trainers[u.euid]?u.euid:dashPcs()[0];
+  if(!eggAdd({uid,sp:u.esp,days:u.edays,from:u.efrom,gender:u.egen,show:u.eshow}))return;
+  u.esp='';u.edays='';u.efrom='';u.egen='';u.eshow=false;render();
 }
 function dashAct(b){
   if(!S.me.admin)return;
@@ -169,7 +163,7 @@ function dashAct(b){
     case 'gd_hatch':dashHatch(d.k);break;
     case 'gd_eggadd':dashEggAdd();break;
     case 'gd_eggdel':edit('gd','dash','eggs',dashEggs().filter(x=>x.k!==d.k));render();break;
-    case 'gd_eggday':{const n=num(d.d);edit('gd','dash','eggs',dashEggs().map(x=>x.k===d.k?Object.assign({},x,{due:clAdd(x.due,n)}):x));render();break;}
+    case 'gd_eggday':eggShift(d.k,num(d.d));render();break;
     case 'gd_todoadd':{const t=String(u.todo||'').trim();if(!t){toast('Type something to do first.');break;}edit('gd','dash','todo',dashTodo().concat([{k:rkKey(),t:t.slice(0,200),done:false}]).slice(-80));u.todo='';render();break;}
     case 'gd_todo':edit('gd','dash','todo',dashTodo().map(x=>x.k===d.k?Object.assign({},x,{done:!x.done}):x));render();break;
     case 'gd_tododel':edit('gd','dash','todo',dashTodo().filter(x=>x.k!==d.k));render();break;
@@ -294,15 +288,18 @@ function dashTab(){
         <li><span><b>Rival team changes</b>: ${q?q+' waiting.':'none waiting.'}</span><span class="row">${q?h`<button class="btn sm" data-act="gr_okall">Accept all</button>`:''}<button class="btn sm ghost" data-act="tab" data-tab="gm">Review on the GM Desk</button></span></li></ul>
     </section>
     <section class="panel dash" id="dasheggs"><div class="ph"><h2>Eggs</h2></div>
-      ${eggs.length?h`<ul class="dashrem">${eggs.map(e=>{const d=dashEggLeft(e);return h`<li class="${d<=0?'good':''}"><span><b>${e.sp}</b> · ${tName(S.trainers[e.uid])} · ${d<=0?'ready to hatch':d+' day'+(d===1?'':'s')+' left'}${clParse(e.due)?h` <span class="sub">(${clNice(e.due)})</span>`:''}</span>
+      ${eggs.length?h`<ul class="dashrem">${eggs.map(e=>{const d=dashEggLeft(e);return h`<li class="${d<=0?'good':''}"><span><b>${e.sp}</b>${e.gender?' '+(e.gender==='Male'?'♂':e.gender==='Female'?'♀':''):''}${e.show?'':h` <span class="pill gm" title="The player sees a Mystery egg">secret</span>`} · ${tName(S.trainers[e.uid])}${e.from?' · from '+e.from:''} · ${d<=0?'ready to hatch':d+' day'+(d===1?'':'s')+' left'}${clParse(e.due)?h` <span class="sub">(${clNice(e.due)})</span>`:''}</span>
         <span class="row"><button class="btn sm ${d<=0?'primary':''}" data-act="gd_hatch" data-k="${e.k}">${d<=0?'Hatch':'Hatch now'}</button><button class="btn sm ghost" data-act="gd_eggday" data-k="${e.k}" data-d="-1" aria-label="One day sooner">−1</button><button class="btn sm ghost" data-act="gd_eggday" data-k="${e.k}" data-d="1" aria-label="One day later">+1</button><button class="btn sm ghost" data-act="gd_eggdel" data-k="${e.k}">Remove</button></span></li>`;})}</ul>`:h`<p class="sub">Nobody is carrying an egg.</p>`}
       <div class="fgrid">
         <label class="fld"><span class="fl">Carried by</span><select data-u="gd.euid" data-nr>${pcs.map(id=>h`<option value="${id}" ${id===u.euid?raw('selected'):''}>${tName(S.trainers[id])}</option>`)}</select></label>
         <label class="fld"><span class="fl">Hatches into</span><input type="text" data-u="gd.esp" data-nr value="${u.esp}" list="dl-species" placeholder="Species"></label>
         <label class="fld"><span class="fl">Days (blank: Pokédex)</span><input type="number" min="0" inputmode="numeric" data-u="gd.edays" data-nr value="${u.edays}" placeholder="From the Pokédex"></label>
+        ${eggGenSel('gd.egen',u.egen)}
+        <label class="fld"><span class="fl">From (the player sees this)</span><input type="text" data-u="gd.efrom" data-nr value="${u.efrom}" maxlength="80" placeholder="e.g. Gardenia, Eterna Gym"></label>
+        <label class="row"><input type="checkbox" data-u="gd.eshow" data-nr ${u.eshow?raw('checked'):''}><span>Tell them what’s inside</span></label>
       </div>
       <div class="row"><button class="btn sm" data-act="gd_eggadd">Add the egg</button></div>
-      <p class="sub">Eggs count down as the calendar moves. Hatch gives the Pokémon to the player, filled in from the Pokédex.</p>
+      <p class="sub">Eggs count down as the calendar moves. The player sees theirs on their Pokémon page, as a Mystery egg unless you tell them what’s inside. Hatch gives them the Pokémon, filled in from the Pokédex.</p>
     </section>
     <section class="panel dash" id="dashtodo"><div class="ph"><h2>To do</h2>${todo.some(x=>x.done)?h`<div class="acts"><button class="btn sm ghost" data-act="gd_todoclr">Clear done</button></div>`:''}</div>
       ${todo.length?h`<ul class="dashlist">${todo.map(x=>h`<li class="${x.done?'on':''}"><button class="dashbox ${x.done?'on':''}" data-act="gd_todo" data-k="${x.k}" role="checkbox" aria-checked="${String(!!x.done)}" aria-label="${x.t}">${x.done?'✓':''}</button><span class="dashit"><b>${x.t}</b></span><button class="btn sm ghost" data-act="gd_tododel" data-k="${x.k}" aria-label="${'Remove '+x.t}">Remove</button></li>`)}</ul>`:h`<p class="sub">Nothing on the list.</p>`}

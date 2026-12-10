@@ -1909,6 +1909,7 @@ function act(b,e){
   if(d.act&&d.act.indexOf('cs_')===0){csAct(b);return;}
   if(d.act&&d.act.indexOf('tm_')===0){tmAct(b);return;}
   if(d.act&&d.act.indexOf('br_')===0){brAct(b);return;}
+  if(d.act&&d.act.indexOf('eg_')===0){egAct(b);return;}
   if(d.act==='zn_load'){znLoad();return;}
   if(d.act&&d.act.indexOf('fg_')===0){fgAct(b);return;}
   if(d.act==='ag_roll'){S.ui.agRoll=1+Math.floor(Math.random()*20);render();return;}

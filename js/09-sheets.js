@@ -103,6 +103,7 @@ function feedItems(){
   Object.values(S.timeline).forEach(e=>add(e.createdAt,'Timeline',h`<b>${e.title||'Untitled event'}</b> added to the timeline.`));
   Object.values(S.trainers).forEach(t=>add(t.createdAt,'Trainer',h`<b>${tName(t)}</b> joined the table.`));
   Object.entries(S.pokemon).forEach(([uid,mm])=>Object.values(mm).forEach(m=>add(m.createdAt,'Team',h`<b>${tName(S.trainers[uid])}</b> added <b>${mName(m)}</b>.`)));
+  eggFeed(add);
   return out.sort((a,b)=>b.ts-a.ts).slice(0,14);
 }
 function heroHtml(){
@@ -629,6 +630,7 @@ function pokemonTab(){
       ${hasKey(t)?h`<div class="row">${keyChip(t,true)}</div>`:(pt.concat(bx).some(m=>m.mega)?h`<p class="sub">To Mega Evolve, add a Key Stone to the trainer’s inventory.</p>`:'')}</section>
     ${pt.length||bx.length?'':emptyState('No Pokémon yet',ro?'Nothing here yet.':'Add your starter to begin.')}
     ${pt.length?h`<div class="list"><div class="ph"><h2>Party</h2></div><div class="mons">${pt.map((m,i)=>monCard(uid,m,ro,i,pt.length))}</div></div>`:''}
+    ${eggPanel(uid)}
     ${bx.length?h`<div class="list"><div class="ph"><h2>Box</h2><span class="sub">${bx.length} stored</span></div><div class="mons">${bx.map((m,i)=>monCard(uid,m,ro,i,bx.length))}</div></div>`:''}
     ${brPanel(uid,ro)}`;
 }
