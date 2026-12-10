@@ -126,7 +126,8 @@ async function dashHatch(k){
   const e=dashEggs().find(x=>x.k===k);if(!e)return;
   if(!S.trainers[e.uid]){toast('That trainer is gone. Remove the egg instead.');return;}
   S.ui.give=Object.assign(S.ui.give||{},{uid:e.uid,sp:e.sp,nick:'',gender:e.gender||'',caught:'Hatched from an egg'+(e.from?' from '+e.from:'')+(clToday()?' on '+clNice(clToday()):'')});
-  await giveMon();
+  const pid=await giveMon();
+  if(pid)await eggHatchExtras(e.uid,pid,e);
   tlLogHatch(e);
   edit('gd','dash','eggs',dashEggs().filter(x=>x.k!==k));
   render();
@@ -289,7 +290,7 @@ function dashTab(){
     </section>
     <section class="panel dash" id="dasheggs"><div class="ph"><h2>Eggs</h2></div>
       ${eggs.length?h`<ul class="dashrem">${eggs.map(e=>{const d=dashEggLeft(e);return h`<li class="${d<=0?'good':''}"><span><b>${e.sp}</b>${e.gender?' '+(e.gender==='Male'?'♂':e.gender==='Female'?'♀':''):''}${e.show?'':h` <span class="pill gm" title="The player sees a Mystery egg">secret</span>`} · ${tName(S.trainers[e.uid])}${e.from?' · from '+e.from:''} · ${d<=0?'ready to hatch':d+' day'+(d===1?'':'s')+' left'}${clParse(e.due)?h` <span class="sub">(${clNice(e.due)})</span>`:''}</span>
-        <span class="row"><button class="btn sm ${d<=0?'primary':''}" data-act="gd_hatch" data-k="${e.k}">${d<=0?'Hatch':'Hatch now'}</button><button class="btn sm ghost" data-act="gd_eggday" data-k="${e.k}" data-d="-1" aria-label="One day sooner">−1</button><button class="btn sm ghost" data-act="gd_eggday" data-k="${e.k}" data-d="1" aria-label="One day later">+1</button><button class="btn sm ghost" data-act="gd_eggdel" data-k="${e.k}">Remove</button></span></li>`;})}</ul>`:h`<p class="sub">Nobody is carrying an egg.</p>`}
+        <span class="row"><button class="btn sm ${d<=0?'primary':''}" data-act="gd_hatch" data-k="${e.k}">${d<=0?'Hatch':'Hatch now'}</button><button class="btn sm ghost" data-act="gd_eggday" data-k="${e.k}" data-d="-1" aria-label="One day sooner">−1</button><button class="btn sm ghost" data-act="gd_eggday" data-k="${e.k}" data-d="1" aria-label="One day later">+1</button><button class="btn sm ghost" data-act="eg_edit" data-k="${e.k}" data-go="1">Nature and moves</button><button class="btn sm ghost" data-act="gd_eggdel" data-k="${e.k}">Remove</button></span></li>`;})}</ul>`:h`<p class="sub">Nobody is carrying an egg.</p>`}
       <div class="fgrid">
         <label class="fld"><span class="fl">Carried by</span><select data-u="gd.euid" data-nr>${pcs.map(id=>h`<option value="${id}" ${id===u.euid?raw('selected'):''}>${tName(S.trainers[id])}</option>`)}</select></label>
         <label class="fld"><span class="fl">Hatches into</span><input type="text" data-u="gd.esp" data-nr value="${u.esp}" list="dl-species" placeholder="Species"></label>

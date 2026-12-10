@@ -1228,3 +1228,11 @@ The GM's egg list (GM Dashboard → Eggs) now reaches the players.
 - **Mystery eggs.** Unless you tick **Tell them what's inside**, the player sees a *Mystery egg*: the species and gender stay in `gm/dash`, which players never receive. You can tell them, or hide it again, from the egg on their page.
 - **Hatching** stays with the GM: **Hatch** (on their page, or the Dashboard) gives them the Pokémon, filled in from the Pokédex, with the gender you set and *Hatched from an egg from …* as how they got it. **Take it back** (tap twice) removes an egg.
 - Data: the table's copy is `meta/eggs` (everyone at the table can read it, only the GM can write it, as with the rest of `meta/`), so `firestore.rules` does not change. New file: `js/09g-eggs.js`; tests: `tests/t_eggs.js`.
+
+## Nature and moves for an egg (Update 79)
+
+On an egg's card (on the player's Pokémon page, or **Nature and moves** on the GM Dashboard), the GM can use **Set nature and moves** to choose what it hatches with.
+
+- **Nature.** Type a name. The 25 game natures are suggested, and one of them fills in what it raises and lowers. You can also pick the raised and lowered stats yourself.
+- **Moves.** Up to six. Type a name from the move list. When the egg hatches, each move is filled in from the handbook. With **Fill any free slots with its usual moves** on (the default), the species' handbook moves fill the slots that are left, up to six, without repeats. With it off, the Pokémon hatches knowing only the moves you chose.
+- All of this is GM only. It stays in `gm/dash` and never reaches the players, even on a revealed egg. The card shows the GM what the egg will hatch with.

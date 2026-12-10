@@ -76,10 +76,63 @@ const seedFn=S=>{S['meta/conditions']={date:'2026-07-11',t:'day',x:'clear',s:'su
   ok((await get(p,'meta/eggs')).eggs.length===0,'the egg leaves the table’s copy');
   t=await txt(p);
   ok(!/Mystery egg/.test(t),'and her page no longer shows it');
+  /* ----- Update 79: nature and moves it hatches with ----- */
+  await p.evaluate(()=>Object.assign(S.ui.give,{egg:true,uid:'u1',sp:'Tinkatink',gender:'Female',efrom:'Start',eshow:true}));
+  await p.evaluate(()=>giveEgg());await W(p,600);
+  let tk=await p.evaluate(()=>S.dashGm.eggs[0].k);
+  await click(p,{act:'eg_edit',k:tk});await W(p,500);
+  ok(await p.evaluate(()=>!!document.querySelector('.egg.editing .egged input[list="dl-natures"]')&&document.querySelectorAll('.egg.editing input[list="dl-moves"]').length===6),'Set nature and moves opens a nature box and six move boxes on the egg');
+  await p.evaluate(()=>Object.assign(S.ui.ege,{n:'jolly',m0:'Fairy Wind',m1:'Covet',fill:true}));
+  await click(p,{act:'eg_esave'});await W(p,800);
+  let e0=await p.evaluate(()=>JSON.parse(JSON.stringify(S.dashGm.eggs[0])));
+  ok(e0.nat&&e0.nat.n==='Jolly'&&e0.nat.up==='spe'&&e0.nat.down==='spa'&&e0.mv.join()==='Fairy Wind,Covet'&&e0.fill===true,'a known nature fills in what it raises and lowers ('+JSON.stringify(e0.nat)+')');
+  let pubT=(await get(p,'meta/eggs')).eggs.find(x=>x.k===tk)||{};
+  ok(!('nat' in pubT)&&!('mv' in pubT)&&!JSON.stringify(pubT).includes('Covet'),'the nature and moves are never published to the table');
+  t=await txt(p);
+  ok(/Hatches with a Jolly \(\+Speed, −Sp\. Attack\) nature and Fairy Wind, Covet \(plus its usual moves\)/.test(t),'the GM sees what it will hatch with');
+  // reopen: change the nature; the stats follow the new one
+  await click(p,{act:'eg_edit',k:tk});await W(p,400);
+  ok(await p.evaluate(()=>S.ui.ege.up===''&&S.ui.ege.m1==='Covet'),'reopening keeps the moves, and stats that only follow the nature stay blank');
+  await p.evaluate(()=>Object.assign(S.ui.ege,{n:'Modest'}));await click(p,{act:'eg_esave'});await W(p,600);
+  e0=await p.evaluate(()=>JSON.parse(JSON.stringify(S.dashGm.eggs[0])));
+  ok(e0.nat.n==='Modest'&&e0.nat.up==='spa'&&e0.nat.down==='atk','a new nature brings its own stats');
+  await click(p,{act:'gd_hatch',k:tk});await W(p,1800);
+  const tm=await p.evaluate(()=>monsOf('u1').find(x=>x.species==='Tinkatink'));
+  const names=(tm&&tm.moves||[]).map(x=>x.name);
+  ok(tm&&tm.natureName==='Modest'&&tm.up==='spa'&&tm.down==='atk'&&tm.gender==='Female','the hatched Tinkatink is a female with a Modest nature');
+  ok(names[0]==='Fairy Wind'&&names[1]==='Covet'&&names.length<=6&&new Set(names).size===names.length,'its moves start with the chosen two ('+names.join(', ')+')');
+  /* the test table has no handbook species pages, so check the fill on a Pokémon that already has its usual moves */
+  const filled=await p.evaluate(async()=>{
+    newDoc('p','u1/fx',{owner:'u1',species:'Pichu',slot:'box',order:99,createdAt:1,hp:{cur:10,max:10},moves:['Thunder Shock','Covet','Growl','Charm','Sweet Kiss','Nasty Plot'].map(n=>({name:n,freq:'At-Will',used:1}))});
+    await eggHatchExtras('u1','fx',{mv:['Fairy Wind','Covet'],fill:true});
+    return getLocal('p','u1/fx').moves.map(x=>x.name+':'+x.used).join(',');});
+  ok(filled==='Fairy Wind:0,Covet:0,Thunder Shock:0,Growl:0,Charm:0,Sweet Kiss:0','its usual moves fill the free slots, up to six, without doubles ('+filled+')');
+  ok(tm&&tm.moves[0].type&&tm.moves[0].text!==undefined&&tm.moves[0].used===0,'the chosen moves are filled in from the handbook ('+(tm&&tm.moves[0].type)+')');
+  // no fill: exactly the chosen moves
+  await p.evaluate(()=>Object.assign(S.ui.give,{egg:true,uid:'u1',sp:'Buneary',eshow:false}));
+  await p.evaluate(()=>giveEgg());await W(p,600);
+  tk=await p.evaluate(()=>S.dashGm.eggs[0].k);
+  await click(p,{act:'eg_edit',k:tk});await W(p,300);
+  await p.evaluate(()=>Object.assign(S.ui.ege,{n:'',up:'def',down:'def',m0:'Pound'}));await click(p,{act:'eg_esave'});await W(p,400);
+  ok(await p.evaluate(()=>!S.dashGm.eggs[0].nat),'a nature that raises and lowers the same stat is refused');
+  await p.evaluate(()=>Object.assign(S.ui.ege,{up:'',down:'',fill:false}));await click(p,{act:'eg_esave'});await W(p,600);
+  await click(p,{act:'gd_hatch',k:tk});await W(p,1800);
+  const bm=await p.evaluate(()=>monsOf('u1').find(x=>x.species==='Buneary'));
+  ok(bm&&(bm.moves||[]).map(x=>x.name).join()==='Pound'&&!bm.natureName,'with the fill switched off it hatches knowing only the chosen move');
+  // the Dashboard's button takes the GM to the egg, editor open
+  await p.evaluate(()=>Object.assign(S.ui.give,{egg:true,uid:'u2',sp:'Elekid',eshow:false}));
+  await p.evaluate(()=>giveEgg());await W(p,600);
+  tk=await p.evaluate(()=>S.dashGm.eggs[0].k);
+  await p.evaluate(()=>{S.viewUid='u1';setTab('dash');});await W(p,500);
+  await click(p,{act:'eg_edit',k:tk,go:'1'});await W(p,600);
+  ok(await p.evaluate(k=>S.viewUid==='u2'&&!!document.querySelector('[data-egg="'+k+'"].editing'),tk),'Nature and moves on the Dashboard opens the editor on Jonas’s page');
+  await click(p,{act:'eg_eclose'});await W(p,300);
+  await click(p,{act:'eg_del',k:tk});await W(p,200);await click(p,{act:'eg_del',k:tk});await W(p,600);
   // take back: two taps
+  await p.evaluate(()=>{S.viewUid='u1';setTab('pokemon');});await W(p,400);
   await p.evaluate(()=>Object.assign(S.ui.give,{egg:true,uid:'u1',sp:'Tinkatink',gender:'Female',efrom:'',eshow:true}));
   await p.evaluate(()=>giveEgg());await W(p,600);
-  const tk=await p.evaluate(()=>S.dashGm.eggs[0].k);
+  tk=await p.evaluate(()=>S.dashGm.eggs[0].k);
   await click(p,{act:'eg_del',k:tk});await W(p,300);
   ok(await p.evaluate(()=>S.dashGm.eggs.length===1&&/Tap again to take it back/.test(document.getElementById('main').innerText)),'the first tap on Take it back only arms it');
   await click(p,{act:'eg_del',k:tk});await W(p,600);
