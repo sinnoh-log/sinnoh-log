@@ -1244,3 +1244,13 @@ Every species now has its own egg design, worked out from its data. The shell is
 - The GM always sees the real design, on the egg cards and as a small egg in the GM Dashboard's list.
 - A player sees the design once the GM reveals the egg. A Mystery egg has a plain shell unless the GM uses **Let the shell hint at it** (on the egg, or when giving it). The shell's colours and pattern then go to the player, but the name still doesn't.
 - The egg groups come from pta-extra.json. Without that file, eggs still get their type colours and a speckled pattern.
+
+## Faction clocks on the GM Desk (Update 81)
+
+The GM Desk has a **Faction clocks** panel, just under Table settings. Each faction has a die that shrinks toward its goal: d20, d12, d10, d8, d6, d4, goal. It starts with the campaign's seven factions (Purple Rockets, Lavender Line Freight, The Fixer, Greenhouse Collective, Highscale Management, International Police and the Pokémon League) at their starting dice, with each step's beat and sign.
+
+- **Roll all after session** rolls every die once and counts the session. The die's top number steps it down, and the card shows that step's beat and the sign to show the players. A 1 is a setback. Under **A 1 on the die** choose the rule: confirm the 1 (a second 1 steps it up; the default), every 1 steps it up, or a 1 does nothing. A confirmed 1 at d20 tells you to run the faction's Trouble.
+- On each card: **Bonus roll** (an ignored sign or accidental help), **Helped: roll twice**, **Foiled: up one**, and **Advance** / **Rewind** to move the die by hand. A faction at its goal offers **New goal (back to d20)**.
+- **Edit** changes the name, side, goal, Trouble, the die it is at, and the beat and sign for every step. **Add a faction** puts a new one on at the die you pick; **Remove** asks for a second press. **Undo** takes back the last changes (on that device, until a reload).
+- Every roll and change goes in the log under the clocks.
+- Data: `gm/dash` (`fc` and `fclog`), GM only, so players never receive the dice, beats or signs, and `firestore.rules` does not change. New file: `js/09i-clocks.js`; tests: `tests/t_clocks.js`.

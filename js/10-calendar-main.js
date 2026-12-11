@@ -1910,6 +1910,7 @@ function act(b,e){
   if(d.act&&d.act.indexOf('tm_')===0){tmAct(b);return;}
   if(d.act&&d.act.indexOf('br_')===0){brAct(b);return;}
   if(d.act&&d.act.indexOf('eg_')===0){egAct(b);return;}
+  if(d.act&&d.act.indexOf('fac_')===0){facAct(b);return;}
   if(d.act==='zn_load'){znLoad();return;}
   if(d.act&&d.act.indexOf('fg_')===0){fgAct(b);return;}
   if(d.act==='ag_roll'){S.ui.agRoll=1+Math.floor(Math.random()*20);render();return;}
@@ -2273,6 +2274,7 @@ document.addEventListener('change',async e=>{
   const t=e.target;
   if(t&&t.dataset&&rkChange(t))return;
   if(t&&t.dataset&&dashChange(t))return;
+  if(t&&t.dataset&&facChangeEv(t))return;
   if(t&&t.dataset&&t.dataset.clcat&&S.me.admin){edit('cd','conditions','ev',clEvents().map(x=>x.k===t.dataset.clcat?Object.assign({},x,{c:t.value}):x));render();return;}
   if(t&&t.dataset&&t.dataset.b&&onSpeciesChange(t))return;
   if(t&&t.dataset&&t.dataset.evot!=null){evoTarget(t.dataset.pid,t.value);return;}
