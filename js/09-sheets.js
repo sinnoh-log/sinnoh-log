@@ -1085,6 +1085,7 @@ function gmTab(){
       ${fArea('Pinned note for the party','meta','table','pinned',S.meta,{rows:3,cls:'wide',ph:'Shown at the top of the Overview'})}
     </div>
     <p class="sub">The banner is changed from the Overview page, the map from the Map page, and NPCs with portraits are added on the People page. Their secret notes are only visible to you.</p></section>
+  ${facDesk()}
   ${hpxDesk()}
   ${grDesk()}
   ${nrDesk()}

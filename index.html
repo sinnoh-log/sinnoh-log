@@ -362,6 +362,22 @@ progress.hp.bad::-moz-progress-bar{background:var(--bad)}
 .mon .mt{display:flex;justify-content:space-between;gap:12px;align-items:center}
 .mon h3{font:600 21px/1.1 var(--f-pix);overflow-wrap:anywhere}
 /* eggs (Update 78) */
+.fcls{display:grid;gap:14px;grid-template-columns:repeat(auto-fill,minmax(min(100%,360px),1fr));margin:12px 0}
+.fcl{--fc:var(--muted);padding:12px 14px;border:2px solid var(--line);border-left:6px solid var(--fc);border-radius:14px;background:var(--raised);min-width:0}
+.fcl.vil{--fc:var(--bad)}.fcl.ally{--fc:var(--good)}.fcl.neu{--fc:var(--gold)}
+.fcl h3{margin:4px 0 2px}.fcl p{margin:6px 0}
+.fcl-top{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
+.fcl-side{font-size:12px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:var(--fc)}
+.fcl-lad{display:grid;grid-template-columns:repeat(7,1fr);gap:5px;margin:10px 0}
+.fcl-die{display:grid;place-items:center;aspect-ratio:1;font-weight:700;font-size:13px;color:var(--muted);border:2px solid var(--line);background:var(--panel);clip-path:polygon(50% 0,100% 25%,100% 75%,50% 100%,0 75%,0 25%)}
+.fcl-die.past{opacity:.35}
+.fcl-die.on{background:var(--fc);border-color:var(--fc);color:var(--bg)}
+.fcl-won{color:var(--fc)}
+.fcl-hand{display:inline-flex;gap:4px}
+.fcl-ed{margin-top:10px;padding-top:10px;border-top:1px dashed var(--line)}
+.fcl-rule{min-width:240px}
+.fcl-add{margin:8px 0 14px}.fcl-add summary{cursor:pointer;font-weight:700}
+.fcl-log{margin:6px 0;padding-left:20px;font-size:14px}.fcl-log li{margin:3px 0}
 .eggs{display:grid;gap:14px;grid-template-columns:repeat(auto-fill,minmax(min(100%,340px),1fr))}
 .egg{--egg-shell:#FFF6E0;--egg-spot:#7CC57A;display:flex;gap:14px;align-items:flex-start;padding:12px 14px;border:2px solid var(--frame);border-radius:16px;background:var(--raised);box-shadow:0 3px 0 var(--frame-sh);min-width:0}
 .egg.ready{border-color:var(--gold);box-shadow:inset 0 0 0 2px var(--gold),0 3px 0 var(--frame-sh)}
@@ -1813,7 +1829,7 @@ input,select,textarea{border-radius:9px}
 <script src="js/07b-quick-npc.js?v=2026-11-30-bmap2"></script>
 <script src="js/08-battlemap.js?v=2026-11-30-bmap2"></script>
 <script src="js/08b-battlemap-more.js?v=2026-11-30-bmap2"></script>
-<script src="js/09-sheets.js?v=2026-11-30-bmap2"></script>
+<script src="js/09-sheets.js?v=2026-12-11-clocks"></script>
 <script src="js/09b-road.js?v=2026-11-30-bmap2"></script>
 <script src="js/09c-growth.js?v=2026-11-30-bmap2"></script>
 <script src="js/09d-dash.js?v=2026-11-30-bmap2"></script>
@@ -1821,5 +1837,6 @@ input,select,textarea{border-radius:9px}
 <script src="js/09f-timeline.js?v=2026-11-30-bmap2"></script>
 <script src="js/09h-egg-art.js?v=2026-12-10-eggart"></script>
 <script src="js/09g-eggs.js?v=2026-12-10-eggart"></script>
-<script src="js/10-calendar-main.js?v=2026-11-30-bmap2"></script>
+<script src="js/09i-clocks.js?v=2026-12-11-clocks"></script>
+<script src="js/10-calendar-main.js?v=2026-12-11-clocks"></script>
 </body></html>
