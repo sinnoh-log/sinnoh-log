@@ -7,7 +7,7 @@
    A trip is a planned way from the travel planner. Each "Roll the day" moves the party one day along it: it rolls the weather
    for the season, checks for a wild encounter on the route (using the GM's encounter table when the route has one) and rolls
    a road event. Everything rolled goes into the trip's log, which the GM can copy into the journal. */
-S.ui.cl=Object.assign({view:'',sel:'',date:'',start:'',en:'',ed:'',ey:false,ep:''},S.ui.cl||{});
+S.ui.cl=Object.assign({view:'',sel:'',date:'',start:'',en:'',ed:'',ey:false,ep:'',eds:'',egn:'',xk:'',xds:'',xgn:''},S.ui.cl||{});
 const CL_YEAR='3000';
 const CL_MON=['January','February','March','April','May','June','July','August','September','October','November','December'];
 const CL_WD=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
@@ -27,6 +27,9 @@ const clStart=()=>{const c=S.cond||{};return clParse(c.start)?c.start:clToday();
 const clDayNo=s=>s&&clStart()?clDiff(clStart(),s)+1:0;
 const clIsConf=e=>/conference/i.test(e.n)&&!/registration|closed|gyms/i.test(e.n);
 const clIsFest=e=>/grand festival/i.test(e.n);
+/* event descriptions (Update 82): e.ds on the event is for everyone; the GM's own note lives in gm/dash evn {key: text} */
+const clEvNote=k=>{const m=dashG().evn;return m&&typeof m==='object'&&typeof m[k]==='string'?m[k]:'';};
+const clEvDesc=e=>typeof(e&&e.ds)==='string'?e.ds:'';
 const clEvents=()=>{const c=S.cond||{};return Array.isArray(c.ev)?c.ev.filter(e=>e&&e.n&&clParse(e.d)):[];};
 function clNth(y,m,n,wd){
   if(n>0){const f=new Date(Date.UTC(y,m,1)),day=1+((wd-f.getUTCDay()+7)%7)+(n-1)*7;return day>new Date(Date.UTC(y,m+1,0)).getUTCDate()?null:new Date(Date.UTC(y,m,day));}
@@ -252,15 +255,21 @@ function clFilterBar(){
 function clListHtml(){
   const f=S.ui.clf,gm=!!S.me.admin,q=String(f.q||'').trim().toLowerCase();
   const plN=e=>e.pl&&PD_BY[e.pl]?PD_BY[e.pl].name:'';
-  let list=clEvents().filter(clCatOn).filter(e=>!q||(e.n+' '+plN(e)).toLowerCase().indexOf(q)>=0);
+  let list=clEvents().filter(clCatOn).filter(e=>!q||(e.n+' '+plN(e)+' '+clEvDesc(e)).toLowerCase().indexOf(q)>=0);
   const byDate=(a,b)=>(a.mr?1:0)-(b.mr?1:0)||a.d.slice(5).localeCompare(b.d.slice(5));
   const sorters={date:byDate,name:(a,b)=>a.n.localeCompare(b.n),place:(a,b)=>(plN(a)||'~').localeCompare(plN(b)||'~')||byDate(a,b),cat:(a,b)=>CL_CATS.findIndex(c=>c[0]===clCatOf(a))-CL_CATS.findIndex(c=>c[0]===clCatOf(b))||byDate(a,b)};
   list=list.slice().sort(sorters[f.sort]||byDate);
   if(!list.length)return h`<p class="sub">No events match.</p>`;
-  const row=e=>h`<li><span><b>${e.n}</b> <span class="sub">${e.mr?(e.sched||'every month'):h`${clNice(e.d,{wd:false,y:!e.y})}${e.to?' to '+clNice(e.to,{wd:false,y:!e.y}):''}${e.y?' · every year':''}`}${e.bg?' · season':''}${plN(e)?' · '+plN(e):''}</span></span>
-    <span class="row">${f.sort==='cat'?'':h`<span class="pill">${(CL_CATS.find(c=>c[0]===clCatOf(e))||[0,''])[1]}</span>`}${gm?h`<select class="clcatsel" data-clcat="${e.k}" aria-label="Category for ${e.n}">${CL_CATS.map(([k,l])=>h`<option value="${k}" ${k===clCatOf(e)?raw('selected'):''}>${l}</option>`)}</select><button class="btn sm ghost" data-act="cl_evdel" data-v="${e.k}">Remove</button>`:''}</span></li>`;
+  const row=e=>h`<li class="clevrow"><span><b>${e.n}</b> <span class="sub">${e.mr?(e.sched||'every month'):h`${clNice(e.d,{wd:false,y:!e.y})}${e.to?' to '+clNice(e.to,{wd:false,y:!e.y}):''}${e.y?' · every year':''}`}${e.bg?' · season':''}${plN(e)?' · '+plN(e):''}</span>${clEvDesc(e)?h`<span class="clevds">${clEvDesc(e)}</span>`:''}${gm&&clEvNote(e.k)?h`<span class="clevgn"><b>GM:</b> ${clEvNote(e.k)}</span>`:''}${gm&&S.ui.cl.xk===e.k?clEvEditHtml(e):''}</span>
+    <span class="row">${f.sort==='cat'?'':h`<span class="pill">${(CL_CATS.find(c=>c[0]===clCatOf(e))||[0,''])[1]}</span>`}${gm?h`<select class="clcatsel" data-clcat="${e.k}" aria-label="Category for ${e.n}">${CL_CATS.map(([k,l])=>h`<option value="${k}" ${k===clCatOf(e)?raw('selected'):''}>${l}</option>`)}</select><button class="btn sm ghost" data-act="cl_evedit" data-v="${e.k}">${S.ui.cl.xk===e.k?'Close':'Describe'}</button><button class="btn sm ghost" data-act="cl_evdel" data-v="${e.k}">Remove</button>`:''}</span></li>`;
   if(f.sort==='cat')return h`${CL_CATS.filter(c=>list.some(e=>clCatOf(e)===c[0])).map(([k,l])=>h`<h3 class="calcat">${l}</h3><ul class="calev">${list.filter(e=>clCatOf(e)===k).map(row)}</ul>`)}`;
   return h`<ul class="calev">${list.map(row)}</ul>`;
+}
+function clEvEditHtml(e){
+  const u=S.ui.cl;
+  return h`<span class="clevedit"><label class="fld"><span class="fl">Description (everyone sees it)</span><textarea rows="3" data-u="cl.xds" data-nr placeholder="What happens, the customs, what to bring">${u.xds}</textarea></label>
+    <label class="fld"><span class="fl">GM note (only you)</span><textarea rows="2" data-u="cl.xgn" data-nr placeholder="Secrets, hooks, what's really going on">${u.xgn}</textarea></label>
+    <span class="row"><button class="btn sm" data-act="cl_evsave" data-v="${e.k}">Save</button><button class="btn sm ghost" data-act="cl_evedit" data-v="${e.k}">Cancel</button></span></span>`;
 }
 function clListRefresh(){const el=document.getElementById('callist');if(el)el.innerHTML=clListHtml().s;}
 /* ----- the Calendar page ----- */
@@ -304,13 +313,31 @@ const CL_PRESET=[
   ['Celestic Heritage Contest, autumn (Beauty)','09-22','','celestic-town'],
   ['Celestic Heritage Contest, winter (Beauty)','12-21','','celestic-town']
 ];
+/* the post-Decuma holy days (Update 82): [name, start, end, place, description everyone sees, GM note] */
+const CL_HOLY=[
+  ["Distortion Day", "11-09", "", "jubilife-city", "The anniversary of the day time came loose. At the Still Hour (4 to 5 PM) bells ring once, clocks are stopped, screens go dark and nobody battles; then names are read at every shrine. Families of the time-touched light two candles: one for who the person was, one for who they are now. Gyms and contest halls close. The big memorial is in Jubilife.", "This year is the tenth anniversary. Poketch sponsors the Jubilife memorial. Distortion Registry booths appear here at League d6."],
+  ["Lantern Night (Hearthome shrine day)", "07-12", "", "hearthome-city", "Hearthome's luck day for its mascot, Drifblim. Wishes are tied to Drifloon at the Lantern Shrine and let go over the town at dusk.", "The first tapped shrine: the new Poketch pillar hums, the Drifloon won't rise, and the shrine keeper forgets regulars' names."],
+  ["Lucky Coin Day (Majolica shrine day)", "08-01", "", "majolica-town", "Majolica's luck day for its mascot, Meowth. Coins are left at the shrine, the Showcase Festival opens, and the scavenger hunt starts at noon. The late Mayor's Meowth painting is on display.", ""],
+  ["Starfall Night (Veilstone shrine day)", "08-12", "", "veilstone-city", "Veilstone's luck day for its mascot, Clefairy. Wishes are made on the meteor shower from the meteorite field.", "Restored in Poketch's second wave (d6)."],
+  ["Croak Day (Pastoria shrine day)", "09-05", "", "pastoria-city", "Pastoria's luck day for its mascot, Croagunk. Croagunk races in the Great Marsh, and poultices are sold for luck.", "Restored in Poketch's second wave (d6)."],
+  ["Tide Day (Canalave shrine day)", "10-05", "", "canalave-city", "Canalave's luck day for its mascot, Gastrodon. West Sea and East Sea Shellos are released together at the harbor mouth.", ""],
+  ["The Tree-Waking (Snowpoint shrine day)", "01-10", "", "snowpoint-city", "Snowpoint's luck day for its mascot, Abomasnow, during the Frost Festival. Lanterns hang in the snow-pines and the oldest Abomasnow walks to the shrine.", ""],
+  ["Candle Night (Oreburgh shrine day)", "03-06", "", "oreburgh-city", "Oreburgh's luck day for its mascot, Geodude. Miners light a candle for every shaft and ask for safe seams.", ""],
+  ["Chatter Day (Jubilife shrine day)", "03-14", "", "jubilife-city", "Jubilife's luck day for its mascot, Chatot. Kids teach the shrine Chatot a wish, and it repeats the best one on TV.", "Jubilife's tiny shrine between the towers was Poketch's first restoration, five years ago: the prototype relay."],
+  ["Letter Day (Solaceon shrine day)", "04-03", "", "solaceon-town", "Solaceon's luck day for its mascot, Unown. Wishes are written in Unown script and left at the Ruins shrine.", ""],
+  ["Honey Day (Floaroma shrine day)", "04-22", "", "floaroma-town", "Floaroma's luck day for its mascots, Combee and Vespiquen. Honey from the sweet-scent trees is smeared on the shrine gate, and the first honey goes to the Vespiquen.", ""],
+  ["Sunshine Day (Eterna shrine day)", "05-22", "", "eterna-city", "Eterna's luck day for its mascot, Cherrim. Everyone waits for the Cherrim to open; if they bloom at noon, it's a lucky year.", "Restored in Poketch's second wave (d6)."],
+  ["Long Light (Sunyshore shrine day)", "06-27", "", "sunyshore-city", "Sunyshore's luck day for its mascot, Luxray. The lighthouse and every solar panel stay lit all night.", ""],
+  ["Ascent Eve", "04-30", "", "celestic-town", "Pilgrims spend the night at the Celestic shrine before the Coronet Ascent.", ""],
+  ["The Coronet Ascent", "05-01", "05-07", "mt-coronet-and-spear-pillar", "Pilgrims climb Mt. Coronet toward Spear Pillar to honour Dialga and Palkia, arriving at dawn on May 7, Origin Dawn. Since the Distortion the summit has been closed, so they stop at the Last Gate, a shrine below the Pillar.", "The League promises to reopen the path once the Coronet Crown is built (Poketch d4). Lights over the Pillar at Lake trio d6."]
+];
 /* each hall's monthly contest, for the calendar: [name, hall key] */
 const CL_CONTESTS=[['Jubilife contest (Cool)','jubilife'],['Floaroma contest (Cute)','floaroma'],['Hearthome Super Contest (all categories)','hearthome'],
   ['Majolica contest (category changes monthly)','majolica'],['Solaceon contest (any category)','solaceon'],['Sage contest (Clever)','sage'],
   ['Chocovine contest (Cute)','chocovine'],['Sandalstraw contest (Tough)','sandalstraw'],['Lilypad contest (Beauty, Cute)','lilypad'],
   ['Snowpoint contest (Cool)','snowpoint'],['Arrowroot contest (Tough)','arrowroot'],['Brussel contest (Beauty)','brussel'],
   ['Neighborly contest (Clever)','neighborly'],['Daybreak contest (Cool)','daybreak']];
-const clAllPresetNames=()=>CL_PRESET.map(p=>p[0]).concat(CL_CONTESTS.map(c=>c[0]));
+const clAllPresetNames=()=>CL_PRESET.map(p=>p[0]).concat(CL_HOLY.map(p=>p[0]),CL_CONTESTS.map(c=>c[0]));
 /* ---------- Circuit rankings ----------
    The Gym circuit and the Contest circuit are televised sports (see the League doc), each with its own board:
    the Gym board counts Ranking Points (RP) in rk/rkb, the Contest board Contest Points (CP) in rkc/rkcb, laid out the same way.
@@ -1022,7 +1049,7 @@ function calTab(){
     <div class="calgrid" role="grid">${['Mon','Tue','Wed','Thu','Fri','Sat','Sun'].map(w=>h`<span class="calwd">${w}</span>`)}
       ${cells.map(s=>s?h`<button class="calday ${s===today?'today':''} ${s===sel?'sel':''} ${tripDays.has(s)?'trip':''}" data-act="cl_sel" data-v="${s}" aria-label="${clNice(s,{y:1})}"><span>${+s.slice(8)}</span>${clEventsOn(s).filter(e=>!e.bg&&clCatOn(e)).slice(0,2).map(e=>h`<i>${e.n}</i>`)}${clEventsOn(s).filter(e=>!e.bg&&clCatOn(e)).length>2?h`<i class="calmore">+${clEventsOn(s).filter(e=>!e.bg&&clCatOn(e)).length-2} more</i>`:''}${clEventsOn(s).some(e=>e.bg&&clCatOn(e))?h`<b class="calbg" title="${clEventsOn(s).filter(e=>e.bg).map(e=>e.n).join(', ')}"></b>`:''}</button>`:h`<span></span>`)}</div>
     ${sel?h`<div class="calsel"><b>${clNice(sel,{y:1})}</b>${clDayNo(sel)>0?h` <span class="sub">· day ${clDayNo(sel)}</span>`:''} <span class="sub">· ${CD_LAB[clSeason(sel)]} · ${CD_LAB[clMoon(sel)]}</span>
-      ${selEv.length?h`<ul class="mini-list">${selEv.map(e=>h`<li>${e.n}${e.pl&&PD_BY[e.pl]?h` <span class="sub">· ${PD_BY[e.pl].name}</span>`:''}</li>`)}</ul>`:''}
+      ${selEv.length?h`<ul class="mini-list">${selEv.map(e=>h`<li>${e.n}${e.pl&&PD_BY[e.pl]?h` <span class="sub">· ${PD_BY[e.pl].name}</span>`:''}${clEvDesc(e)?h`<div class="clevds">${clEvDesc(e)}</div>`:''}${gm&&clEvNote(e.k)?h`<div class="clevgn"><b>GM:</b> ${clEvNote(e.k)}</div>`:''}</li>`)}</ul>`:''}
       ${selSail.length?h`<p class="sub">Sailing: ${selSail.join('; ')}.</p>`:''}
       ${selLog.map(e=>h`<p class="sub">Day ${e.n} on the road: ${e.at}. ${e.wx}.</p>`)}</div>`:''}
   </section>
@@ -1038,10 +1065,17 @@ function calTab(){
       <label class="fld"><span class="fl">Ends (optional)</span><input type="date" data-u="cl.ee" value="${u.ee||''}" data-nr></label>
       <label class="fld"><span class="fl">Category</span><select data-u="cl.ec" data-nr>${CL_CATS.map(([k,l])=>h`<option value="${k}" ${k===(u.ec||'other')?raw('selected'):''}>${l}</option>`)}</select></label>
       <label class="fld"><span class="fl">Where (optional)</span><select data-u="cl.ep" data-nr><option value="">Nowhere in particular</option>${PD.slice().sort(natural).map(f=>h`<option value="${f.id}" ${f.id===u.ep?raw('selected'):''}>${f.name}</option>`)}</select></label></div>
+      <div class="fgrid"><label class="fld"><span class="fl">Description (optional, everyone sees it)</span><textarea rows="3" data-u="cl.eds" data-nr placeholder="What happens, the customs, what to bring">${u.eds||''}</textarea></label>
+      <label class="fld"><span class="fl">GM note (optional, only you)</span><textarea rows="3" data-u="cl.egn" data-nr placeholder="Secrets, hooks, what's really going on">${u.egn||''}</textarea></label></div>
       <div class="row"><label class="row"><input type="checkbox" data-u="cl.ey" ${u.ey?raw('checked'):''} data-nr><span>Every year</span></label><button class="btn sm" data-act="cl_evadd">Add the event</button></div>
       <p class="sub">An event named with "Conference" runs the Valerian ferry from Sunyshore while it lasts.</p>
-      ${clAllPresetNames().every(n=>clEvents().some(e=>e.n.toLowerCase()===n.toLowerCase()))?'':h`<div class="row"><button class="btn sm" data-act="cl_preset">Add Sinnoh's yearly calendar</button><span class="sub">The Conference, the Grand Festival, a monthly contest at every hall, the Valor Circuit, and the local festivals and seasons. Ones already here are skipped; change or remove any after.</span></div>`}</div>`:''}
+      ${clAllPresetNames().every(n=>clEvents().some(e=>e.n.toLowerCase()===n.toLowerCase()))?'':h`<div class="row"><button class="btn sm" data-act="cl_preset">Add Sinnoh's yearly calendar</button><span class="sub">The Conference, the Grand Festival, Distortion Day, the shrine days, the Coronet Ascent, a monthly contest at every hall, the Valor Circuit, and the local festivals and seasons. Ones already here are skipped; change or remove any after.</span></div>`}</div>`:''}
   </section>`;
+}
+function clSetNote(k,txt){
+  if(!S.me.admin||!S.gmIn){toast('The GM data has not loaded yet, so the GM note was not saved. Try again in a moment.');return;}
+  const m=Object.assign({},dashG().evn||{});if(txt)m[k]=txt;else delete m[k];
+  edit('gd','dash','evn',m);
 }
 function clAct(b){
   const d=b.dataset,u=S.ui.cl,gm=!!S.me.admin;
@@ -1062,8 +1096,21 @@ function clAct(b){
       if(!gm)break;
       const n=String(u.en||'').trim();
       if(!n||!clParse(u.ed)){toast('Give the event a name and a start date.');break;}
-      const ev=clEvents().concat([{k:Math.random().toString(36).slice(2,9),n,d:u.ed,to:clParse(u.ee)?u.ee:'',y:!!u.ey,pl:u.ep||'',c:u.ec||'other'}]);
-      edit('cd','conditions','ev',ev);u.en='';u.ed='';u.ee='';u.ey=false;u.ep='';render();break;}
+      const k=Math.random().toString(36).slice(2,9),ds=String(u.eds||'').trim(),gn=String(u.egn||'').trim();
+      const ev=clEvents().concat([Object.assign({k,n,d:u.ed,to:clParse(u.ee)?u.ee:'',y:!!u.ey,pl:u.ep||'',c:u.ec||'other'},ds?{ds}:{})]);
+      edit('cd','conditions','ev',ev);if(gn)clSetNote(k,gn);u.en='';u.ed='';u.ee='';u.ey=false;u.ep='';u.eds='';u.egn='';render();break;}
+    case 'cl_evedit':{
+      if(!gm)break;
+      if(u.xk===d.v){u.xk='';render();break;}
+      const e=clEvents().find(x=>x.k===d.v);if(!e)break;
+      u.xk=e.k;u.xds=clEvDesc(e);u.xgn=clEvNote(e.k);render();break;}
+    case 'cl_evsave':{
+      if(!gm)break;
+      const ds=String(u.xds||'').trim(),gn=String(u.xgn||'').trim();
+      const ev=clEvents().map(e=>{if(e.k!==d.v)return e;const c=Object.assign({},e);if(ds)c.ds=ds;else delete c.ds;return c;});
+      edit('cd','conditions','ev',ev);
+      if(gn!==clEvNote(d.v))clSetNote(d.v,gn);
+      u.xk='';u.xds='';u.xgn='';toast('Saved.',true);render();break;}
     case 'cl_cat':S.ui.clf.cats[d.v]=!S.ui.clf.cats[d.v];render();break;
     case 'cl_catall':S.ui.clf.cats={};render();break;
     case 'cl_preset':{
@@ -1072,9 +1119,13 @@ function clAct(b){
       const have=n=>ev.some(e=>e.n.toLowerCase()===n.toLowerCase())||(n==='Lily of the Valley Conference'&&ev.some(clIsConf))||(n==='Grand Festival (Festival Week)'&&ev.some(clIsFest));
       let n=0;
       CL_PRESET.forEach(([name,a,b,pl,bg])=>{if(have(name))return;ev.push({k:Math.random().toString(36).slice(2,9),n:name,d:y+'-'+a,to:b?y+'-'+b:'',y:true,pl:PD_BY[pl]?pl:'',bg:!!bg});n++;});
+      const notes=[];
+      CL_HOLY.forEach(([name,a,b,pl,ds,gn])=>{if(have(name))return;const k=Math.random().toString(36).slice(2,9);ev.push({k,n:name,d:y+'-'+a,to:b?y+'-'+b:'',y:true,pl:PD_BY[pl]?pl:'',c:'festival',ds});if(gn)notes.push([k,gn]);n++;});
       CL_CONTESTS.forEach(([name,key])=>{const hl=CT_HALLS.find(x=>x[0]===key);if(!hl||!hl[5]||have(name))return;ev.push({k:Math.random().toString(36).slice(2,9),n:name,d:y+'-01-01',to:'',y:false,mr:hl[5],sched:hl[6],pl:hl[2]});n++;});
-      edit('cd','conditions','ev',ev);toast(n?'Added '+n+' yearly events.':'They are all on the calendar already.',true);render();break;}
-    case 'cl_evdel':if(gm){edit('cd','conditions','ev',clEvents().filter(e=>e.k!==d.v));render();}break;
+      edit('cd','conditions','ev',ev);
+      if(notes.length&&S.gmIn){const m=Object.assign({},dashG().evn||{});notes.forEach(([k,t])=>m[k]=t);edit('gd','dash','evn',m);}
+      toast(n?'Added '+n+' yearly events.':'They are all on the calendar already.',true);render();break;}
+    case 'cl_evdel':if(gm){edit('cd','conditions','ev',clEvents().filter(e=>e.k!==d.v));if(clEvNote(d.v))clSetNote(d.v,'');render();}break;
     case 'cl_start':{
       if(!gm)break;
       const t=clTripFromPlan();
