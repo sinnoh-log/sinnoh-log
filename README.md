@@ -1255,6 +1255,14 @@ The GM Desk has a **Faction clocks** panel, just under Table settings. Each fact
 - Every roll and change goes in the log under the clocks.
 - Data: `gm/dash` (`fc` and `fclog`), GM only, so players never receive the dice, beats or signs, and `firestore.rules` does not change. New file: `js/09i-clocks.js`; tests: `tests/t_clocks.js`.
 
+## The travel plan (Update 83)
+
+- **Add the travel plan.** A new button under the Calendar's Events list adds the party's route, 60 stops from the July the journey began to the Grand Festival fourteen months later: target dates for all eight Gyms (Hearthome on July 11 to Oreburgh on March 5), a contest at a new hall about every month (nine before the Conference, plus optional ones), the races and tournaments on the road (the Croak Day marsh race, the Bottle Cap alley tournament, the Frost Festival sled race, the Cycling Road time trial), when to set out and by which road, the Lily of the Valley Conference in June, and a summer on the Valor Circuit before the Grand Festival in September. It sits on top of **Add Sinnoh's yearly calendar** and does not repeat its events.
+- **Dates follow the journey.** Year 1 starts in the July the journey began (a start in January to June counts from the July before). A contest stop names its hall and month, and its date comes from that hall's monthly rule, so it lands on the right weekend in any year. Stops already on the calendar are skipped.
+- **What players see.** Every stop has a description everyone reads; plot hooks are GM notes kept in `gm/dash` (`evn`), as in Update 82. Stops have the new **Travel plan** category (the Gyms are League, the contests Contests), so the filter can hide them.
+- **Remove the travel plan** takes away every stop the plan added (they carry `pp: 1`) and their GM notes, and leaves the GM's own events and the yearly calendar alone. The stops are targets, not rules: move, describe or remove any of them like any other event.
+- Data: the stops are ordinary events in `meta/conditions` (`ev`); `firestore.rules` does not change. New file: `js/09j-plan.js` (the route is the `CL_PLAN` table at its top); test: `tests/t_plan.js`.
+
 ## Calendar descriptions, holy days and the new factions (Update 82)
 
 - **Event descriptions.** When the GM adds a calendar event there are two new boxes: a **Description** everyone at the table reads, and a **GM note** only the GM sees. Existing events get a **Describe** button in the Events list that opens both. The description shows under the event in the list and on the selected day; search looks through it too. Descriptions are kept on the event in `meta/conditions`; GM notes are kept in `gm/dash` (`evn`, by event key), so they are never sent to players. Removing an event removes its note.

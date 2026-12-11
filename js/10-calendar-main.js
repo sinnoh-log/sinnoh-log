@@ -232,7 +232,7 @@ function clTripPanel(){
 }
 
 /* ----- event categories, filters and sorting ----- */
-const CL_CATS=[['league','League'],['contest','Contests'],['festival','Festivals'],['season','Seasons and nature'],['other','Other']];
+const CL_CATS=[['league','League'],['contest','Contests'],['festival','Festivals'],['season','Seasons and nature'],['plan','Travel plan'],['other','Other']];
 function clCatOf(e){
   if(e.c&&CL_CATS.some(c=>c[0]===e.c))return e.c;
   const n=String(e.n||'');
@@ -1069,7 +1069,8 @@ function calTab(){
       <label class="fld"><span class="fl">GM note (optional, only you)</span><textarea rows="3" data-u="cl.egn" data-nr placeholder="Secrets, hooks, what's really going on">${u.egn||''}</textarea></label></div>
       <div class="row"><label class="row"><input type="checkbox" data-u="cl.ey" ${u.ey?raw('checked'):''} data-nr><span>Every year</span></label><button class="btn sm" data-act="cl_evadd">Add the event</button></div>
       <p class="sub">An event named with "Conference" runs the Valerian ferry from Sunyshore while it lasts.</p>
-      ${clAllPresetNames().every(n=>clEvents().some(e=>e.n.toLowerCase()===n.toLowerCase()))?'':h`<div class="row"><button class="btn sm" data-act="cl_preset">Add Sinnoh's yearly calendar</button><span class="sub">The Conference, the Grand Festival, Distortion Day, the shrine days, the Coronet Ascent, a monthly contest at every hall, the Valor Circuit, and the local festivals and seasons. Ones already here are skipped; change or remove any after.</span></div>`}</div>`:''}
+      ${clAllPresetNames().every(n=>clEvents().some(e=>e.n.toLowerCase()===n.toLowerCase()))?'':h`<div class="row"><button class="btn sm" data-act="cl_preset">Add Sinnoh's yearly calendar</button><span class="sub">The Conference, the Grand Festival, Distortion Day, the shrine days, the Coronet Ascent, a monthly contest at every hall, the Valor Circuit, and the local festivals and seasons. Ones already here are skipped; change or remove any after.</span></div>`}
+      <div class="row">${clPlanCount()<CL_PLAN.length?h`<button class="btn sm" data-act="cl_plan">Add the travel plan</button>`:''}${clPlanCount()?h`<button class="btn sm ghost" data-act="cl_planrm">Remove the travel plan</button>`:''}<span class="sub">The party's route from the July the journey began: eight Gyms by early March, a contest about every month, the races and festivals on the way, the Conference in June and a summer on the Valor Circuit before the Grand Festival. Target dates, not rules; move or remove any.</span></div></div>`:''}
   </section>`;
 }
 function clSetNote(k,txt){
@@ -1125,6 +1126,20 @@ function clAct(b){
       edit('cd','conditions','ev',ev);
       if(notes.length&&S.gmIn){const m=Object.assign({},dashG().evn||{});notes.forEach(([k,t])=>m[k]=t);edit('gd','dash','evn',m);}
       toast(n?'Added '+n+' yearly events.':'They are all on the calendar already.',true);render();break;}
+    case 'cl_plan':{
+      if(!gm)break;
+      const ev=clEvents().slice(),have=n=>ev.some(e=>e.n.toLowerCase()===n.toLowerCase()),notes=[];
+      let n=0;
+      clPlanEvents(clPlanBase()).forEach(([e,gn])=>{if(have(e.n))return;ev.push(e);if(gn)notes.push([e.k,gn]);n++;});
+      edit('cd','conditions','ev',ev);
+      if(notes.length&&S.gmIn){const m=Object.assign({},dashG().evn||{});notes.forEach(([k,t])=>m[k]=t);edit('gd','dash','evn',m);}
+      toast(n?'Added '+n+' stops from July '+clPlanBase()+' to September '+(clPlanBase()+1)+'.':'The travel plan is on the calendar already.',true);render();break;}
+    case 'cl_planrm':{
+      if(!gm)break;
+      const gone=clEvents().filter(e=>e.pp);if(!gone.length)break;
+      edit('cd','conditions','ev',clEvents().filter(e=>!e.pp));
+      if(S.gmIn){const m=Object.assign({},dashG().evn||{});let ch=false;gone.forEach(e=>{if(e.k in m){delete m[e.k];ch=true;}});if(ch)edit('gd','dash','evn',m);}
+      toast('Removed '+gone.length+' travel plan stops. Your own events and the yearly calendar stay.',true);render();break;}
     case 'cl_evdel':if(gm){edit('cd','conditions','ev',clEvents().filter(e=>e.k!==d.v));if(clEvNote(d.v))clSetNote(d.v,'');render();}break;
     case 'cl_start':{
       if(!gm)break;
