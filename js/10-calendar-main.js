@@ -2309,6 +2309,7 @@ document.addEventListener('input',e=>{
     if(k[0]==='ln'&&lnInput(k[1],t))return;
     if(k[0]==='shop'&&k[1]==='q'){shRefresh();return;}
     if(k[0]==='clf'&&k[1]==='q'){clListRefresh();return;}
+    if(k[0]==='cse'&&k[1]==='q'){cseFilterDom();return;}
     if(k[0]==='rk'&&k[1]==='q'){rkListRefresh();return;}
     if(k[0]==='cc'&&('nr' in t.dataset)){S.ui.cc.res=null;document.querySelectorAll('.ccres').forEach(el=>{el.innerHTML=ccResult();});return;}
     if(!('nr' in t.dataset))render();

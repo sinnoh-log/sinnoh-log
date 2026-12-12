@@ -129,6 +129,7 @@ function csPanelBar(C){
 function csPanelAct(b){
   const d=b.dataset,C=CSC();
   if(!S.me.admin)return false;
+  if(cseAct(b))return true;   /* Update 85: picking coordinators */
   switch(d.act){
     case 'cs_pview':S.ui.cspv=d.v==='1';S.ui.csa={};render();return true;
     case 'cs_sst':{const L=csLive(C);edit('cs','contest','sst',{r:num(C.round),st:C.stage,stars:L.stars});toast('The table now sees the Star Points'+(num(C.round)?' as of round '+num(C.round):'')+' (not the goals).',true);render();return true;}

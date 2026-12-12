@@ -532,7 +532,8 @@ function csSetupHtml(){
         ${dbl?h`<select data-csx="pm" data-uid="${uid}" data-k="m2" aria-label="Second Pokémon">${[h`<option value="">Second Pokémon…</option>`].concat(pt.map(m=>h`<option value="${m.id}" ${p.m2===m.id?raw('selected'):''}>${mName(m)}</option>`))}</select>`:''}`:''}</div>`;})}
       ${D.npcs.map((n,i)=>csNpcRow(n,i,dbl))}
     </div>
-    <div class="mgd"><b>Add an NPC coordinator</b><div class="fgrid">
+    ${csePickerHtml(D)}
+    <div class="mgd"><b>Add one by hand</b><div class="fgrid">
       <label class="fld"><span class="fl">From an NPC sheet</span><select data-u="cs.nnt"><option value="">None (type a name)</option>${nts.map(id=>h`<option value="${id}" ${D.nnt===id?raw('selected'):''}>${ntName(NTS()[id])}</option>`)}</select></label>
       ${D.nnt&&NTS()[D.nnt]?csNpcPickSel(D,dbl):''}
       ${D.nnt?'':h`<label class="fld"><span class="fl">Name</span><input type="text" data-u="cs.nn" data-nr value="${D.nn}"></label><label class="fld"><span class="fl">Species${dbl?' (two, with a comma)':''}</span><input type="text" list="dl-species" data-u="cs.nsp" data-nr value="${D.nsp}"></label>`}</div>
