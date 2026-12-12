@@ -1275,3 +1275,16 @@ More control while a contest runs on **Contests → Live stage** (`js/05e-panel.
 - **The judges' goals stay in sight.** During the appeals, **Star Points so far, by judge and goal** is an open panel right under the scoreboard (it used to be folded away at the bottom), with who earns each goal and the override menus. If a judge's card says **This judge has no goals saved**, **Roll goals** gives them three, kept only in `gm/contest`.
 - *Where it is kept:* `meta/contest` as before; the only new field is `sst` (the Star Points you chose to show). The goals stay in `gm/contest`. No rules change.
 - `tests/t_panel.js` checks it.
+
+## Picking contest coordinators (Update 85)
+
+- **Pick coordinators** in **Contests → Live stage → Set up a contest** (`js/05f-entrants.js`) lists your NPC sheets with a team. Filter by **Coordinators** (the Coordinator category, or anyone on the Contest rankings), **On the Contest rankings**, or **Every NPC**, and search by name. Each row shows their place, points and ribbons on the Contest rankings, their Specialty, their Quick NPC rank, and the team they would bring.
+- **Tick and Add selected**, or **Add [N] ranked coordinators [near a player's place]** to fill the field with the ranked coordinators closest to that player on the Contest rankings (or from the top of the board).
+- **What adding does:**
+  - loads the **saved team that fits their ribbons** (the highest "At ribbons" mark they have reached under Team growth) onto their NPC sheet, as **Load now** would;
+  - enters their **best Pokémon for the contest type** (highest contest stat in it, then the highest total; two for Double Performance);
+  - gives a Pokémon **with no contest stats** some: 4 for a Novice, 6 for Skilled or Specialist, 8 for Experienced, 10 for an Ace (Quick NPC rank), or otherwise 4 plus their ribbons (at most 10), leaning to their Specialty and the contest type. They are saved on the sheet when the contest opens;
+  - takes their check bonus from their Quick NPC rank, as before.
+- You can still swap their Pokémon and change the stats in the list below, and **Add one by hand** is still there for anyone else.
+- **Typed introduction Heart Points.** During the introductions each contestant has an **Intro ♥** box next to **+1d4 intro**. Type everyone's points (real dice or your ruling) and press **Set the typed intro Heart Points**: a typed number replaces what they had for the introduction, and **Undo** takes it back.
+- `tests/t_pick.js` and `tests/t_panel.js` check it.

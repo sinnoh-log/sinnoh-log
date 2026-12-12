@@ -447,6 +447,7 @@ function csBoardHtml(C,gm){
     return h`<li class="${now?'now':''}"><span class="bn">${i+1}</span><div><b>${E.name}</b> <span class="sub">${[0,1].map(k=>csMonName(E,k)).filter(Boolean).join(' & ')}${riv?' · vs '+riv.name:''}</span>${C.var&&C.var.ta&&E.ta?h` <span class="pill">Trainer Appeal used</span>`:''}${now?h` <span class="pill good">Appealing</span>`:done&&C.stage==='appeal'?h` <span class="pill">Done</span>`:''}
       ${gm&&C.stage==='appeal'&&!now&&!done?h` <button class="btn sm ghost" data-act="cs_now" data-e="${e}">Goes now</button>`:''}
       ${gm&&C.stage==='intro'?h` <button class="btn sm ghost" data-act="cs_bonus" data-e="${e}" title="Add 1d4 Heart Points for the introduction">+1d4 intro</button>`:''}
+      ${gm&&C.stage==='intro'?h` <label class="fld csih"><span class="fl">Intro ♥</span><input type="number" inputmode="numeric" min="0" max="99" data-csx="ih" data-e="${e}" value="${S.ui.csih&&S.ui.csih[e]!=null?S.ui.csih[e]:num(E.ihp)}" aria-label="${E.name}’s introduction Heart Points"></label>`:''}
       <span class="heartbar" style="${raw('width:'+Math.round(num(E.hp)/mx*100)+'%')}"></span></div><span class="hearts">♥ ${num(E.hp)}</span></li>`;})}</ol>`;
 }
 function csLogHtml(C,all){
@@ -532,7 +533,8 @@ function csSetupHtml(){
         ${dbl?h`<select data-csx="pm" data-uid="${uid}" data-k="m2" aria-label="Second Pokémon">${[h`<option value="">Second Pokémon…</option>`].concat(pt.map(m=>h`<option value="${m.id}" ${p.m2===m.id?raw('selected'):''}>${mName(m)}</option>`))}</select>`:''}`:''}</div>`;})}
       ${D.npcs.map((n,i)=>csNpcRow(n,i,dbl))}
     </div>
-    <div class="mgd"><b>Add an NPC coordinator</b><div class="fgrid">
+    ${csePickerHtml(D)}
+    <div class="mgd"><b>Add one by hand</b><div class="fgrid">
       <label class="fld"><span class="fl">From an NPC sheet</span><select data-u="cs.nnt"><option value="">None (type a name)</option>${nts.map(id=>h`<option value="${id}" ${D.nnt===id?raw('selected'):''}>${ntName(NTS()[id])}</option>`)}</select></label>
       ${D.nnt&&NTS()[D.nnt]?csNpcPickSel(D,dbl):''}
       ${D.nnt?'':h`<label class="fld"><span class="fl">Name</span><input type="text" data-u="cs.nn" data-nr value="${D.nn}"></label><label class="fld"><span class="fl">Species${dbl?' (two, with a comma)':''}</span><input type="text" list="dl-species" data-u="cs.nsp" data-nr value="${D.nsp}"></label>`}</div>
@@ -586,6 +588,7 @@ function csLiveView(){
         ${C.stage==='appeal'&&C.cur&&(gm||myE)?csFormHtml(C,C.cur,gm):''}
         ${C.stage==='appeal'&&C.cur&&!gm&&!myE?h`<p class="sub">${(C.ents[C.cur]||{}).name} is appealing.</p>`:''}
         ${C.stage==='appeal'&&!C.cur?h`<p class="sub">${(C.done||[]).length>=ents.length?'Everyone has appealed this round.':'Waiting for the GM to call the next appeal.'}</p>`:''}
+        ${gm&&C.stage==='intro'?h`<div class="row"><button class="btn sm" data-act="cs_ihset">Set the typed intro Heart Points</button><span class="sub">Type each contestant’s introduction Heart Points in their Intro ♥ box (from real dice or your ruling), then set them all at once. A typed number replaces what they had for the introduction.</span></div>`:''}
         ${C.stage==='intro'?h`<p class="sub">Each trainer may make one Insight check on a judge: the GM reveals a goal for a success. Some halls also give Heart Points for the introduction.</p>`:''}
         ${C.stage==='awards'||C.stage==='done'?csRankHtml(C):''}
       </div>
@@ -685,6 +688,7 @@ function csInput(t){
     /* Update 72: pick a judge from the roster (or type a name), or load another hall's panel */
     case 'jk':if(D&&D.judges[num(d.j)]){const J=D.judges[num(d.j)],R=csJudge(t.value);if(R){J.k=t.value;J.n=R.n;J.r=String(R.r||'');}else{J.k='';J.r='';}csRollGoals(J,D.var.sup?'':D.type,num(d.j)===0);}break;
     case 'jp':if(D)csLoadPanel(D,t.value);break;
+    case 'ih':S.ui.csih=S.ui.csih||{};S.ui.csih[d.e]=t.value;return;   /* Update 85: typed introduction Heart Points, set with one button */
     case 'tdc':if(D)D.tdc=t.value;return;
     case 'theme':if(D)D.theme=t.value;return;
     case 'dsk':if(D)D.sk[d.k]=t.value;break;
