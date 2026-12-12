@@ -131,6 +131,12 @@ function csPanelAct(b){
   if(!S.me.admin)return false;
   if(cseAct(b))return true;   /* Update 85: picking coordinators */
   switch(d.act){
+    case 'cs_ihset':{const T=S.ui.csih||{},ents=Object.assign({},C.ents),ch=[];
+      Object.keys(T).forEach(e=>{const E=ents[e];if(!E)return;const v=rdNum(T[e],0,99);if(v==null)return;const old=num(E.ihp);if(v===old)return;
+        ents[e]=Object.assign({},E,{ihp:v,hp:Math.max(0,num(E.hp)-old+v)});ch.push(E.name+' '+v);});
+      S.ui.csih={};
+      if(!ch.length){toast('Type a number in a contestant’s Intro ♥ box first.');render();return true;}
+      csSnap('the typed introduction Heart Points');edit('cs','contest','ents',ents);toast('Introduction Heart Points: '+ch.join(', ')+'.',true);render();return true;}
     case 'cs_pview':S.ui.cspv=d.v==='1';S.ui.csa={};render();return true;
     case 'cs_sst':{const L=csLive(C);edit('cs','contest','sst',{r:num(C.round),st:C.stage,stars:L.stars});toast('The table now sees the Star Points'+(num(C.round)?' as of round '+num(C.round):'')+' (not the goals).',true);render();return true;}
     case 'cs_ssth':edit('cs','contest','sst',null);render();return true;

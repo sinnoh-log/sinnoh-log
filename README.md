@@ -1286,4 +1286,5 @@ More control while a contest runs on **Contests → Live stage** (`js/05e-panel.
   - gives a Pokémon **with no contest stats** some: 4 for a Novice, 6 for Skilled or Specialist, 8 for Experienced, 10 for an Ace (Quick NPC rank), or otherwise 4 plus their ribbons (at most 10), leaning to their Specialty and the contest type. They are saved on the sheet when the contest opens;
   - takes their check bonus from their Quick NPC rank, as before.
 - You can still swap their Pokémon and change the stats in the list below, and **Add one by hand** is still there for anyone else.
-- `tests/t_pick.js` checks it.
+- **Typed introduction Heart Points.** During the introductions each contestant has an **Intro ♥** box next to **+1d4 intro**. Type everyone's points (real dice or your ruling) and press **Set the typed intro Heart Points**: a typed number replaces what they had for the introduction, and **Undo** takes it back.
+- `tests/t_pick.js` and `tests/t_panel.js` check it.

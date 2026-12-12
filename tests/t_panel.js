@@ -41,6 +41,17 @@ const seedFn=S=>{
   await click(p,{act:'cs_undo'});await W(p);
   ok(await p.evaluate(()=>num(S.contest.ents.p_u3.hp)===0),'Undo takes the introduction bonus back');
 
+  // typed introduction Heart Points for everyone
+  await p.evaluate(()=>{const set=(e,v)=>{const el=document.querySelector('[data-csx="ih"][data-e="'+e+'"]');el.value=v;el.dispatchEvent(new Event('input',{bubbles:true}));};set('p_u1','3');set('p_u3','5');});
+  ok(await p.evaluate(()=>num(S.contest.ents.p_u1.hp)===0),'typing in the Intro ♥ boxes changes nothing yet');
+  await click(p,{act:'cs_ihset'});await W(p);
+  ok(await p.evaluate(()=>S.contest.ents.p_u1.hp===3&&S.contest.ents.p_u3.hp===5&&S.contest.ents.p_u3.ihp===5),'Set the typed intro Heart Points gives Mira 3 and Cora 5');
+  await p.evaluate(()=>{const el=document.querySelector('[data-csx="ih"][data-e="p_u3"]');el.value='2';el.dispatchEvent(new Event('input',{bubbles:true}));});
+  await click(p,{act:'cs_ihset'});await W(p);
+  ok(await p.evaluate(()=>S.contest.ents.p_u3.hp===2),'a new typed number replaces the old one (Cora 5 → 2)');
+  await click(p,{act:'cs_undo'});await W(p);await click(p,{act:'cs_undo'});await W(p);
+  ok(await p.evaluate(()=>S.contest.ents.p_u1.hp===0&&S.contest.ents.p_u3.hp===0),'Undo takes them back');
+
   // appeals
   await click(p,{act:'cs_start'});await W(p);
   await p.evaluate(n=>{S.ui.csa={e:'p_u1',j:'0',m0:n,m1:'',tf:'0',any:'',st:'',real:false,sum:''};},phb[1]);
