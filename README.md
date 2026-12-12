@@ -1300,3 +1300,9 @@ More control while a contest runs on **Contests → Live stage** (`js/05e-panel.
   - for a coordinator, **contest stats** on every Pokémon: 4 (Novice) to 10 (Ace), leaning to their Specialty;
   - a note saying where they stood when it was made.
 - `tests/t_rkmake.js` checks it.
+
+## Phone menu scrolls again (Update 87)
+
+- On phones the **Menu** drawer is now exactly as tall as the screen and scrolls inside itself, so every item (GM Dashboard, GM Desk, NPC Trainers at the bottom) can be reached. Before, an older desktop rule (`align-self:start`) made the drawer as tall as its whole list, so a swipe scrolled the page behind it instead.
+- While the drawer is open the page behind it is locked (no scrolling through the dark backdrop), and a swipe that reaches the end of the menu doesn't spill over to the page. Picking an item, tapping the backdrop or Escape closes it and unlocks the page. The drawer uses the real visible height (`100dvh`) so Safari's address bar doesn't hide the last item, and leaves room for the iPhone home bar.
+- `tests/t_menu.js` checks it at 390 and 360 px wide.

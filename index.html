@@ -100,10 +100,12 @@ button{font:inherit;color:inherit}
 @media (max-width:879px){
   .shell{grid-template-columns:minmax(0,1fr)}
   .bar .menu-btn{display:inline-flex}
-  .side{display:none;position:fixed;top:0;bottom:0;left:0;width:min(86vw,300px);max-height:none;z-index:50;background:var(--panel);border-right:2px solid var(--frame);padding:18px 14px;box-shadow:var(--shadow)}
+  .side{display:none;position:fixed;top:0;bottom:0;left:0;align-self:stretch;height:100vh;height:100dvh;max-height:none;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;touch-action:pan-y;width:min(86vw,300px);z-index:50;padding-bottom:calc(18px + env(safe-area-inset-bottom,0px))!important;background:var(--panel);border-right:2px solid var(--frame);padding:18px 14px;box-shadow:var(--shadow)}
   .bar{top:6px;margin-top:10px}
   .shell.nav-open .side{display:flex}
-  .shell.nav-open .scrim{display:block;position:fixed;inset:0;background:rgba(8,14,26,.5);z-index:45}
+  .shell.nav-open .scrim{display:block;position:fixed;inset:0;background:rgba(8,14,26,.5);z-index:45;touch-action:none}
+  .side>*{flex-shrink:0}
+  html.nav-lock,html.nav-lock body{overflow:hidden}
 }
 .shell.no-side{grid-template-columns:minmax(0,1fr)}
 .no-side .side,.no-side .bar .menu-btn{display:none!important}
