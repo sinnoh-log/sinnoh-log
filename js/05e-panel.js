@@ -162,6 +162,10 @@ function csPanelAct(b){
     case 'cs_pv':{const j=num(d.j),J=(C.judges||[])[j];if(!J)return true;const v=clamp(num(J.v)+num(d.d),0,5);if(v===num(J.v))return true;
       csSnap(J.n+'’s Voltage '+num(J.v)+' → '+v);
       edit('cs','contest','judges',(C.judges||[]).map((x,k)=>k===j?Object.assign({},x,{v},v>=5?{el:true}:{}):x));render();return true;}
+    case 'cs_jroll':{const j=num(d.j),J=(C.judges||[])[j];if(!J)return true;   /* a judge left without goals: roll them mid-contest */
+      const X={k:J.k||'',n:J.n,goals:[]};csRollGoals(X,C.type||'',j===0);
+      const G=((CSG().goals)||[]).slice();while(G.length<(C.judges||[]).length)G.push([]);
+      G[j]=X.goals.map(g=>({k:g.k,t:g.t||'',x:g.x||''}));edit('cg','contest','goals',G);toast(J.n+'’s goals are rolled (only you see them).',true);render();return true;}
     case 'cs_pcr':{const c=clamp(num(C.crowd)+num(d.d),0,10);if(c===num(C.crowd))return true;csSnap('the crowd '+num(C.crowd)+' → '+c);edit('cs','contest','crowd',c);render();return true;}
   }
   return false;
