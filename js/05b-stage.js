@@ -435,7 +435,8 @@ function csJudgesHtml(C,gm){
       <div class="row"><span class="sub">Voltage</span> ${csVolt(num(J.v))}</div>
       <div class="goals">${[0,1,2].map(gi=>{const rv=(C.gl||{})[j+'-'+gi];const g=(G[j]||[])[gi];
         if(gm&&g)return h`<span>★ ${csGoalTxt(g)}${rv?h` <span class="pill good">revealed</span>`:C.stage==='intro'||C.stage==='appeal'?h` <button class="btn sm ghost" data-act="cs_rev" data-j="${j}" data-g="${gi}">Reveal</button>`:''}</span>`;
-        return rv?h`<span>★ ${rv.t}${rv.by?h` <span class="sub">· ${rv.by}’s Insight</span>`:''}</span>`:h`<span class="sub">★ Hidden goal</span>`;})}</div></div>`;
+        return rv?h`<span>★ ${rv.t}${rv.by?h` <span class="sub">· ${rv.by}’s Insight</span>`:''}</span>`:h`<span class="sub">★ Hidden goal</span>`;})}</div>
+      ${gm&&!(G[j]||[]).length?h`<p class="sub bdbwarn">This judge has no goals saved. <button class="btn sm" data-act="cs_jroll" data-j="${j}">Roll goals</button></p>`:''}</div>`;
   })}</div>`;
 }
 function csBoardHtml(C,gm){
@@ -576,6 +577,7 @@ function csLiveView(){
     ${csHypeHtml(C,gm)}
     ${csJudgesHtml(C,gm)}
     <div class="fside cssbw"><h3>Scoreboard</h3>${csScoreTable(C,gm)}</div>
+    ${gm&&C.stage==='appeal'?h`<div class="fside"><h3>Star Points so far, by judge and goal <span class="pill gm">GM only</span></h3>${csAwardsHtml(C,true)}</div>`:''}
     <div class="field2">
       <div class="fside"><h3>Heart Points</h3>${csBoardHtml(C,gm)}</div>
       ${csOrderHtml(C)}
@@ -591,7 +593,6 @@ function csLiveView(){
     ${C.stage==='pre'?csPreHtml(C,gm):''}
     ${C.stage==='awards'||C.stage==='done'?h`<div class="fside"><h3>Star Points</h3>${csAwardsHtml(C,false)}</div>`:''}
     ${C.stage==='appeal'?h`<div class="fside"><h3>This round</h3>${csLogHtml(C,false)}</div>`:''}
-    ${gm&&C.stage==='appeal'?h`<details class="clrd"><summary>Star Points so far, by judge and goal, with overrides (GM only)</summary>${csAwardsHtml(C,true)}</details>`:''}
     ${C.stage!=='appeal'&&(C.log||[]).length?h`<details class="clrd"><summary>Every appeal</summary>${csLogHtml(C,true)}</details>`:''}
   </div>`;
 }

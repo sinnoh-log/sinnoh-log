@@ -91,6 +91,14 @@ const seedFn=S=>{
   c=await C();
   ok(c.sst&&c.sst.r===2&&c.sst.stars.p_u1===live.stars.p_u1&&JSON.stringify(c.sst).indexOf('Beauty')<0,'Show Star Points to the table sends the tally, not the goals');
 
+  // the judges' goals stay in sight for the GM, and a judge without goals can have them rolled
+  t=await main();
+  ok(/Star Points so far, by judge and goal/i.test(t)&&/Most Heart Points with Beauty moves/.test(t)&&/Most appeals made to this judge/.test(t),'the GM sees every judge’s Star Point goals on the stage, not folded away');
+  await p.evaluate(()=>{const g=(S.contestGm.goals||[]).slice();g[1]=[];edit('cg','contest','goals',g);render();});await W(p);
+  ok(/This judge has no goals saved/.test(await main()),'a judge without goals says so');
+  await click(p,{act:'cs_jroll',j:'1'});await W(p);
+  ok(await p.evaluate(()=>(S.contestGm.goals[1]||[]).length===3&&S.contestGm.goals[0].length===3&&JSON.stringify(S.contest).indexOf('Most appeals')<0),'Roll goals gives that judge three goals, kept in the GM’s document');
+
   // the Player view
   await click(p,{act:'cs_pview',v:'1'});await W(p);
   t=await main();

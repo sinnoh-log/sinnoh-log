@@ -152,7 +152,7 @@ const seedFn=S=>{
   }
   ok(await p.evaluate(()=>S.contest.round===5),'five rounds');
   t=await main();
-  ok(/Reveal the awards/.test(t)&&/Star Points so far/.test(t),'after round 5 the GM can reveal the awards');
+  ok(/Reveal the awards/.test(t)&&/Star Points so far/i.test(t),'after round 5 the GM can reveal the awards');
   const sc=await p.evaluate(()=>{const A=csScores(S.contest,S.contestGm);return A.J.map(J=>J.goals.map(g=>g.txt+'→'+g.win.join('/')).join(' | '));});
   ok(sc.length===3&&/Most Heart Points with Beauty moves/.test(sc[0])&&/Best introduction/.test(sc[2]),'the GM sees each goal and who has earned it so far');
   await p.evaluate(()=>{const ov={};[0,1,2].forEach(j=>[0,1,2].forEach(g=>{ov[j+'-'+g]='p_u1';}));ov['2-0']='p_u3';edit('cg','contest','ov',ov);});await W(p);
