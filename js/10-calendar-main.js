@@ -722,7 +722,7 @@ function rkProfile(r,nameOf){
   }
   return h`<div class="rkprof">${stats}
     ${r.kind!=='pc'&&(r.kind==='rival'||r.met||gm)?rkCard(r):''}
-    ${gm&&r.kind!=='pc'?h`<div class="row"><button class="btn sm ghost" data-act="rk_met" data-id="${r.id}" aria-pressed="${r.met?'true':'false'}">${r.met?'Met ✓':'Mark met'}</button>${r.kind==='bg'?h`<button class="btn sm ghost" data-act="rk_track" data-i="${r.i}">Make a rival</button>`:''}</div>`:''}</div>`;
+    ${gm&&r.kind!=='pc'?h`<div class="row">${rkmBtn(r)}<button class="btn sm ghost" data-act="rk_met" data-id="${r.id}" aria-pressed="${r.met?'true':'false'}">${r.met?'Met ✓':'Mark met'}</button>${r.kind==='bg'?h`<button class="btn sm ghost" data-act="rk_track" data-i="${r.i}">Make a rival</button>`:''}</div>`:''}</div>`;
 }
 function rkBoardHtml(){
   const gm=!!S.me.admin,C=rkC(),rows=rkRows(),vis=rkVisible(rows),nameOf=rkNamer(rows),sl=rkShowLab(),cols=sl?5:4;
@@ -911,7 +911,8 @@ function rkTab(){
     <p class="sub">Results count in full for a year, at half for six months more, then drop off. ${rkShowLab()?C.note:''}${gm&&C===RK_C.gym?' Players do not see style labels; use them in the story when you like.':''}</p>
   </section>
   ${gm?h`<section class="panel"><div class="ph"><h2>Rivals</h2><span class="sub">${rkNpcs().length}</span></div>
-    ${rkNpcs().length?h`<ul class="mini-list">${rkNpcs().map(n=>h`<li><div class="row sp"><span><b>${n.n}</b> <span class="sub">${n.b!=null?'from the field':'started at '+num(n.p)+' '+C.unit}${n.h?' · '+n.h:''}</span></span><span class="row">${n.nt&&NTS()[n.nt]?h`<button class="btn sm" data-act="rk_ntopen" data-id="${n.nt}">NPC sheet</button>`:''}<button class="btn sm ghost" data-act="rk_ndel" data-k="${n.k}">Remove</button></span></div></li>`)}</ul>`:h`<p class="sub">Rivals are the trainers the players keep running into. They ${gymC?'battle':'compete'} every week like the field, and you can record their results by hand too.</p>`}
+    ${rkNpcs().length?h`<ul class="mini-list">${rkNpcs().map(n=>h`<li><div class="row sp"><span><b>${n.n}</b> <span class="sub">${n.b!=null?'from the field':'started at '+num(n.p)+' '+C.unit}${n.h?' · '+n.h:''}</span></span><span class="row">${n.nt&&NTS()[n.nt]?h`<button class="btn sm" data-act="rk_ntopen" data-id="${n.nt}">NPC sheet</button>`:h`<button class="btn sm" data-act="rk_mk" data-id="n_${n.k}">Make an NPC sheet</button>`}<button class="btn sm ghost" data-act="rk_ndel" data-k="${n.k}">Remove</button></span></div></li>`)}</ul>`:h`<p class="sub">Rivals are the trainers the players keep running into. They ${gymC?'battle':'compete'} every week like the field, and you can record their results by hand too.</p>`}
+    ${rkmBulkHtml()}
     <div class="fgrid">
       <label class="fld"><span class="fl">Name</span><input type="text" data-u="rk.nn" value="${u.nn}" data-nr></label>
       <label class="fld"><span class="fl">Last season’s ${C.unit}</span><input type="number" step="1" data-u="rk.np" value="${u.np}" placeholder="0" data-nr></label>
@@ -938,6 +939,7 @@ function rkSaveBattle(a,b,win,kind,note,extra){
 }
 function rkAct(b){
   const d=b.dataset,u=S.ui.rk,gm=!!S.me.admin;
+  if(d.act==='rk_mk'||d.act==='rk_mkn'){rkmAct(d);return;}   /* Update 86: NPC sheets from the rankings */
   if(d.act==='rk_all'){u.all=!u.all;render();return;}
   if(d.act==='rk_c'){u.c=d.v==='con'?'con':'gym';u.who={};u.q='';u.lim=50;u.open='';u.ev=rkC().def;u.pts='';u.both=false;render();return;}
   if(d.act==='rk_view'){u.view=d.v;u.q='';u.lim=50;render();return;}
