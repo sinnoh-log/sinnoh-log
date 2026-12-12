@@ -31,7 +31,7 @@ const seedFn=S=>{
   let t=await main();
   ok(/Scoreboard/i.test(t)&&/R1/.test(t)&&/R5/.test(t)&&/★ now/.test(t)&&/Leading/.test(t),'the GM sees a scoreboard with a column per round, ★ now and Leading');
   ok(/Turn order/i.test(t)&&/entry order/.test(t),'the turn order says round 1 goes in entry order');
-  ok(/Crowd excitement/.test(t)&&/Quiet/.test(t)&&/0\/15 Voltage/.test(t)&&/Crowd/.test(t),'the excitement meter starts Quiet at 0/15 Voltage, with the crowd meter');
+  ok(!/Crowd excitement/i.test(t)&&/Crowd/.test(t)&&/0\/10/.test(t),'no excitement bar; the Audience Participation crowd meter shows');
   ok(/GM panel/.test(t)&&/Player view/.test(t)&&/Start the appeals/.test(t),'the GM panel and Player view switch, and the round controls at the top');
 
   // an introduction bonus shows in Before, and Undo takes it back by name
@@ -52,7 +52,6 @@ const seedFn=S=>{
   const live=await p.evaluate(()=>csLive(S.contest));
   ok(live.stars.p_u1>=3&&(live.lead.p_u1||[]).some(l=>/Beauty moves/.test(l.t)),'★ now: Mira leads '+live.stars.p_u1+' goals, Most Heart Points with Beauty moves among them');
   t=await main();
-  ok(/Raised|raised/.test(t)&&/\+1 this round/.test(t)&&/1\/15 Voltage/.test(t),'the meter shows the round’s swing and the last moment');
 
   // next round's order, as it stands
   const pre=await p.evaluate(()=>csOrderFor(S.contest,2));
@@ -60,6 +59,7 @@ const seedFn=S=>{
   ok(/Round 2, as the scores stand now/.test(t),'the turn order previews round 2');
 
   // the GM nudges a judge and the crowd; Undo names each
+  ok(await p.evaluate(()=>document.querySelectorAll('.judge [data-act="cs_pv"]').length===6),'each judge’s card has − and + for the GM');
   await click(p,{act:'cs_pv',j:'1',d:'1'});await W(p);
   c=await C();
   t=await main();
@@ -109,7 +109,7 @@ const seedFn=S=>{
   // a real player
   await p.evaluate(()=>{S.me.admin=false;S.me.id='u3';render();});await W(p);
   t=await main();
-  ok(/Scoreboard/i.test(t)&&/★ after round 2/.test(t)&&!/★ now/.test(t)&&!/GM panel/.test(t)&&/Turn order/i.test(t)&&/Crowd excitement/i.test(t),'a player sees the scoreboard, the shown Star Points, the turn order and the meter, but no GM panel');
+  ok(/Scoreboard/i.test(t)&&/★ after round 2/.test(t)&&!/★ now/.test(t)&&!/GM panel/.test(t)&&/Turn order/i.test(t)&&!/Lower .*Voltage/.test(await p.evaluate(()=>[...document.querySelectorAll('[aria-label]')].map(x=>x.getAttribute('aria-label')).join(' '))),'a player sees the scoreboard, the shown Star Points and the turn order, but no GM panel or nudges');
   await p.evaluate(()=>{S.me.admin=true;S.me.id='u1';render();});await W(p);
   await click(p,{act:'cs_ssth'});await W(p);
   ok(await p.evaluate(()=>S.contest.sst==null),'Hide them takes the Star Points back off the table');

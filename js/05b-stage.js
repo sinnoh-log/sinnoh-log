@@ -432,7 +432,7 @@ function csJudgesHtml(C,gm){
       ${J.r?h`<p class="sub csjrole">${J.r}</p>`:''}
       ${R&&R.tell?h`<p class="csjt"><b>Tell</b> ${R.tell} <span class="pill gm">GM</span></p>`:''}
       <div class="row"><span class="sub">Favours</span> ${ct?ctChip(ct):h`<span class="sub">—</span>`}${J.hold?h`<span class="pill">Voltage held</span>`:''}${J.exc?h`<span class="pill">Can’t go down</span>`:''}</div>
-      <div class="row"><span class="sub">Voltage</span> ${csVolt(num(J.v))}</div>
+      <div class="row"><span class="sub">Voltage</span> ${csVolt(num(J.v))}${gm?h`<button class="btn sm ghost" data-act="cs_pv" data-j="${j}" data-d="-1" aria-label="Lower ${J.n}’s Voltage">−</button><button class="btn sm ghost" data-act="cs_pv" data-j="${j}" data-d="1" aria-label="Raise ${J.n}’s Voltage">+</button>`:''}</div>
       <div class="goals">${[0,1,2].map(gi=>{const rv=(C.gl||{})[j+'-'+gi];const g=(G[j]||[])[gi];
         if(gm&&g)return h`<span>★ ${csGoalTxt(g)}${rv?h` <span class="pill good">revealed</span>`:C.stage==='intro'||C.stage==='appeal'?h` <button class="btn sm ghost" data-act="cs_rev" data-j="${j}" data-g="${gi}">Reveal</button>`:''}</span>`;
         return rv?h`<span>★ ${rv.t}${rv.by?h` <span class="sub">· ${rv.by}’s Insight</span>`:''}</span>`:h`<span class="sub">★ Hidden goal</span>`;})}</div>

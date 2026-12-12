@@ -9,8 +9,7 @@
      - round controls at the top of the stage: start, next, skip, next round, awards, and an Undo that also takes back a round
        start, a skip, an introduction bonus, creativity or a nudge, naming what it undoes;
      - a Player view, so the GM sees exactly what the table sees, and back;
-     - the crowd's excitement: the judges' Voltage together on one meter (with the Audience Participation crowd when that
-       variation is on), the round's swing and the last big moment. The GM can nudge a judge's Voltage or the crowd.
+     - GM nudges: − and + on each judge's Voltage (on the judge's card) and on the Audience Participation crowd meter.
    Where things live: all in meta/contest (what the table sees) except the hidden goals, which stay in gm/contest. New field:
    meta/contest.sst {r, st, stars} — Star Points the GM chose to show. S.ui.cspv is the GM's Player view switch (not saved). */
 S.ui.cspv=S.ui.cspv||false;
@@ -112,37 +111,12 @@ function csOrderHtml(C){
   }else nxt=h`<p class="sub">This is the final round.</p>`;
   return h`<div class="fside"><h3>Turn order</h3><p class="sub">Round ${R}${R===1?' (entry order)':''}:</p>${csOrderChips(C,cur)}${nxt}</div>`;
 }
-/* ----- the crowd's excitement ----- */
-const CS_HYPE=[[0,'Quiet'],[20,'Warming up'],[40,'Buzzing'],[60,'Roaring'],[85,'Electric!']];
-function csHype(C){
-  const J=C.judges||[],max=(J.length||1)*5;
-  const v=J.reduce((a,x)=>a+num(x.v),0),el=J.filter(x=>x.el).length;
-  const pct=Math.round(v/max*100);
-  const tier=CS_HYPE.filter(t=>pct>=t[0]).pop()[1];
-  const R=num(C.round),rl=(C.log||[]).filter(x=>num(x.r)===R&&!x.k);
-  const swing=C.stage==='appeal'?rl.reduce((a,x)=>a+num(x.v1)-num(x.v0),0):0;
-  const last=(C.log||[]).slice().reverse().find(x=>!x.k);
-  let moment='';
-  if(last&&num(last.r)===R&&C.stage==='appeal'){
-    const jn=((C.judges||[])[num(last.j)]||{}).n||'a judge';
-    if(last.rs)moment='⚡ '+last.n+' Electrified '+jn+'!';
-    else if(last.cr)moment='The crowd erupts for '+last.n+' (+'+last.cr+' ♥)';
-    else if(last.zero)moment=last.n+' repeated a move: the hall goes quiet';
-    else if(num(last.v1)>num(last.v0))moment=last.n+' raised '+jn+'’s Voltage';
-    else if(num(last.v1)<num(last.v0))moment=last.n+'’s appeal cooled '+jn;
-  }
-  return {v,max,el,pct,tier,swing,moment};
-}
+/* ----- the crowd meter (Audience Participation), with the GM's nudges; the excitement bar was taken out at Marquise's ask ----- */
 function csHypeHtml(C,gm){
-  const H=csHype(C),ap=!!(C.var&&C.var.ap),c=num(C.crowd);
-  return h`<div class="cshype ${H.pct>=85?'hot':''}" aria-label="Crowd excitement ${H.pct} percent">
-    <div class="row sp"><span class="fl">Crowd excitement</span><span><b>${H.tier}</b> <span class="mono">${H.v}/${H.max} Voltage</span>${H.el?h` <span class="pill good">${H.el} Electrified</span>`:''}${H.swing?h` <span class="pill">${H.swing>0?'+':''}${H.swing} this round</span>`:''}</span></div>
-    <div class="cshbar"><span style="${raw('width:'+H.pct+'%')}"></span>${(C.judges||[]).map((J,j)=>h`<i style="${raw('left:'+Math.round((j+1)/(C.judges.length)*100)+'%')}"></i>`)}</div>
-    ${H.moment?h`<p class="csmom">${H.moment}</p>`:''}
-    ${gm?h`<div class="row cshj">${(C.judges||[]).map((J,j)=>h`<span class="cshjv"><span class="sub">${J.n}</span> <button class="btn sm ghost" data-act="cs_pv" data-j="${j}" data-d="-1" aria-label="Lower ${J.n}’s Voltage">−</button><span class="mono">${num(J.v)}</span><button class="btn sm ghost" data-act="cs_pv" data-j="${j}" data-d="1" aria-label="Raise ${J.n}’s Voltage">+</button></span>`)}</div>`:''}
-    ${ap?h`<div class="crowd" aria-label="Crowd meter ${c} of 10"><span class="fl">Crowd</span><span class="cmeter">${Array.from({length:10},(_,i)=>h`<i class="${i<c?'on':''}"></i>`)}</span><span class="mono">${c}/10</span><span class="sub">loves</span> ${C.cfav?ctChip(C.cfav):''}
-      ${gm?h`<button class="btn sm ghost" data-act="cs_pcr" data-d="-1" aria-label="Crowd down one">−</button><button class="btn sm ghost" data-act="cs_pcr" data-d="1" aria-label="Crowd up one">+</button>`:''}</div>`:''}
-  </div>`;
+  if(!(C.var&&C.var.ap))return '';
+  const c=num(C.crowd);
+  return h`<div class="crowd" aria-label="Crowd meter ${c} of 10"><span class="fl">Crowd</span><span class="cmeter">${Array.from({length:10},(_,i)=>h`<i class="${i<c?'on':''}"></i>`)}</span><span class="mono">${c}/10</span><span class="sub">loves</span> ${C.cfav?ctChip(C.cfav):''}
+    ${gm?h`<button class="btn sm ghost" data-act="cs_pcr" data-d="-1" aria-label="Crowd down one">−</button><button class="btn sm ghost" data-act="cs_pcr" data-d="1" aria-label="Crowd up one">+</button>`:''}</div>`;
 }
 /* ----- the GM's bar at the top: Player view, Undo ----- */
 function csPanelBar(C){
