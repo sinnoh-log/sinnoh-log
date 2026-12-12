@@ -1790,6 +1790,7 @@ function render(){
   renderToday();wxSync();
   const sh=$('#shell');
   sh.classList.toggle('nav-open',!!S.ui.navOpen);
+  document.documentElement.classList.toggle('nav-lock',!!S.ui.navOpen);
   sh.classList.toggle('no-side',!!S.noDb);
   const sig=navGroups().map(g=>g[1].map(x=>x[0]+tabCount(x[0])).join()).join('|')+'|'+S.tab+'|'+S.noDb+'|'+S.meta.campaign+'|'+S.meta.gm;
   if(sig!==S._tsig){
