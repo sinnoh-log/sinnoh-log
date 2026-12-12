@@ -1288,3 +1288,15 @@ More control while a contest runs on **Contests → Live stage** (`js/05e-panel.
 - You can still swap their Pokémon and change the stats in the list below, and **Add one by hand** is still there for anyone else.
 - **Typed introduction Heart Points.** During the introductions each contestant has an **Intro ♥** box next to **+1d4 intro**. Type everyone's points (real dice or your ruling) and press **Set the typed intro Heart Points**: a typed number replaces what they had for the introduction, and **Undo** takes it back.
 - `tests/t_pick.js` and `tests/t_panel.js` check it.
+
+## NPC sheets from the rankings (Update 86)
+
+- **Make an NPC sheet** (GM) on anyone's card on the Gym or Contest rankings who has no sheet yet, and on each rival without one in the **Rivals** panel. A trainer from the field first becomes a tracked rival (as **Make a rival** does, keeping their results). The new sheet is linked to the rival, so **Pick coordinators**, Team growth and the road battles use it. Once made, the button becomes **NPC sheet**.
+- **Make NPC sheets for the top [N] on this board without one** (Rivals panel) does the same for the highest-placed people who have no sheet.
+- **What goes on the sheet** (`js/09j-rkmake.js`):
+  - name and hometown from the board; category **Coordinator** (Contest rankings) or **Rival** (Gym rankings);
+  - a **Quick NPC rank** from where they stand: on the Contest rankings 300+ CP Ace, 200+ Experienced, 50+ Skilled, under 50 Novice; on the Gym rankings their badges, as the road battles rank them. A coordinator is a **Performer**; a Gym rival is a **Type Ace** in their favourite type;
+  - a **team** of 2 (Novice), 3 (Skilled), 4 (Experienced) or 6 (Ace) Pokémon: the species the field already gave them (their saved field team), topped up from Sinnoh's wild tables in their type. Natural moves come from the handbook, filled to six when the handbook data is imported;
+  - for a coordinator, **contest stats** on every Pokémon: 4 (Novice) to 10 (Ace), leaning to their Specialty;
+  - a note saying where they stood when it was made.
+- `tests/t_rkmake.js` checks it.
