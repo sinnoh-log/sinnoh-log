@@ -18,6 +18,7 @@ const mv=i=>({name:phb[i],freq:'At-Will',kind:'Physical',range:'Melee',type:'Wat
   ok(/Cynthia/.test(t)&&/Fantina/.test(t)&&/Simone Terano/.test(t)&&/13 in the gallery/.test(t),'thirteen famous trainers to start');
   ok(/Steady Shell:/.test(t)&&/Showpiece:/.test(t),'each card shows its perk');
   ok(!/Add a famous trainer|Edit\b/.test(t),'a player cannot edit the gallery');
+  ok(await p.evaluate(()=>new Set(SIG_SEED.filter(x=>x.h).map(x=>sigPixels(x))).size===SIG_SEED.filter(x=>x.h).length),'every famous ball is drawn differently');
   ok(await p.evaluate(()=>[...document.querySelectorAll('.nv')].some(x=>x.textContent.includes('Balls & seals'))),'“Balls & seals” is in the menu');
   // search filters in place
   await p.fill('input[data-u="sig.q"]','amaranth');await W(p,300);
@@ -67,9 +68,15 @@ const mv=i=>({name:phb[i],freq:'At-Will',kind:'Physical',range:'Melee',type:'Wat
   await p.evaluate(()=>{Object.assign(S.ui.sig,{h:'wren'});render();});await W(p);
   ok((await p.evaluate(()=>document.querySelectorAll('select[data-u="sig.perk"] option').length))===6,'a Wrenworks ball offers all six perks');
   await p.evaluate(()=>Object.assign(S.ui.sig,{perk:'home',d:'Sea-blue Apricorn',sh:'amaranth',sd:'Spray that rises into a wave',how:'prize',from:'Lake Verity Summer Open'}));
+  ok(await p.locator('#sigprev-desk svg').count()===1&&await p.locator('select[data-u="sig.pat"]').count()===1,'the GM Desk has a pattern picker with a live preview');
+  const pv0=await p.evaluate(()=>document.getElementById('sigprev-desk').innerHTML);
+  await p.selectOption('select[data-u="sig.pat"]','flames');await W(p,300);
+  ok(await p.evaluate(()=>document.getElementById('sigprev-desk').innerHTML)!==pv0,'picking Flames redraws the preview at once');
+  await p.evaluate(()=>Object.assign(S.ui.sig,{c:'#2F5FA8',a:'#FFB02E',bot:'c'}));
   await click(p,{act:'sig_give'});await W(p,900);
   const gy=await get(p,'trainers/u1/pokemon/p1');
   ok(gy.cball&&gy.cball.h==='wren'&&gy.cball.perk==='home'&&gy.cball.d==='Sea-blue Apricorn'&&gy.cball.how==='prize'&&gy.cball.at==='2026-07-14','the Gyarados has a Wrenworks ball with Homecoming, from a prize, dated by the calendar');
+  ok(gy.cball.pat==='flames'&&gy.cball.c==='#2F5FA8'&&gy.cball.a==='#FFB02E'&&gy.cball.bot==='c','the ball keeps its pattern, colours and cream bottom');
   ok(gy.cseal&&gy.cseal.h==='amaranth'&&gy.cseal.d==='Spray that rises into a wave','and an Amaranth seal');
   t=await txt(p);
   ok(/Mira’s Gyarados: Wrenworks ball \(Homecoming\) and Atelier Amaranth seal/.test(t),'the panel lists it '+(t.match(/Mira’s.{0,80}/)||[''])[0]);
