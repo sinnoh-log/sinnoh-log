@@ -79,35 +79,50 @@ function sigSave(list){edit('meta','table','sig',list.map(sigClean));}
 const sigRgb=x=>[1,3,5].map(i=>parseInt(x.slice(i,i+2),16));
 const sigMix=(x,to,t)=>{const a=sigRgb(x),b=sigRgb(to);return '#'+a.map((v,i)=>Math.round(v+(b[i]-v)*t).toString(16).padStart(2,'0')).join('');};
 const SIG_PX={};
+/* lit like the reference: light from the upper left and front, so each pixel takes a tone from the sphere's normal. The top's
+   ramp is hue-shifted (warm highlights, crimson-purple shadows, a coloured outline, a reflected glow low on the right); the
+   white half keeps a big flat white, cool cyan shading and a bright cyan rim light; the button is glass */
 function sigPixels(h,top){
   const key=h+top;if(SIG_PX[key])return SIG_PX[key];
   const W=34,H=32,C=14,R=14,P=[];
-  const T={hi:sigMix(top,'#FFFFFF',.55),lt:sigMix(top,'#FFFFFF',.25),base:top,dk:sigMix(top,'#000000',.25),dk2:sigMix(top,'#000000',.45),ln:sigMix(top,'#000000',.6)};
-  const B={hi:'#F4FCFD',lt:'#DDF1F5',base:'#BEE0E8',dk:'#8EBFCB',ln:'#3E5964'};
-  const ink='#16181F',glass='#E4F7FB',glassDk='#A9D3DC';
+  const mx=sigMix,L=(()=>{const v=[-.52,-.62,.59],n=Math.hypot(...v);return v.map(a=>a/n);})();
+  const T={hi:mx(mx(top,'#FFFFFF',.35),'#FFE08A',.25),mid:mx(mx(top,'#FFFFFF',.15),'#FFB070',.12),base:top,sh:mx(top,'#7A0A6A',.32),deep:mx(top,'#4A0A60',.5),
+    refl:mx(top,'#C030F0',.6),ln:mx(top,'#3A0848',.55),ln2:mx(top,'#2A0838',.72),ln3:mx(top,'#7A1050',.35)};
+  const B={w:'#F2FFFF',l2:'#CFF6F7',l:'#AADCE1',m:'#7AB5C3',rim:'#9FF7FF',lnL:'#5D7B88',lnB:'#2C4454',lnR:'#367988'};
+  const ink='#10151E',ink2='#2D3641',ink3='#5C6975';
+  const bx0=9,by0=15;
   for(let y=0;y<H;y++){const row=[];for(let x=0;x<W;x++){
-    const fx=x+.5,fy=y+.5,d=Math.hypot(fx-C,fy-C);let c='';
-    if(d<=R){
-      const bx=Math.hypot(fx-9.5,fy-C);
-      const l=((fx-C)*.62+(fy-C)*.78)/R;
-      if(bx<=4.2)c=bx>3?ink:(fx-9.5+fy-C>1.2?glassDk:(x===8&&y===12?'#FFFFFF':glass));
-      else if(fy>12.5&&fy<15.5)c=ink;
-      else if(d>R-1.25)c=fy<C?T.ln:B.ln;
-      else if(fy<C){
-        c=(x===8||x===9)&&(y===5||y===6)||(x===10&&y===4)?T.hi:l<-.5?T.lt:l<.2?T.base:l<.62?T.dk:T.dk2;
-        if(h==='wren'&&y===8&&x%2===0&&d<R-1.5)c='#F3D9A4';
-        if(h==='wren'&&y===4&&x%3===1&&d<R-1.5)c=T.dk2;
-        if(h==='amaranth'){const g=Math.hypot(fx-19.5,fy-6.5);if(g<3.4)c=(x===18||x===19)&&(y===5||y===6)?'#FFE3F6':(fx+fy<26?'#F09BD9':'#C44FA6');}
-        if(h==='poketch'&&x>=14&&x<=16&&d<R-1.5)c=T.hi;
-        if(h==='folk'&&[[18,5],[19,5],[17,6],[18,6],[19,6],[20,6],[18,7],[19,7],[17,8]].some(q=>q[0]===x&&q[1]===y))c='#9BD36E';
-        if(h==='self'&&[[16,4,'#D9473B'],[20,7,'#3B7BD9'],[11,9,'#E8C43A'],[17,10,'#3BBF6A'],[22,10,'#D9473B']].some(q=>{if((x===q[0]||x===q[0]+1)&&(y===q[1]||y===q[1]+1)){c=q[2];return true;}return false;}));
-      }else c=l<.15?B.hi:l<.42?B.lt:l<.68?B.base:B.dk;
-    }else if(((fx-20)/10)**2+((fy-28.6)/2.3)**2<1&&fy>C)c='#00000033';
+    const fx=x+.5,fy=y+.5,dx=(fx-C)/R,dy=(fy-C)/R,d2=dx*dx+dy*dy,d=Math.sqrt(d2);let c='';
+    if(d<=1){
+      const nz=Math.sqrt(Math.max(0,1-d2)),dif=dx*L[0]+dy*L[1]+nz*L[2],edge=d>1-1.25/R;
+      const bd=Math.hypot(fx-bx0,fy-by0);
+      if(bd<=4.9){
+        if(bd>3.3)c=(fx-bx0)+(fy-by0)<-2.5?ink2:ink;
+        else{const gx=(fx-bx0)/3.3,gy=(fy-by0)/3.3,g=-gx*.6-gy*.7;
+          c=g>.25?B.w:(gx+gy>.95?B.rim:g>-.35?B.l:B.m);}
+      }else if(fy>14&&fy<16.2)c=(y===14&&x>=13&&x<=17&&x%2===1)||(y===15&&(x===16||x===17))?ink2:ink;
+      else if(fy<15){
+        if(edge)c=dx>.45&&dy<-.3?T.ln2:dx<-.3?T.ln3:T.ln;
+        else if(dx>.78&&dy>-.3&&d>1-2.2/R)c=T.refl;
+        else c=dif>.955?T.hi:dif>.87?T.mid:dif>.4?T.base:dif>-.05?T.sh:T.deep;
+        if(c===T.refl&&dy<-.2)c=T.deep;
+        if(h==='wren'&&y===8&&x%2===0&&!edge&&c!==T.refl)c=dif>.3?'#F6DEA8':'#C9A46A';
+        if(h==='wren'&&y===4&&x%3===1&&!edge)c=T.sh;
+        if(h==='amaranth'){const g=Math.hypot(fx-19.5,fy-6.5);if(g<3.4)c=(x===18||x===19)&&(y===5||y===6)?'#FFE3F6':(fx+fy<26.5?'#F09BD9':'#C44FA6');}
+        if(h==='poketch'&&x>=14&&x<=15&&!edge)c=dif>.3?mx(top,'#FFFFFF',.6):mx(top,'#FFFFFF',.3);
+        if(h==='folk'&&[[18,5],[19,5],[17,6],[18,6],[19,6],[20,6],[18,7],[19,7],[17,8]].some(q=>q[0]===x&&q[1]===y))c=dif>.3?'#A6DE78':'#6FAE48';
+        if(h==='self')[[16,4,'#D9473B'],[20,7,'#3B7BD9'],[11,9,'#E8C43A'],[17,10,'#3BBF6A'],[22,10,'#D9473B']].forEach(q=>{if((x===q[0]||x===q[0]+1)&&(y===q[1]||y===q[1]+1))c=x===q[0]&&y===q[1]?mx(q[2],'#FFFFFF',.3):q[2];});
+      }else{
+        if(edge)c=dx<-.45?B.lnL:dx>.45?B.lnR:B.lnB;
+        else if(dx+dy>.85&&d>1-2.8/R)c=B.rim;
+        else{const b2=dx*-.5+dy*-.12+nz*.86;c=b2>.6?B.w:b2>.5?B.l2:b2>.18?B.l:B.m;}
+      }
+    }else if(((fx-20)/10.5)**2+((fy-28.4)/2.6)**2<1&&fy>C+6)c='#9B9B9B';
     row.push(c);}
     P.push(row);}
   let out='';
   P.forEach((row,y)=>{let x=0;while(x<row.length){const c=row[x];let n=1;while(x+n<row.length&&row[x+n]===c)n++;
-    if(c)out+=`<rect x="${x}" y="${y}" width="${n}" height="1" fill="${c.length>7?'#000':c}"${c.length>7?' fill-opacity=".2"':''}/>`;x+=n;}});
+    if(c)out+=`<rect x="${x}" y="${y}" width="${n}" height="1" fill="${c}"/>`;x+=n;}});
   return SIG_PX[key]=out;
 }
 function sigBallSvg(h,c,lbl){
