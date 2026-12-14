@@ -74,10 +74,45 @@ function sigList(){
 }
 function sigSave(list){edit('meta','table','sig',list.map(sigClean));}
 
-/* a small picture of the ball, in the house's colour (or the colour the GM picked) */
+/* a small pixel-art picture of the ball (Marquise's reference style): dark outline, shaded shell lit from the top left, black
+   band, a glassy button to the left, a drop shadow; the top in the house's colour (or the GM's), with a mark for each house */
+const sigRgb=x=>[1,3,5].map(i=>parseInt(x.slice(i,i+2),16));
+const sigMix=(x,to,t)=>{const a=sigRgb(x),b=sigRgb(to);return '#'+a.map((v,i)=>Math.round(v+(b[i]-v)*t).toString(16).padStart(2,'0')).join('');};
+const SIG_PX={};
+function sigPixels(h,top){
+  const key=h+top;if(SIG_PX[key])return SIG_PX[key];
+  const W=34,H=32,C=14,R=14,P=[];
+  const T={hi:sigMix(top,'#FFFFFF',.55),lt:sigMix(top,'#FFFFFF',.25),base:top,dk:sigMix(top,'#000000',.25),dk2:sigMix(top,'#000000',.45),ln:sigMix(top,'#000000',.6)};
+  const B={hi:'#F4FCFD',lt:'#DDF1F5',base:'#BEE0E8',dk:'#8EBFCB',ln:'#3E5964'};
+  const ink='#16181F',glass='#E4F7FB',glassDk='#A9D3DC';
+  for(let y=0;y<H;y++){const row=[];for(let x=0;x<W;x++){
+    const fx=x+.5,fy=y+.5,d=Math.hypot(fx-C,fy-C);let c='';
+    if(d<=R){
+      const bx=Math.hypot(fx-9.5,fy-C);
+      const l=((fx-C)*.62+(fy-C)*.78)/R;
+      if(bx<=4.2)c=bx>3?ink:(fx-9.5+fy-C>1.2?glassDk:(x===8&&y===12?'#FFFFFF':glass));
+      else if(fy>12.5&&fy<15.5)c=ink;
+      else if(d>R-1.25)c=fy<C?T.ln:B.ln;
+      else if(fy<C){
+        c=(x===8||x===9)&&(y===5||y===6)||(x===10&&y===4)?T.hi:l<-.5?T.lt:l<.2?T.base:l<.62?T.dk:T.dk2;
+        if(h==='wren'&&y===8&&x%2===0&&d<R-1.5)c='#F3D9A4';
+        if(h==='wren'&&y===4&&x%3===1&&d<R-1.5)c=T.dk2;
+        if(h==='amaranth'){const g=Math.hypot(fx-19.5,fy-6.5);if(g<3.4)c=(x===18||x===19)&&(y===5||y===6)?'#FFE3F6':(fx+fy<26?'#F09BD9':'#C44FA6');}
+        if(h==='poketch'&&x>=14&&x<=16&&d<R-1.5)c=T.hi;
+        if(h==='folk'&&[[18,5],[19,5],[17,6],[18,6],[19,6],[20,6],[18,7],[19,7],[17,8]].some(q=>q[0]===x&&q[1]===y))c='#9BD36E';
+        if(h==='self'&&[[16,4,'#D9473B'],[20,7,'#3B7BD9'],[11,9,'#E8C43A'],[17,10,'#3BBF6A'],[22,10,'#D9473B']].some(q=>{if((x===q[0]||x===q[0]+1)&&(y===q[1]||y===q[1]+1)){c=q[2];return true;}return false;}));
+      }else c=l<.15?B.hi:l<.42?B.lt:l<.68?B.base:B.dk;
+    }else if(((fx-20)/10)**2+((fy-28.6)/2.3)**2<1&&fy>C)c='#00000033';
+    row.push(c);}
+    P.push(row);}
+  let out='';
+  P.forEach((row,y)=>{let x=0;while(x<row.length){const c=row[x];let n=1;while(x+n<row.length&&row[x+n]===c)n++;
+    if(c)out+=`<rect x="${x}" y="${y}" width="${n}" height="1" fill="${c.length>7?'#000':c}"${c.length>7?' fill-opacity=".2"':''}/>`;x+=n;}});
+  return SIG_PX[key]=out;
+}
 function sigBallSvg(h,c,lbl){
   const top=sigHex(c)||(sigHouse(h)||[0,0,0,'#C9CED8'])[3];
-  return raw(`<svg class="sigball" viewBox="0 0 48 48" role="img" aria-label="${esc(lbl||'Custom ball')}"><circle cx="24" cy="24" r="21" fill="#F4F1EA" stroke="#2B2B33" stroke-width="3"/><path d="M3 24a21 21 0 0 1 42 0z" fill="${top}" stroke="#2B2B33" stroke-width="3"/><path d="M3 24h42" stroke="#2B2B33" stroke-width="3"/><circle cx="24" cy="24" r="6.5" fill="#F4F1EA" stroke="#2B2B33" stroke-width="3"/>${h==='wren'?'<path d="M11 15q13-8 26 0" fill="none" stroke="#F3D9A4" stroke-width="1.6" stroke-dasharray="2 2"/>':''}${h==='amaranth'?'<path d="M12 12l2 2M34 12l-2 2M24 7v3" stroke="#F6D7EE" stroke-width="1.8"/>':''}</svg>`);
+  return raw(`<svg class="sigball" viewBox="0 0 34 32" shape-rendering="crispEdges" role="img" aria-label="${esc(lbl||'Custom ball')}">${sigPixels(sigHouse(h)?h:'',top)}</svg>`);
 }
 
 /* ----- on a Pokémon's card ----- */
