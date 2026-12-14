@@ -8,8 +8,9 @@
    Where things live:
      - On a Pokémon (trainers/<uid>/pokemon/<pid>): cball {h, d, perk, how, from, at} and cseal {h, d, how, from, at}.
        The GM gives them from the GM Desk ("Custom balls and seals"); everyone sees them on the Pokémon's card.
-     - The famous gallery: meta/table.sig [{k, n, who, sp, h, ball, sh, seal, perk, c}]. Until the GM changes it, the
-       starting list below (SIG_SEED) shows. Everyone sees the gallery (Table > Balls & seals); only the GM edits it.
+     - The famous gallery: gm/dash.sig [{k, n, who, sp, h, ball, sh, seal, perk, c, pat, a, bot}], GM only (Marquise,
+       2026-12-14: players get no gallery page; the GM shows them a ball when needed). Until the GM changes it, the
+       starting list below (SIG_SEED) shows. GM menu > Balls & seals.
      - Contests: a PC entrant whose Pokémon wears a custom seal gets a "+1 ♥ seal" button in the introduction (GM), once per
        contest (contest ents[e].sl). An Atelier Amaranth seal also fills 1 box of the crowd meter when the hall has one. */
 
@@ -70,10 +71,10 @@ function sigClean(x){
 }
 /* the gallery as the table has it: the GM's saved list, or the starting list */
 function sigList(){
-  const L=S.meta&&S.meta.sig;
+  const L=S.dashGm&&S.dashGm.sig;
   return (Array.isArray(L)?L:SIG_SEED).map(sigClean);
 }
-function sigSave(list){edit('meta','table','sig',list.map(sigClean));}
+function sigSave(list){edit('gd','dash','sig',list.map(sigClean));}
 
 /* a small pixel-art picture of the ball (Marquise's reference style): dark outline, shaded shell lit from the top left, black
    band, a glassy button to the left, a drop shadow; the top in the house's colour (or the GM's), with a mark for each house */
@@ -276,7 +277,7 @@ function sigGive(){
   render();
 }
 
-/* ----- the famous gallery (Table > Balls & seals) ----- */
+/* ----- the famous gallery (GM menu > Balls & seals) ----- */
 function sigCard(x,gm){
   const p=sigPerk(x.perk),ed=gm&&S.ui.sige.k===x.k;
   if(ed)return sigEditor();
@@ -311,6 +312,7 @@ function sigEditor(){
   </div></article>`;
 }
 function sigTab(){
+  if(!S.me.admin)return h`<section class="panel"><div class="ph"><h2>Balls & seals</h2></div><p class="sub">Only the GM can open this page.</p></section>`;
   const gm=!!S.me.admin,L=sigList();
   const shown=L.filter(sigHit);
   const mine=sigTableRows();
@@ -329,7 +331,7 @@ function sigTab(){
     </details></section>
     ${mine.length?h`<section class="panel"><div class="ph"><h2>At this table</h2></div>${sigTableList()}</section>`:''}
     <section class="panel"><div class="ph"><h2>Famous trainers</h2><span class="sub">${L.length} in the gallery</span>
-      ${gm?h`<div class="acts"><button class="btn sm primary" data-act="sig_new">Add a famous trainer</button>${Array.isArray(S.meta&&S.meta.sig)?h`<button class="btn sm ghost ${S.ui.confirm==='sigreset'?'danger armed':''}" data-act="sig_reset">${S.ui.confirm==='sigreset'?'Tap again to reset':'Reset to the starting list'}</button>`:''}</div>`:''}</div>
+      ${gm?h`<div class="acts"><button class="btn sm primary" data-act="sig_new">Add a famous trainer</button>${Array.isArray(S.dashGm&&S.dashGm.sig)?h`<button class="btn sm ghost ${S.ui.confirm==='sigreset'?'danger armed':''}" data-act="sig_reset">${S.ui.confirm==='sigreset'?'Tap again to reset':'Reset to the starting list'}</button>`:''}</div>`:''}</div>
       <div class="fgrid"><label class="fld"><span class="fl">Search</span><input type="search" data-u="sig.q" data-nr value="${S.ui.sig.q}" placeholder="Name, Pokémon or house"></label></div>
       ${gm&&S.ui.sige.isNew?sigEditor():''}
       <div class="sigcards">${L.map(x=>sigCard(x,gm))}</div>
@@ -403,7 +405,7 @@ function sigAct(b){
       else{S.ui.confirm=key;render();setTimeout(()=>{if(S.ui.confirm===key){S.ui.confirm=null;render();}},4000);}
       break;}
     case 'sig_reset':{
-      if(S.ui.confirm==='sigreset'){S.ui.confirm=null;edit('meta','table','sig',null);toast('The gallery is back to the starting list.',true);render();}
+      if(S.ui.confirm==='sigreset'){S.ui.confirm=null;edit('gd','dash','sig',null);toast('The gallery is back to the starting list.',true);render();}
       else{S.ui.confirm='sigreset';render();setTimeout(()=>{if(S.ui.confirm==='sigreset'){S.ui.confirm=null;render();}},4000);}
       break;}
     case 'sig_cs':sigSealUse(d.e);render();break;

@@ -10,22 +10,29 @@ const txt=p=>p.evaluate(()=>document.getElementById('main').innerText);
 const phb=data.moves.filter(m=>m.ph).map(m=>m.n);
 const mv=i=>({name:phb[i],freq:'At-Will',kind:'Physical',range:'Melee',type:'Water',dice:'2d6',text:'',used:0});
 (async()=>{
-  /* ----- a player sees the gallery's starting list ----- */
+  /* ----- players get no gallery page (Marquise: GM only) ----- */
   let {b,p,errs}=await open({admin:false,uid:'u1',tab:'sig'});
   await W(p,1500);
   let t=await txt(p);
+  ok(!(await p.evaluate(()=>[...document.querySelectorAll('.nv')].some(x=>x.textContent.includes('Balls & seals')))),'a player has no “Balls & seals” in the menu');
+  ok(/Only the GM can open this page/.test(t)&&!/Cynthia|Wrenworks/.test(t),'and opening it anyway shows nothing of the gallery');
+  ok(await p.evaluate(()=>!S.dashGm||!S.dashGm.sig),'the gallery data never reaches a player');
+  await b.close();
+
+  /* ----- the GM's gallery: the starting list ----- */
+  ({b,p,errs}=await open({admin:true,uid:'u1',tab:'sig'}));
+  await W(p,1500);
+  t=await txt(p);
+  ok(await p.evaluate(()=>[...document.querySelectorAll('.nv')].some(x=>x.textContent.includes('Balls & seals'))),'the GM has “Balls & seals” in the menu');
   ok(/Custom balls and seals/.test(t)&&/Wrenworks/.test(t)&&/Atelier Amaranth/.test(t)&&/Poketch Signature Series/.test(t),'the gallery explains the two houses and the knockoffs');
   ok(/Cynthia/.test(t)&&/Fantina/.test(t)&&/Simone Terano/.test(t)&&/13 in the gallery/.test(t),'thirteen famous trainers to start');
   ok(/Steady Shell:/.test(t)&&/Showpiece:/.test(t),'each card shows its perk');
-  ok(!/Add a famous trainer|Edit\b/.test(t),'a player cannot edit the gallery');
   ok(await p.evaluate(()=>new Set(SIG_SEED.filter(x=>x.h).map(x=>sigPixels(x))).size===SIG_SEED.filter(x=>x.h).length),'every famous ball is drawn differently');
-  ok(await p.evaluate(()=>[...document.querySelectorAll('.nv')].some(x=>x.textContent.includes('Balls & seals'))),'“Balls & seals” is in the menu');
-  // search filters in place
   await p.fill('input[data-u="sig.q"]','amaranth');await W(p,300);
   const vis=await p.evaluate(()=>[...document.querySelectorAll('.sigcard')].filter(x=>!x.hidden).map(x=>x.querySelector('h3').textContent));
   ok(vis.includes('Fantina')&&vis.includes('Volkner')&&!vis.includes('Flint'),'search finds the Amaranth clients ('+vis.join(', ')+')');
   ok(await p.evaluate(()=>document.activeElement&&document.activeElement.dataset.u==='sig.q'),'typing in the search keeps focus');
-  ok(!errs.length,'no page errors (player gallery) '+JSON.stringify(errs.slice(0,2)));
+  ok(!errs.length,'no page errors (GM gallery) '+JSON.stringify(errs.slice(0,2)));
   await b.close();
 
   /* ----- the GM edits the gallery and gives Mira's Gyarados a ball and a seal ----- */
@@ -40,23 +47,23 @@ const mv=i=>({name:phb[i],freq:'At-Will',kind:'Physical',range:'Melee',type:'Wat
   await click(p,{act:'sig_new'});await W(p);
   await p.evaluate(()=>Object.assign(S.ui.sige,{n:'Roark',who:'Oreburgh Gym Leader',sp:'Rampardos',h:'amaranth',perk:'home',ball:'Grey lacquer, fossil inlay',sh:'wren',seal:'<b>Sparks</b>'}));
   await click(p,{act:'sig_save'});await W(p,800);
-  let sig=(await get(p,'meta/table')||{}).sig||[];
+  let sig=(await get(p,'gm/dash')||{}).sig||[];
   const ro=sig.find(x=>x.n==='Roark');
-  ok(sig.length===14&&sig[0].n==='Roark','adding saves the whole list to meta/table with Roark first');
+  ok(sig.length===14&&sig[0].n==='Roark','adding saves the whole list to gm/dash with Roark first');
   ok(ro&&ro.h==='amaranth'&&ro.perk==='','an Amaranth ball cannot carry Homecoming (a Wrenworks perk), so it is dropped');
   t=await txt(p);
   ok(/Roark/.test(t)&&/<b>Sparks<\/b>/.test(t),'Roark shows, and typed HTML shows as text');
   await click(p,{act:'sig_edit',k:'flint'});await W(p);
   await p.evaluate(()=>Object.assign(S.ui.sige,{perk:'crowd',c:'#123456'}));
   await click(p,{act:'sig_save'});await W(p,800);
-  sig=(await get(p,'meta/table')).sig;
+  sig=(await get(p,'gm/dash')).sig;
   ok(sig.find(x=>x.k==='flint').perk==='crowd'&&sig.find(x=>x.k==='flint').c==='#123456','editing Flint changes his perk and shell colour');
   await click(p,{act:'sig_rm',k:'cap'});await W(p);
   await click(p,{act:'sig_rm',k:'cap'});await W(p,800);
-  ok(!(await get(p,'meta/table')).sig.some(x=>x.k==='cap'),'Remove (tapped twice) takes Cap off the gallery');
+  ok(!(await get(p,'gm/dash')).sig.some(x=>x.k==='cap'),'Remove (tapped twice) takes Cap off the gallery');
   await click(p,{act:'sig_reset'});await W(p);
   await click(p,{act:'sig_reset'});await W(p,800);
-  ok((await get(p,'meta/table')).sig==null&&/13 in the gallery/.test(await txt(p)),'Reset brings back the starting list');
+  ok((await get(p,'gm/dash')).sig==null&&/13 in the gallery/.test(await txt(p)),'Reset brings back the starting list');
 
   // the GM Desk
   await p.evaluate(()=>setTab('gm'));await W(p,800);
@@ -125,9 +132,6 @@ const mv=i=>({name:phb[i],freq:'At-Will',kind:'Physical',range:'Melee',type:'Wat
   ok(/Quick Hinge:/.test(t)&&/Favour: A favour for Tobias Wren/.test(t),'Mira sees her ball’s perk and how she got it');
   ok(/A knockoff: no contest edge/.test(t),'a Poketch seal says it is a knockoff');
   ok(!/Take the (ball|seal) back/.test(t),'no GM buttons for a player');
-  await p.evaluate(()=>setTab('sig'));await W(p,600);
-  t=await txt(p);
-  ok(/At this table/.test(t)&&/Mira’s Gyarados: Wrenworks ball \(Quick Hinge\)/.test(t),'the gallery lists the table’s own pieces');
   ok(!errs.length,'no page errors (player) '+JSON.stringify(errs.slice(0,2)));
   await b.close();
   if(fails){console.log(fails+' FAILED');process.exit(1);}
