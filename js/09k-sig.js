@@ -61,6 +61,8 @@ const SIG_SEED=[
 const SIG_PRESETS=[
   {k:'tessa',n:'Tessa (Axew): now',h:'amaranth',perk:'show',pat:'tusks',c:'#8FA67A',a:'#F2E8D0',a2:'#D8402E',bot:'w',d:'Sage lacquer shell with cream tusk crescents tipped in red'},
   {k:'tessa2',n:'Tessa: after she evolves',h:'amaranth',perk:'show',pat:'tusks',c:'#2A2A30',a:'#E8B830',a2:'#C8301E',bot:'w',d:'Black lacquer shell with gold blade crescents edged in red'},
+  {k:'zazu',n:'Zazu (Rookidee): now',h:'amaranth',perk:'crowd',pat:'wings',c:'#283456',a:'#B8C0CC',a2:'#C8301E',bot:'w',d:'Midnight-navy shell with silver folded wings, feather tips in red'},
+  {k:'zazu2',n:'Zazu: after evolving',h:'amaranth',perk:'crowd',pat:'wings',c:'#1E1E26',a:'#9AA4B4',a2:'#C8301E',bot:'w',d:'Black lacquer shell with steel folded wings, feather tips in red'},
   {k:'growlithe',n:'Iris\u2019s Growlithe',h:'wren',perk:'quick',pat:'plaid',c:'#E8782A',a:'#F6E7C8',a2:'#2A2A30',bot:'c',d:'Growlithe-orange Apricorn shell in cream farm plaid with black threads'}
 ];
 S.ui.sig=Object.assign({uid:'',pid:'',what:'ball',h:'wren',d:'',perk:'',sh:'amaranth',sd:'',how:'invite',from:'',edit:'',q:'',c:'',pat:'',a:'',a2:'',bot:''},S.ui.sig||{});
@@ -91,7 +93,7 @@ const SIG_PX={};
 const SIG_PATS=[['plain','Plain',''],['band','Engraved band','#F3D9A4'],['columns','Columns','#E8C14A'],['honeycomb','Honeycomb','#7A4A12'],
   ['flames','Flames','#FFB02E'],['bolt','Lightning bolt','#FFE14A'],['waves','Waves','#E8F6FF'],['mask','Mask band','#F5D23C'],['book','Bookplate','#E9DFC4'],
   ['curtain','Stage curtain','#C9A0E8'],['door','Stage door','#C79A3A'],['stars','Stars','#FFF2A8'],['leaf','Leaf','#B8E07A'],
-  ['petals','Petals','#FFB3D9'],['tusks','Tusk crescents','#F2E8D0'],['plaid','Farm plaid','#F6E7C8'],['jewel','Jewel','#F09BD9'],['chrome','Chrome stripe','#E4E8F0'],['caps','Bottle caps','']];
+  ['petals','Petals','#FFB3D9'],['tusks','Tusk crescents','#F2E8D0'],['plaid','Farm plaid','#F6E7C8'],['wings','Folded wings','#B8C0CC'],['jewel','Jewel','#F09BD9'],['chrome','Chrome stripe','#E4E8F0'],['caps','Bottle caps','']];
 const SIG_BOTS=[['w','White'],['c','Cream'],['k','Charcoal']];
 const SIG_HDEF={wren:'band',amaranth:'jewel',poketch:'chrome',folk:'leaf',self:'caps'};
 const sigPat=k=>SIG_PATS.find(x=>x[0]===k)||null;
@@ -161,6 +163,8 @@ function sigPixels(o){
 }
 /* patterns on the shell, in its own longitude (0 = facing us) and latitude (0 = band, 1 = pole) */
 const SIG_BTN_X=27.03;   /* the button's centre across the picture (CX + R × BT.x in sigPixels) */
+const SIG_WING_X=21.5;   /* centre line of Zazu's wings, between the ball's middle and its button */
+const SIG_BTN_LON=Math.atan2(.57,.82);   /* the button's longitude on the shell (BT in sigPixels) */
 function sigPatAt(pat,lon,lat,x,y){
   const fr=v=>v-Math.floor(v);
   switch(pat){
@@ -187,6 +191,22 @@ function sigPatAt(pat,lon,lat,x,y){
       const u=fr(lon*Math.sqrt(Math.max(0,1-lat*lat))*1.5+.08),v=fr(lat*1.9+.05);
       const bu=u<.24,bv=v<.24,lu=Math.abs(u-.62)<.06,lv=Math.abs(v-.62)<.07;
       return bu&&bv?'d':(lu||lv)?'r':(bu||bv)?'a':'';}
+    case 'wings':{   /* two folded wings sweeping down and out from above the button, long feathers tipped in the second colour (Zazu's ball) */
+      if(lat<.08)return '';
+      const wing=sd=>{
+        const px=sd*(x+.5-SIG_WING_X),py=y+.5;             /* mirrored so both wings use one shape */
+        const rx=1.4,ry=7.5,tx=13.5,ty=25;                  /* root and tip */
+        const ax=tx-rx,ay=ty-ry,al=Math.hypot(ax,ay),ux=ax/al,uy=ay/al;
+        const t=((px-rx)*ux+(py-ry)*uy)/al,d=-(px-rx)*uy+(py-ry)*ux;   /* along the wing, and across it (+ = leading edge) */
+        if(t<0||t>1)return '';
+        const wd=5.6*Math.pow(1-t,.4)*Math.min(1,t*3+.3);
+        if(d>wd||d<-wd*.9)return '';
+        if(d>wd-1)return 'l';                               /* lit leading edge */
+        if(t<.34)return Math.abs(d-wd*.1)<.5&&t>.08?'t':'a';   /* coverts */
+        if(Math.abs(d+wd*.35)<.45||Math.abs(d-wd*.35)<.45)return 't';   /* gaps between the long feathers */
+        return t>.7?'r':'a';
+      };
+      return wing(1)||wing(-1);}
     case 'petals':{const pts=[[.2,.55],[.65,.4],[-.35,.45],[.45,.78]];return pts.some(q=>Math.hypot(lon-q[0],(lat-q[1])*1.8)<.1)?'a':'';}
     default:return '';
   }
