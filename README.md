@@ -1306,3 +1306,10 @@ More control while a contest runs on **Contests → Live stage** (`js/05e-panel.
 - On phones the **Menu** drawer is now exactly as tall as the screen and scrolls inside itself, so every item (GM Dashboard, GM Desk, NPC Trainers at the bottom) can be reached. Before, an older desktop rule (`align-self:start`) made the drawer as tall as its whole list, so a swipe scrolled the page behind it instead.
 - While the drawer is open the page behind it is locked (no scrolling through the dark backdrop), and a swipe that reaches the end of the menu doesn't spill over to the page. Picking an item, tapping the backdrop or Escape closes it and unlocks the page. The drawer uses the real visible height (`100dvh`) so Safari's address bar doesn't hide the last item, and leaves room for the iPhone home bar.
 - `tests/t_menu.js` checks it at 390 and 360 px wide.
+
+## A caught wild Pokémon gets its nature and sex (Update 89)
+
+- The PTA GM Guide ("Wild Pokémon have Appeared!") says a wild Pokémon plays as its Pokédex stat block with no nature, and that once it is **captured** you roll a d20 on the 20-nature table and roll evens or odds for its sex. Wild foes already used the 3.5 Pokédex numbers; now **Give to trainer** does the capture rolls too.
+- Only what the GM left blank is rolled: a nature or sex set on the foe's sheet is kept. On the sex roll, even is female and odd is male. Species that are always genderless (Bronzor, Magnemite, Rotom, the legendaries…), always male (Tauros, Gallade…) or always female (Chansey, Froslass, Vespiquen…) get that instead of a roll.
+- What was rolled ("Nature rolled (d20 = 7): Impish, +1 Defense and −1 Sp. Attack. Sex rolled (d20 = 7, odd): male.") is shown on the status line and saved in the Pokémon's GM-only private notes, with any other capture note.
+- `tests/t_capture.js` checks it.

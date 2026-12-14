@@ -612,6 +612,51 @@ async function giveMon(){
   render();
   return id;
 }
+/* ----- nature and sex for a wild Pokémon that is caught (Update 89). PTA GM Guide, "Wild Pokémon have Appeared!": a wild plays
+   as its Pokédex stat block with no nature; once captured, roll d20 on the 20-nature table, and roll evens or odds for its sex.
+   Only what the GM left blank is rolled. Even is female, odd is male; species that are always genderless, male or female skip the roll. ----- */
+const CAP_NATURES=[['Lonely','atk','def'],['Brave','atk','spe'],['Adamant','atk','spa'],['Naughty','atk','spd'],['Bold','def','atk'],
+  ['Relaxed','def','spe'],['Impish','def','spa'],['Lax','def','spd'],['Timid','spe','atk'],['Hasty','spe','def'],['Jolly','spe','spa'],
+  ['Naive','spe','spd'],['Modest','spa','atk'],['Mild','spa','def'],['Quiet','spa','spe'],['Rash','spa','spd'],['Calm','spd','atk'],
+  ['Gentle','spd','def'],['Sassy','spd','spe'],['Careful','spd','spa']];
+const CAP_SEX=(()=>{
+  const m={};
+  const put=(g,list)=>list.split(',').forEach(n=>{m[dexKey(n)]=g;});
+  put('Genderless','Magnemite,Magneton,Magnezone,Voltorb,Electrode,Staryu,Starmie,Ditto,Porygon,Porygon2,Porygon-Z,Unown,Shedinja,Lunatone,Solrock,Baltoy,Claydol,Beldum,Metang,Metagross,Bronzor,Bronzong,Rotom,Klink,Klang,Klinklang,Cryogonal,Golett,Golurk,Carbink,Minior,Dhelmise,Sinistea,Polteageist,Falinks,Poltchageist,Sinistcha,'
+    +'Articuno,Zapdos,Moltres,Mewtwo,Mew,Raikou,Entei,Suicune,Lugia,Ho-Oh,Celebi,Regirock,Regice,Registeel,Kyogre,Groudon,Rayquaza,Jirachi,Deoxys,Uxie,Mesprit,Azelf,Dialga,Palkia,Giratina,Regigigas,Phione,Manaphy,Darkrai,Shaymin,Arceus,'
+    +'Victini,Cobalion,Terrakion,Virizion,Reshiram,Zekrom,Kyurem,Keldeo,Meloetta,Genesect,Xerneas,Yveltal,Zygarde,Diancie,Hoopa,Volcanion,Type: Null,Silvally,Tapu Koko,Tapu Lele,Tapu Bulu,Tapu Fini,Cosmog,Cosmoem,Solgaleo,Lunala,'
+    +'Nihilego,Buzzwole,Pheromosa,Xurkitree,Celesteela,Kartana,Guzzlord,Necrozma,Magearna,Marshadow,Poipole,Naganadel,Stakataka,Blacephalon,Zeraora,Meltan,Melmetal,Dracozolt,Arctozolt,Dracovish,Arctovish,Zacian,Zamazenta,Eternatus,'
+    +'Calyrex,Regieleki,Regidrago,Glastrier,Spectrier');
+  put('Male','Nidoran♂,Nidorino,Nidoking,Tauros,Hitmonlee,Hitmonchan,Hitmontop,Tyrogue,Volbeat,Latios,Mothim,Gallade,Throh,Sawk,Rufflet,Braviary,Tornadus,Thundurus,Landorus,Impidimp,Morgrem,Grimmsnarl,Kubfu,Urshifu');
+  put('Female','Nidoran♀,Nidorina,Nidoqueen,Chansey,Blissey,Happiny,Kangaskhan,Jynx,Smoochum,Miltank,Illumise,Latias,Wormadam,Vespiquen,Froslass,Cresselia,Petilil,Lilligant,Vullaby,Mandibuzz,Flabebe,Floette,Florges,Salandit,Salazzle,'
+    +'Bounsweet,Steenee,Tsareena,Hatenna,Hattrem,Hatterene,Milcery,Alcremie,Enamorus,Tinkatink,Tinkatuff,Tinkaton');
+  return m;
+})();
+/* the fixed sex of a species, if it has one: the name as written, then without a regional or form word */
+const capStat=k=>{const s=STATS.find(x=>x[0]===k);return s?s[1]:k;};
+function capFixedSex(sp){
+  const s=String(sp||'');
+  if(CAP_SEX[dexKey(s)])return CAP_SEX[dexKey(s)];
+  const w=s.split(/\s+/).filter(Boolean);
+  for(const x of w){const g=CAP_SEX[dexKey(x)];if(g&&x.length>3)return g;}
+  return '';
+}
+/* fills in what the GM left blank on a caught foe's copy g and says what was rolled. roll(n) is a die, for tests */
+function capRoll(g,roll){
+  const r=roll||rnd;
+  const out=[];
+  if(!g.up&&!g.down&&!String(g.natureName||'').trim()){
+    const d=r(20),n=CAP_NATURES[d-1];
+    g.natureName=n[0];g.up=n[1];g.down=n[2];
+    out.push('Nature rolled (d20 = '+d+'): '+n[0]+', +1 '+capStat(n[1])+' and −1 '+capStat(n[2])+'.');
+  }
+  if(!g.gender){
+    const fx=capFixedSex(g.sp);
+    if(fx){g.gender=fx;out.push('Sex: '+fx.toLowerCase()+' (always, for '+g.sp+').');}
+    else{const d=r(20);g.gender=d%2?'Male':'Female';out.push('Sex rolled (d20 = '+d+', '+(d%2?'odd':'even')+'): '+g.gender.toLowerCase()+'.');}
+  }
+  return out.length?' '+out.join(' '):'';
+}
 function foeGive(cid){
   if(!S.me.admin)return;
   const f=foeOf(cid);
@@ -626,6 +671,7 @@ function foeGive(cid){
   let hp=g.hp||{cur:20,max:20};
   let nick=g.nick||'',ps=(g.ps||[]).map(x=>Object.assign({},x)),mv=(g.mv||[]).map(x=>Object.assign({},x,{used:0}));
   let sz=g.sz||'Medium',note='';
+  const rolled=capRoll(g);
   if(k0==='alpha'){
     ps.push({name:'Alpha',text:'+1 Attack or +1 Special Attack, and +1 Defense or +1 Special Defense. Once chosen, the bonuses cannot be changed.'});
     note=' It lost the alpha aura and has the passive Alpha: choose its +1 bonuses on its sheet. If it now has more than four Passives, one must go.'+(num((f.hp||{}).cur)<=0?' It was knocked out when it was caught, so by the 3.5 capture rules it starts at Loyalty 0 (set it on the Loyalty board).':'');
@@ -643,10 +689,10 @@ function foeGive(cid){
     nick,species:f.sp||'',types:[(f.ty||[])[0]||'',(f.ty||[])[1]||''],size:sz,weight:g.wt||'Medium',
     hp:{cur:Math.max(1,num(hp.cur)),max:Math.max(1,num(hp.max))},base:Object.assign({atk:3,def:3,spa:3,spd:3,spe:3},f.base),
     skills:f.sk||'',passives:ps,moves:mv,
-    item:f.item||'',up:f.up||'',down:f.down||'',natureName:f.natureName||'',gender:f.gender||'',die:f.die||'',shiny:f.shiny===true,mega:f.mega?JSON.parse(JSON.stringify(f.mega)):null,
+    item:f.item||'',up:g.up||'',down:g.down||'',natureName:g.natureName||'',gender:g.gender||'',die:f.die||'',shiny:f.shiny===true,mega:f.mega?JSON.parse(JSON.stringify(f.mega)):null,
     caught:'Caught in the wild, session '+(num(S.meta.session)||1)
   },f.hpx?{hpx:num(f.hpx)}:{})));
-  note+=qnote;
+  note=rolled+note+qnote;
   /* the note is also kept in the Pokémon's GM-only private notes, because the status line is overwritten by "Saving…" within a moment */
   if(note)newDoc('gl',id,Object.assign({uid,pid:id,note:'Capture note:'+note},num((f.hp||{}).cur)<=0?{loyalty:0}:{}));
   btRemove(cid);
