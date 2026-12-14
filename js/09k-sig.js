@@ -92,7 +92,7 @@ const SIG_PX={};
 const SIG_PATS=[['plain','Plain',''],['band','Engraved band','#F3D9A4'],['columns','Columns','#E8C14A'],['honeycomb','Honeycomb','#7A4A12'],
   ['flames','Flames','#FFB02E'],['bolt','Lightning bolt','#FFE14A'],['waves','Waves','#E8F6FF'],['mask','Mask band','#F5D23C'],['book','Bookplate','#E9DFC4'],
   ['curtain','Stage curtain','#C9A0E8'],['door','Stage door','#C79A3A'],['stars','Stars','#FFF2A8'],['leaf','Leaf','#B8E07A'],
-  ['petals','Petals','#FFB3D9'],['tusks','Tusk crescents','#F2E8D0'],['plaid','Farm plaid','#F6E7C8'],['wings','Folded wings','#B8C0CC'],['luxury','Luxury stripe','#E8B830'],['jewel','Jewel','#F09BD9'],['chrome','Chrome stripe','#E4E8F0'],['caps','Bottle caps','']];
+  ['petals','Petals','#FFB3D9'],['tusks','Tusk crescents','#F2E8D0'],['plaid','Farm plaid','#F6E7C8'],['wings','Folded wings','#B8C0CC'],['luxury','Luxury stripe','#E8B830'],['great','Great Ball flaps','#E8402E'],['ultra','Ultra Ball bars','#F2C230'],['timer','Rings','#D8402E'],['jewel','Jewel','#F09BD9'],['chrome','Chrome stripe','#E4E8F0'],['caps','Bottle caps','']];
 const SIG_BOTS=[['w','White'],['c','Cream'],['k','Charcoal']];
 const SIG_HDEF={wren:'band',amaranth:'jewel',poketch:'chrome',folk:'leaf',self:'caps'};
 const sigPat=k=>SIG_PATS.find(x=>x[0]===k)||null;
@@ -211,6 +211,14 @@ function sigPatAt(pat,lon,lat,x,y){
     case 'luxury':{   /* a Luxury Ball: a stripe in the second colour running round the top half, lined in the pattern colour */
       const m=Math.abs(lat-.5);
       return m<.09?'r':m<.13?'a':'';}
+    case 'great':{   /* a Great Ball's two flaps, either side of the button's line */
+      let dl=lon-SIG_BTN_LON;if(dl>Math.PI)dl-=2*Math.PI;if(dl<-Math.PI)dl+=2*Math.PI;
+      return lat>.3&&lat<.8&&Math.abs(Math.abs(dl)-1.57)<.42?'a':'';}
+    case 'ultra':{   /* an Ultra Ball's two bars over the top, joined by a bar across the front */
+      let dl=lon-SIG_BTN_LON;if(dl>Math.PI)dl-=2*Math.PI;if(dl<-Math.PI)dl+=2*Math.PI;
+      const u=dl*Math.sqrt(Math.max(0,1-lat*lat));
+      return lat>.15&&Math.abs(Math.abs(u)-.62)<.13?'a':'';}
+    case 'timer':return [.33,.58,.82].some(v=>Math.abs(lat-v)<.035)?'a':'';
     case 'petals':{const pts=[[.2,.55],[.65,.4],[-.35,.45],[.45,.78]];return pts.some(q=>Math.hypot(lon-q[0],(lat-q[1])*1.8)<.1)?'a':'';}
     default:return '';
   }
@@ -235,6 +243,47 @@ function sigLookFields(pre,o){
 }
 
 /* ----- on a Pokémon's card ----- */
+/* the shop balls, drawn in the same style as the custom ones, for the Pokémon tab */
+const SIG_STOCK={
+  poke:{c:'#E8402E'},basic:{c:'#E8402E'},
+  great:{c:'#3A7BD8',pat:'great',a:'#E8402E'},
+  ultra:{c:'#2A2A30',pat:'ultra',a:'#F2C230'},
+  master:{c:'#7A3AA8',pat:'jewel',a:'#E86AB8'},
+  premier:{c:'#F4F4F4',bd:'#D8402E'},
+  luxury:{c:'#2A2A30',pat:'luxury',a:'#E8B830',a2:'#C8301E'},
+  cherish:{c:'#B8261E',pat:'petals',a:'#F07068'},
+  heal:{c:'#F2A0C8',bd:'#E070A8'},
+  dive:{c:'#3A8AD8',pat:'waves',a:'#E8F6FF'},
+  dusk:{c:'#26302A',pat:'great',a:'#6FBF4A'},
+  net:{c:'#2AA8B8',pat:'honeycomb',a:'#1E2A30'},
+  nest:{c:'#5A9A3A',pat:'jewel',a:'#D8E070'},
+  timer:{c:'#F4F4F4',pat:'timer',a:'#D8402E'},
+  repeat:{c:'#F0A030',pat:'timer',a:'#D8402E'},
+  quick:{c:'#3A70D0',pat:'columns',a:'#F2D030'},
+  friend:{c:'#5AAE48',pat:'leaf',a:'#E8402E'},
+  moon:{c:'#2A3A6A',pat:'stars',a:'#F2D86A'},
+  level:{c:'#2A2A30',pat:'great',a:'#E8402E'},
+  heavy:{c:'#8A949E',pat:'honeycomb',a:'#4A525A'},
+  fast:{c:'#F2D030',pat:'bolt',a:'#E8402E'},
+  lure:{c:'#2E7AB8',pat:'band',a:'#E8402E'},
+  love:{c:'#F07AB0',pat:'petals',a:'#FFD6EA'},
+  safari:{c:'#6A8A3A',pat:'leaf',a:'#C8B070'},
+  sport:{c:'#E8A040',pat:'honeycomb',a:'#C8402E'},
+  park:{c:'#F2D030',pat:'stars',a:'#6A8AD8'},
+  dream:{c:'#F2A0D0',pat:'stars',a:'#A06AD8'},
+  beast:{c:'#2E4AB0',pat:'ultra',a:'#F2C8E0'}
+};
+function sigStock(name){
+  const k=String(name||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z]/g,'').replace(/ball$/,'');
+  const x=SIG_STOCK[k];
+  return x?Object.assign({h:'self',pat:'plain',bot:'w'},x):null;
+}
+/* the little ball beside a Pokémon's ball name: its custom ball if it has one, else the shop ball, else the item icon */
+function sigBallMini(m){
+  const cb=m.cball,lk=cb&&cb.h?cb:sigStock(m.ball);
+  if(!lk)return m.ball?itemMini(m.ball):'';
+  return raw(sigSvgStr(lk,cb&&cb.h?'Custom ball':(m.ball||'Poké Ball'),'sigball sigmini'));
+}
 const sigBall=m=>m&&m.cball&&typeof m.cball==='object'&&sigHouse(m.cball.h)?m.cball:null;
 const sigSeal=m=>m&&m.cseal&&typeof m.cseal==='object'&&sigHouse(m.cseal.h)?m.cseal:null;
 function sigEarned(x){return [x.how?sigHowName(x.how):'',x.from?x.from:''].filter(Boolean).join(': ');}
