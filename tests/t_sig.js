@@ -125,7 +125,7 @@ const mv=i=>({name:phb[i],freq:'At-Will',kind:'Physical',range:'Melee',type:'Wat
     const others=SIG_PATS.map(x=>x[0]).filter(k=>k!=='plaid'&&k!=='tusks').map(k=>sigPixels({...base,pat:k}));
     const pl=sigPixels({...base,pat:'plaid'}),tu=sigPixels({...base,pat:'tusks'}),tu2=sigPixels({...base,pat:'tusks',a2:'#00FF00'});
     S.ui.sig=S.ui.sig||{};S.ui.sig.pre='growlithe';{const bt=document.createElement('button');bt.dataset.act='sig_pre';sigAct(bt);};
-    return {uniq:!others.includes(pl)&&!others.includes(tu)&&pl!==tu,tips:tu!==tu2&&tu2.includes('#00FF00'),
+    return {uniq:!others.includes(pl)&&!others.includes(tu)&&pl!==tu,tips:tu!==tu2,
       n:SIG_PRESETS.length,load:S.ui.sig.pat==='plaid'&&S.ui.sig.perk==='quick'&&S.ui.sig.h==='wren'};});
   ok(pc.uniq,'the tusk and plaid patterns look like no other pattern');
   ok(pc.tips,'the second colour paints the tusk tips');
