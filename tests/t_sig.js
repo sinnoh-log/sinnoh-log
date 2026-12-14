@@ -1,0 +1,138 @@
+/* Custom Poké Balls and seals (Update 90): the famous gallery everyone sees (Table > Balls & seals), the GM editing it,
+   the GM Desk giving a custom ball and seal to a Pokémon, the card showing the perk to the player, and the seal's
+   +1 Heart Point in a contest's introduction. */
+const {open,data}=require('./lib');
+let fails=0;const ok=(c,m)=>{console.log((c?'PASS ':'FAIL ')+m);if(!c)fails++;};
+const click=(p,a)=>p.evaluate(a=>{const b=document.createElement('button');Object.entries(a).forEach(([k,v])=>b.dataset[k]=v);b.hidden=true;document.body.appendChild(b);b.click();b.remove();},a);
+const W=(p,n)=>p.waitForTimeout(n||500);
+const get=(p,path)=>p.evaluate(a=>{const v=window.__store.get(a);return v==null?v:JSON.parse(JSON.stringify(v));},path);
+const txt=p=>p.evaluate(()=>document.getElementById('main').innerText);
+const phb=data.moves.filter(m=>m.ph).map(m=>m.n);
+const mv=i=>({name:phb[i],freq:'At-Will',kind:'Physical',range:'Melee',type:'Water',dice:'2d6',text:'',used:0});
+(async()=>{
+  /* ----- players get no gallery page (Marquise: GM only) ----- */
+  let {b,p,errs}=await open({admin:false,uid:'u1',tab:'sig'});
+  await W(p,1500);
+  let t=await txt(p);
+  ok(!(await p.evaluate(()=>[...document.querySelectorAll('.nv')].some(x=>x.textContent.includes('Balls & seals')))),'a player has no “Balls & seals” in the menu');
+  ok(/Only the GM can open this page/.test(t)&&!/Cynthia|Wrenworks/.test(t),'and opening it anyway shows nothing of the gallery');
+  ok(await p.evaluate(()=>!S.dashGm||!S.dashGm.sig),'the gallery data never reaches a player');
+  await b.close();
+
+  /* ----- the GM's gallery: the starting list ----- */
+  ({b,p,errs}=await open({admin:true,uid:'u1',tab:'sig'}));
+  await W(p,1500);
+  t=await txt(p);
+  ok(await p.evaluate(()=>[...document.querySelectorAll('.nv')].some(x=>x.textContent.includes('Balls & seals'))),'the GM has “Balls & seals” in the menu');
+  ok(/Custom balls and seals/.test(t)&&/Wrenworks/.test(t)&&/Atelier Amaranth/.test(t)&&/Poketch Signature Series/.test(t),'the gallery explains the two houses and the knockoffs');
+  ok(/Cynthia/.test(t)&&/Fantina/.test(t)&&/Simone Terano/.test(t)&&/13 in the gallery/.test(t),'thirteen famous trainers to start');
+  ok(/Steady Shell:/.test(t)&&/Showpiece:/.test(t),'each card shows its perk');
+  ok(await p.evaluate(()=>new Set(SIG_SEED.filter(x=>x.h).map(x=>sigPixels(x))).size===SIG_SEED.filter(x=>x.h).length),'every famous ball is drawn differently');
+  await p.fill('input[data-u="sig.q"]','amaranth');await W(p,300);
+  const vis=await p.evaluate(()=>[...document.querySelectorAll('.sigcard')].filter(x=>!x.hidden).map(x=>x.querySelector('h3').textContent));
+  ok(vis.includes('Fantina')&&vis.includes('Volkner')&&!vis.includes('Flint'),'search finds the Amaranth clients ('+vis.join(', ')+')');
+  ok(await p.evaluate(()=>document.activeElement&&document.activeElement.dataset.u==='sig.q'),'typing in the search keeps focus');
+  ok(!errs.length,'no page errors (GM gallery) '+JSON.stringify(errs.slice(0,2)));
+  await b.close();
+
+  /* ----- the GM edits the gallery and gives Mira's Gyarados a ball and a seal ----- */
+  const seedFn=S=>{
+    S['trainers/u1/pokemon/p1'].moves=[mv(1),mv(0),mv(6)];
+    S['trainers/u3']=Object.assign(S['trainers/u3'],{noCon:false});
+    S['trainers/u3/pokemon/c1']={species:'Cherubi',nick:'',types:['Grass'],slot:'party',order:1,createdAt:1,hp:{cur:24,max:24},moves:[mv(6),mv(11)]};
+    S['meta/conditions']={date:'2026-07-14'};
+    return S;};
+  ({b,p,errs}=await open({admin:true,uid:'u1',tab:'sig',seedFn}));
+  await W(p,1500);
+  await click(p,{act:'sig_new'});await W(p);
+  await p.evaluate(()=>Object.assign(S.ui.sige,{n:'Roark',who:'Oreburgh Gym Leader',sp:'Rampardos',h:'amaranth',perk:'home',ball:'Grey lacquer, fossil inlay',sh:'wren',seal:'<b>Sparks</b>'}));
+  await click(p,{act:'sig_save'});await W(p,800);
+  let sig=(await get(p,'gm/dash')||{}).sig||[];
+  const ro=sig.find(x=>x.n==='Roark');
+  ok(sig.length===14&&sig[0].n==='Roark','adding saves the whole list to gm/dash with Roark first');
+  ok(ro&&ro.h==='amaranth'&&ro.perk==='','an Amaranth ball cannot carry Homecoming (a Wrenworks perk), so it is dropped');
+  t=await txt(p);
+  ok(/Roark/.test(t)&&/<b>Sparks<\/b>/.test(t),'Roark shows, and typed HTML shows as text');
+  await click(p,{act:'sig_edit',k:'flint'});await W(p);
+  await p.evaluate(()=>Object.assign(S.ui.sige,{perk:'crowd',c:'#123456'}));
+  await click(p,{act:'sig_save'});await W(p,800);
+  sig=(await get(p,'gm/dash')).sig;
+  ok(sig.find(x=>x.k==='flint').perk==='crowd'&&sig.find(x=>x.k==='flint').c==='#123456','editing Flint changes his perk and shell colour');
+  await click(p,{act:'sig_rm',k:'cap'});await W(p);
+  await click(p,{act:'sig_rm',k:'cap'});await W(p,800);
+  ok(!(await get(p,'gm/dash')).sig.some(x=>x.k==='cap'),'Remove (tapped twice) takes Cap off the gallery');
+  await click(p,{act:'sig_reset'});await W(p);
+  await click(p,{act:'sig_reset'});await W(p,800);
+  ok((await get(p,'gm/dash')).sig==null&&/13 in the gallery/.test(await txt(p)),'Reset brings back the starting list');
+
+  // the GM Desk
+  await p.evaluate(()=>setTab('gm'));await W(p,800);
+  t=await txt(p);
+  ok(/Custom balls and seals/.test(t)&&/Nobody at the table has a custom piece yet/.test(t),'the GM Desk has the Custom balls and seals panel');
+  await p.evaluate(()=>{Object.assign(S.ui.sig,{uid:'u1',pid:'p1',what:'both',h:'amaranth'});render();});await W(p);
+  const opts=await p.evaluate(()=>[...document.querySelectorAll('select[data-u="sig.perk"] option')].map(o=>o.value));
+  ok(opts.join()==='crowd,show','an Amaranth ball offers only the two show perks');
+  await p.evaluate(()=>{Object.assign(S.ui.sig,{h:'wren'});render();});await W(p);
+  ok((await p.evaluate(()=>document.querySelectorAll('select[data-u="sig.perk"] option').length))===6,'a Wrenworks ball offers all six perks');
+  await p.evaluate(()=>Object.assign(S.ui.sig,{perk:'home',d:'Sea-blue Apricorn',sh:'amaranth',sd:'Spray that rises into a wave',how:'prize',from:'Lake Verity Summer Open'}));
+  ok(await p.locator('#sigprev-desk svg').count()===1&&await p.locator('select[data-u="sig.pat"]').count()===1,'the GM Desk has a pattern picker with a live preview');
+  const pv0=await p.evaluate(()=>document.getElementById('sigprev-desk').innerHTML);
+  await p.selectOption('select[data-u="sig.pat"]','flames');await W(p,300);
+  ok(await p.evaluate(()=>document.getElementById('sigprev-desk').innerHTML)!==pv0,'picking Flames redraws the preview at once');
+  await p.evaluate(()=>Object.assign(S.ui.sig,{c:'#2F5FA8',a:'#FFB02E',bot:'c'}));
+  await click(p,{act:'sig_give'});await W(p,900);
+  const gy=await get(p,'trainers/u1/pokemon/p1');
+  ok(gy.cball&&gy.cball.h==='wren'&&gy.cball.perk==='home'&&gy.cball.d==='Sea-blue Apricorn'&&gy.cball.how==='prize'&&gy.cball.at==='2026-07-14','the Gyarados has a Wrenworks ball with Homecoming, from a prize, dated by the calendar');
+  ok(gy.cball.pat==='flames'&&gy.cball.c==='#2F5FA8'&&gy.cball.a==='#FFB02E'&&gy.cball.bot==='c','the ball keeps its pattern, colours and cream bottom');
+  ok(gy.cseal&&gy.cseal.h==='amaranth'&&gy.cseal.d==='Spray that rises into a wave','and an Amaranth seal');
+  t=await txt(p);
+  ok(/Mira’s Gyarados: Wrenworks ball \(Homecoming\) and Atelier Amaranth seal/.test(t),'the panel lists it '+(t.match(/Mira’s.{0,80}/)||[''])[0]);
+  // a folk ball carries no perk
+  await p.evaluate(()=>Object.assign(S.ui.sig,{uid:'u3',pid:'c1',what:'ball',h:'folk',perk:'home',d:'Carved by the rangers'}));
+  await click(p,{act:'sig_give'});await W(p,900);
+  ok((await get(p,'trainers/u3/pokemon/c1')).cball.perk==='','a folk ball gets no perk');
+  // the card on the Pokémon page
+  await p.evaluate(()=>{S.viewUid='u1';setTab('pokemon');});await W(p,700);
+  t=await txt(p);
+  ok(/Custom ball/.test(t)&&/Homecoming:/.test(t)&&/heals 5 HP/.test(t)&&/Custom seal/.test(t)&&/Contest entrance: \+1 Heart Point, once per contest, and 1 box of the crowd meter/.test(t),'the GM sees the ball, its perk and the seal on the card');
+  ok(/Take the ball back/.test(t),'with a button to take it back');
+
+  /* the seal in a contest's introduction */
+  await p.evaluate(()=>{setTab('contest');S.ui.ct.v='live';render();});await W(p,800);
+  await click(p,{act:'cs_new'});await W(p);
+  await p.evaluate(()=>{const D=S.ui.cs;D.hall='hearthome';D.type='Beauty';D.var.ap=true;D.pcs.u1={on:true,m1:'p1',m2:''};D.pcs.u3={on:true,m1:'c1',m2:''};render();});await W(p);
+  await click(p,{act:'cs_open'});await W(p,800);
+  t=await txt(p);
+  ok(/\+1 ♥ seal/.test(t),'Mira’s entrant has a “+1 ♥ seal” button in the introduction');
+  ok(await p.locator('[data-act="sig_cs"]').count()===1,'only the entrant with a seal gets one (Cora’s folk ball is not a seal)');
+  const before=await p.evaluate(()=>({hp:S.contest.ents.p_u1.hp||0,crowd:S.contest.crowd||0}));
+  await click(p,{act:'sig_cs',e:'p_u1'});await W(p,700);
+  const after=await p.evaluate(()=>({hp:S.contest.ents.p_u1.hp||0,ihp:S.contest.ents.p_u1.ihp||0,sl:S.contest.ents.p_u1.sl,crowd:S.contest.crowd||0}));
+  ok(after.hp===before.hp+1&&after.ihp>=1&&after.sl===true,'it adds 1 Heart Point to the introduction, once');
+  ok(after.crowd===before.crowd+1,'the Amaranth flourish fills a box of the crowd meter');
+  await click(p,{act:'sig_cs',e:'p_u1'});await W(p,500);
+  ok((await p.evaluate(()=>S.contest.ents.p_u1.hp||0))===after.hp,'a second tap does nothing');
+  ok(/Seal ♥ used/.test(await txt(p)),'and the button says it is used');
+  ok(/Undo: Mira’s seal/.test(await txt(p)),'Undo names it');
+  // take the ball back
+  await p.evaluate(()=>{S.viewUid='u1';setTab('pokemon');});await W(p,600);
+  await click(p,{act:'sig_del',w:'cball',uid:'u1',p:'p1'});await W(p);
+  await click(p,{act:'sig_del',w:'cball',uid:'u1',p:'p1'});await W(p,900);
+  const gy2=await get(p,'trainers/u1/pokemon/p1');
+  ok(!gy2.cball&&gy2.cseal,'taking the ball back leaves the seal');
+  ok(!errs.length,'no page errors (GM) '+JSON.stringify(errs.slice(0,2)));
+  await b.close();
+
+  /* ----- the player sees their Pokémon's seal, without the GM's buttons ----- */
+  const pl=S=>{S['trainers/u1/pokemon/p1'].cball={h:'wren',d:'Sea-blue Apricorn',perk:'quick',how:'favour',from:'A favour for Tobias Wren',at:'2026-07-14'};
+    S['trainers/u1/pokemon/p2'].cseal={h:'poketch',d:'Replica sparks',how:'other',from:'',at:''};return S;};
+  ({b,p,errs}=await open({admin:false,uid:'u1',tab:'pokemon',seedFn:pl}));
+  await W(p,1200);
+  t=await txt(p);
+  ok(/Quick Hinge:/.test(t)&&/Favour: A favour for Tobias Wren/.test(t),'Mira sees her ball’s perk and how she got it');
+  ok(/A knockoff: no contest edge/.test(t),'a Poketch seal says it is a knockoff');
+  ok(!/Take the (ball|seal) back/.test(t),'no GM buttons for a player');
+  ok(!errs.length,'no page errors (player) '+JSON.stringify(errs.slice(0,2)));
+  await b.close();
+  if(fails){console.log(fails+' FAILED');process.exit(1);}
+})().catch(e=>{console.log('FAIL '+e.stack);process.exit(1);});

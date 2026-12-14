@@ -610,6 +610,7 @@ function monCard(uid,m,ro,pos,len){
         <div class="types">${typeChips(m)}${genPill(m.gender)}${m.shiny===true?h`<span class="pill shiny"><span aria-hidden="true">✦</span> Shiny</span>`:''}${mon?h`<span class="pill mega">Mega</span>`:''}${m.status?h`<span class="pill status">${m.status}</span>`:''}${stgPills(m)}${loy!==null?h`<span class="pill gm">Loyalty ${loy}</span>`:''}</div></div>
         <button class="btn sm" data-act="toggle" data-key="${key}" aria-expanded="${String(open)}">${open?'Close':'Open'}</button></div>
       <div class="hpline">${hpBar(m.hp)}<span class="mono">${num(m.hp&&m.hp.cur)}/${num(m.hp&&m.hp.max)}</span></div>
+      ${sigMonHtml(uid,m)}
       ${open?'':h`<p class="movesum">${(m.moves||[]).map(x=>x.name).filter(Boolean).join(' · ')||'No moves listed yet'}</p>`}
     </div>
     ${open?monBody(uid,m,ro,pos,len):''}
@@ -1093,6 +1094,7 @@ function gmTab(){
   ${awardForm()}${awardHistory()}
   ${megaDesk()}
   ${giveDesk()}
+  ${sigDesk()}
   ${evoDesk()}${evoLogDesk()}${ptaDesk()}${lnDesk()}${encDesk()}${ccDesk()}${agDesk()}
   <section class="panel"><div class="ph"><h2>Party snapshot</h2></div>
     <p>${top?h`Highest badge count: <b class="mono">${top[1]}</b> (${tName(S.trainers[top[0]])}).`:'No trainers yet.'}</p>

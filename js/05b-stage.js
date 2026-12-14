@@ -447,6 +447,7 @@ function csBoardHtml(C,gm){
     return h`<li class="${now?'now':''}"><span class="bn">${i+1}</span><div><b>${E.name}</b> <span class="sub">${[0,1].map(k=>csMonName(E,k)).filter(Boolean).join(' & ')}${riv?' · vs '+riv.name:''}</span>${C.var&&C.var.ta&&E.ta?h` <span class="pill">Trainer Appeal used</span>`:''}${now?h` <span class="pill good">Appealing</span>`:done&&C.stage==='appeal'?h` <span class="pill">Done</span>`:''}
       ${gm&&C.stage==='appeal'&&!now&&!done?h` <button class="btn sm ghost" data-act="cs_now" data-e="${e}">Goes now</button>`:''}
       ${gm&&C.stage==='intro'?h` <button class="btn sm ghost" data-act="cs_bonus" data-e="${e}" title="Add 1d4 Heart Points for the introduction">+1d4 intro</button>`:''}
+      ${gm&&C.stage==='intro'?sigIntroBtn(C,e,E):''}
       ${gm&&C.stage==='intro'?h` <label class="fld csih"><span class="fl">Intro ♥</span><input type="number" inputmode="numeric" min="0" max="99" data-csx="ih" data-e="${e}" value="${S.ui.csih&&S.ui.csih[e]!=null?S.ui.csih[e]:num(E.ihp)}" aria-label="${E.name}’s introduction Heart Points"></label>`:''}
       <span class="heartbar" style="${raw('width:'+Math.round(num(E.hp)/mx*100)+'%')}"></span></div><span class="hearts">♥ ${num(E.hp)}</span></li>`;})}</ol>`;
 }

@@ -70,8 +70,8 @@ const NAV=[
   ['World',[['people','People'],['leads','Leads'],['map','Map']]],
   ['Table',[['trainer','Trainer'],['pokemon','Pokémon'],['dex','Pokédex'],['battle','Battle'],['moves','Moves'],['contest','Contests'],['rank','Rankings'],['shop','Shop']]]
 ];
-const GM_NAV=['Game Master',[['dash','GM Dashboard'],['gm','GM Desk'],['npc','NPC Trainers']]];
-const PAGE_LABEL={cal:'Calendar',overview:'Overview',journal:'Journal',timeline:'Timeline',people:'People',leads:'Leads',map:'Map',place:'Place',trainer:'Trainer sheet',pokemon:'Pokémon',dex:'Pokédex',battle:'Battle',moves:'Moves',contest:'Contests',rank:'Rankings',shop:'Shop',dash:'GM Dashboard',gm:'GM Desk',npc:'NPC Trainers',account:'Account'};
+const GM_NAV=['Game Master',[['dash','GM Dashboard'],['gm','GM Desk'],['npc','NPC Trainers'],['sig','Balls & seals']]];
+const PAGE_LABEL={cal:'Calendar',overview:'Overview',journal:'Journal',timeline:'Timeline',people:'People',leads:'Leads',map:'Map',place:'Place',trainer:'Trainer sheet',pokemon:'Pokémon',dex:'Pokédex',battle:'Battle',moves:'Moves',contest:'Contests',rank:'Rankings',sig:'Balls & seals',shop:'Shop',dash:'GM Dashboard',gm:'GM Desk',npc:'NPC Trainers',account:'Account'};
 const PIN_KINDS=[['place','Place'],['party','Party'],['danger','Danger'],['lead','Lead']];
 const AWARD_TYPES=['Gym Badge','Trial Medal','Frontier Symbol','Contest Ribbon','Certificate','Emblem of Recognition','Loyal Partner','Moment of Destiny','Other'];
 
