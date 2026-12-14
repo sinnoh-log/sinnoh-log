@@ -93,7 +93,7 @@ const sigPat=k=>SIG_PATS.find(x=>x[0]===k)||null;
 function sigLook(o){
   o=o||{};const h=sigHouse(o.h)?o.h:'';
   const pat=sigPat(o.pat)?o.pat:(SIG_HDEF[h]||'plain');
-  return {h,c:sigHex(o.c)||(sigHouse(h)||[0,0,0,'#C9CED8'])[3],pat,a:sigHex(o.a)||(sigPat(pat)[2]||'#FFFFFF'),bot:SIG_BOTS.some(x=>x[0]===o.bot)?o.bot:'k'};
+  return {h,c:sigHex(o.c)||(sigHouse(h)||[0,0,0,'#C9CED8'])[3],pat,a:sigHex(o.a)||(sigPat(pat)[2]||'#FFFFFF'),bot:SIG_BOTS.some(x=>x[0]===o.bot)?o.bot:'w'};
 }
 /* the ball in the 3/4 marbled style Marquise chose (2026-12-14): seen from a little above, lit from the upper right, the
    shell marbled with soft veins and sparkles, the band curving round, a charcoal bottom with a rim light and a grey button
@@ -111,15 +111,15 @@ function sigPixels(o){
   const E2=cross(E1,Pz);
   const L=nrm([0.55,-0.62,0.56]);               // light from the upper right
   const BT=nrm([E1[0]*0.82+E2[0]*0.57-Pz[0]*.02,E1[1]*0.82+E2[1]*0.57-Pz[1]*.02,E1[2]*0.82+E2[2]*0.57-Pz[2]*.02]); // button, right of front
-  const T=[mx(top,'#1A0508',.62),mx(top,'#2A0A10',.4),mx(top,'#3A0A14',.18),top,mx(mx(top,'#FFFFFF',.2),'#FFD0A0',.12),mx(mx(top,'#FFFFFF',.45),'#FFE0C0',.15)];
-  const K=lk.bot==='w'?['#4E5A66','#7C8C99','#A9BAC6','#D2E0E8','#EEF6F9','#FFFFFF']:lk.bot==='c'?['#4A3E2E','#7A6A50','#A8957A','#D4C3A4','#EDE1C8','#FFF6E2']:['#0E0E10','#1C1C20','#2C2C31','#424248','#6A6A72','#C8C8CE'];
-  const A=[mx(ac,'#1A0508',.55),mx(ac,'#2A0A10',.3),mx(ac,'#3A0A14',.12),ac,mx(ac,'#FFFFFF',.3),mx(ac,'#FFFFFF',.55)];
+  const T=[mx(top,'#1A0508',.42),mx(top,'#2A0A10',.26),mx(top,'#3A0A14',.12),top,mx(mx(top,'#FFFFFF',.2),'#FFD0A0',.12),mx(mx(top,'#FFFFFF',.45),'#FFE0C0',.15)];
+  const K=lk.bot==='w'?['#8C9CAA','#AEBECA','#CCDAE3','#E4EEF3','#F6FAFC','#FFFFFF']:lk.bot==='c'?['#8E7C62','#AE9C7E','#CBB998','#E2D3B6','#F3E9D4','#FFF8EA']:['#2A2A30','#3A3A42','#4C4C55','#62626C','#86868F','#D0D0D6'];
+  const A=[mx(ac,'#1A0508',.4),mx(ac,'#2A0A10',.22),mx(ac,'#3A0A14',.12),ac,mx(ac,'#FFFFFF',.3),mx(ac,'#FFFFFF',.55)];
   const P=[];
   for(let y=0;y<H;y++){const row=[];for(let x=0;x<W;x++){
     const dx=(x+.5-CX)/R,dy=(y+.5-CY)/R,d2=dx*dx+dy*dy;let c='';
     if(d2<=1){
       const n=[dx,dy,Math.sqrt(1-d2)],lat=dot(n,Pz),dif=dot(n,L);
-      let t=dif>.93?5:dif>.72?4:dif>.38?3:dif>.05?2:dif>-.25?1:0;
+      let t=dif>.9?5:dif>.62?4:dif>.2?3:dif>-.15?2:dif>-.45?1:0;
       const lon=Math.atan2(dot(n,E2),dot(n,E1));
       if(lat>.07){
         /* marbling: wavy streaks across the shell */
@@ -140,7 +140,7 @@ function sigPixels(o){
         if(dx>.6&&d2>.9&&dy>-.3)c=K[5];
       }
       const bd=dot(n,BT);
-      if(bd>.94){c=bd>.975?(bd>.99?'#9C9CA4':'#7C7C86'):'#26262C';if(bd>.975&&bd<.98)c='#55555E';const gl=dot(n,cross(BT,Pz));if(bd>.982&&Math.abs(gl)<.03)c='#5E5E68';}
+      if(bd>.94){c=bd>.975?(bd>.99?'#D4D8DE':'#AEB3BC'):'#2E2E36';if(bd>.975&&bd<.98)c='#7A7E88';const gl=dot(n,cross(BT,Pz));if(bd>.982&&Math.abs(gl)<.03)c='#8A8E98';}
       /* sparkles near the highlight */
       const sp=[[25,7],[28,11],[21,11]];
       sp.forEach((q,i)=>{if(lat>.07&&((x===q[0]&&Math.abs(y-q[1])<=(i?1:2))||(y===q[1]&&Math.abs(x-q[0])<=(i?1:2))))c=mx(T[5],'#FFFFFF',.45);});
