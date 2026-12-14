@@ -120,6 +120,16 @@ const mv=i=>({name:phb[i],freq:'At-Will',kind:'Physical',range:'Melee',type:'Wat
   await click(p,{act:'sig_del',w:'cball',uid:'u1',p:'p1'});await W(p,900);
   const gy2=await get(p,'trainers/u1/pokemon/p1');
   ok(!gy2.cball&&gy2.cseal,'taking the ball back leaves the seal');
+  // saved PC designs: Tessa's tusks and Iris's Growlithe plaid draw differently from every pattern, and load into the desk
+  const pc=await p.evaluate(()=>{const base={h:'wren',c:'#E8782A',a:'#F6E7C8',a2:'#2A2A30',bot:'w'};
+    const others=SIG_PATS.map(x=>x[0]).filter(k=>k!=='plaid'&&k!=='tusks').map(k=>sigPixels({...base,pat:k}));
+    const pl=sigPixels({...base,pat:'plaid'}),tu=sigPixels({...base,pat:'tusks'}),tu2=sigPixels({...base,pat:'tusks',a2:'#00FF00'});
+    S.ui.sig=S.ui.sig||{};S.ui.sig.pre='growlithe';{const bt=document.createElement('button');bt.dataset.act='sig_pre';sigAct(bt);};
+    return {uniq:!others.includes(pl)&&!others.includes(tu)&&pl!==tu,tips:tu!==tu2&&tu2.includes('#00FF00'),
+      n:SIG_PRESETS.length,load:S.ui.sig.pat==='plaid'&&S.ui.sig.perk==='quick'&&S.ui.sig.h==='wren'};});
+  ok(pc.uniq,'the tusk and plaid patterns look like no other pattern');
+  ok(pc.tips,'the second colour paints the tusk tips');
+  ok(pc.n===3&&pc.load,'the Growlithe saved design loads its house, pattern and perk');
   ok(!errs.length,'no page errors (GM) '+JSON.stringify(errs.slice(0,2)));
   await b.close();
 
