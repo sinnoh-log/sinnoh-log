@@ -24,10 +24,10 @@ const navHas=(p,s)=>p.evaluate(s=>[...document.querySelectorAll('.nv')].some(x=>
   let t=await txt(p);
   ok(/Hidden from players/.test(t),'it starts hidden from players');
   await click(p,{act:'sn_anew'});await W(p,300);
-  await p.evaluate(()=>Object.assign(S.ui.sna,{n:'Jubilife TV News',h:'JubilifeTV',v:true,kind:'news',bio:'Sinnoh first.'}));
+  await p.evaluate(()=>Object.assign(S.ui.sna,{n:'Sandgem Daily',h:'SandgemDaily',v:true,kind:'news',bio:'Town news.'}));
   await click(p,{act:'sn_asave'});await W(p,900);
   let g=await get(p,'gm/feed');
-  const tv=(g.acc||[]).find(a=>a.h==='JubilifeTV');
+  const tv=(g.acc||[]).find(a=>a.h==='SandgemDaily');
   ok(tv&&tv.v&&tv.kind==='news','an account is saved to gm/feed');
   await click(p,{act:'sn_new',a:tv.k});await W(p,300);
   await p.evaluate(()=>Object.assign(S.ui.sne,{x:'BREAKING: smoke over the #Solaceon Day Care',heat:'viral',cl:true,len:'0:42',cd:'A Ditto bolts out of the smoke',gm:'Publish after the raid'}));
