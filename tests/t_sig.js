@@ -122,7 +122,7 @@ const mv=i=>({name:phb[i],freq:'At-Will',kind:'Physical',range:'Melee',type:'Wat
   ok(!gy2.cball&&gy2.cseal,'taking the ball back leaves the seal');
   // saved PC designs: Tessa's tusks and Iris's Growlithe plaid draw differently from every pattern, and load into the desk
   const pc=await p.evaluate(()=>{const base={h:'wren',c:'#E8782A',a:'#F6E7C8',a2:'#2A2A30',bot:'w'};
-    const others=SIG_PATS.map(x=>x[0]).filter(k=>!['plaid','tusks','wings','luxury'].includes(k)).map(k=>sigPixels({...base,pat:k}));
+    const others=SIG_PATS.map(x=>x[0]).filter(k=>!['plaid','tusks','wings','luxury','great','ultra','timer'].includes(k)).map(k=>sigPixels({...base,pat:k}));
     const pl=sigPixels({...base,pat:'plaid'}),wi=sigPixels({...base,pat:'wings'}),tu=sigPixels({...base,pat:'tusks'}),tu2=sigPixels({...base,pat:'tusks',a2:'#00FF00'});
     S.ui.sig=S.ui.sig||{};S.ui.sig.pre='growlithe';{const bt=document.createElement('button');bt.dataset.act='sig_pre';sigAct(bt);};
     return {uniq:!others.includes(pl)&&!others.includes(tu)&&!others.includes(wi)&&new Set([pl,tu,wi]).size===3,tips:tu!==tu2,
@@ -145,6 +145,11 @@ const mv=i=>({name:phb[i],freq:'At-Will',kind:'Physical',range:'Melee',type:'Wat
   ok(/Quick Hinge:/.test(t)&&/Favour: A favour for Tobias Wren/.test(t),'Mira sees her ball’s perk and how she got it');
   ok(/A knockoff: no contest edge/.test(t),'a Poketch seal says it is a knockoff');
   ok(!/Take the (ball|seal) back/.test(t),'no GM buttons for a player');
+  const mini=await p.evaluate(()=>({n:document.querySelectorAll('.mon svg.sigmini').length,
+    st:sigStock('Great Ball')&&sigStock('Great Ball').pat==='great'&&!!sigStock('Poké Ball')&&!!sigStock('poke ball')&&sigStock('Iron Ball')===null,
+    fb:String(sigBallMini({ball:'Not A Ball'}))===String(itemMini('Not A Ball'))}));
+  ok(mini.n>=1,'the Pokémon tab draws the ball beside the ball name in the custom-ball style');
+  ok(mini.st&&mini.fb,'shop balls are drawn by name; anything else keeps its item icon');
   ok(!errs.length,'no page errors (player) '+JSON.stringify(errs.slice(0,2)));
   await b.close();
   if(fails){console.log(fails+' FAILED');process.exit(1);}
