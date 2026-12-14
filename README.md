@@ -1306,3 +1306,11 @@ More control while a contest runs on **Contests → Live stage** (`js/05e-panel.
 - On phones the **Menu** drawer is now exactly as tall as the screen and scrolls inside itself, so every item (GM Dashboard, GM Desk, NPC Trainers at the bottom) can be reached. Before, an older desktop rule (`align-self:start`) made the drawer as tall as its whole list, so a swipe scrolled the page behind it instead.
 - While the drawer is open the page behind it is locked (no scrolling through the dark backdrop), and a swipe that reaches the end of the menu doesn't spill over to the page. Picking an item, tapping the backdrop or Escape closes it and unlocks the page. The drawer uses the real visible height (`100dvh`) so Safari's address bar doesn't hide the last item, and leaves room for the iPhone home bar.
 - `tests/t_menu.js` checks it at 390 and 360 px wide.
+
+## Battle tournaments (Update 88)
+
+- **Add Sinnoh's yearly calendar** now also adds twelve battle tournaments, in a new **Tournaments** category on the Calendar. Eight are in the gym towns, each with the town's own twist (Hearthome Charity Doubles, Great Marsh Mud Cup, Lighthouse Open, Dojo Ironman, Eterna Forest Cup, Canalave Harbour Doubles, Snowpoint Hail Cup, Oreburgh Pit Cup). Four are bigger events elsewhere (Halfway Cup at the Fight Area, Lake Verity Summer Open, JTV Rookie Cup, Solaceon Rental Cup).
+- Every tournament has a fixed yearly date, a description with its **rules, heats and prizes** that everyone sees, and a GM note with a hook. Edit either with Describe, like any other event.
+- Older events are sorted by name: the Ladder Finals now show under Tournaments; the Conference stays under League and the Lily Cup under Contests.
+- The Gym board has four new results: **Won a League tournament** (+20), **Won a town tournament** (+10), **Reached a tournament final** (+8) and **Reached a tournament's top four** (+4).
+- `tests/t_calev.js` checks it.
