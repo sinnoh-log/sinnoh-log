@@ -1727,7 +1727,7 @@ function mainHtml(){
   if(S.noDb)return emptyState('This tracker needs a signed-in view','Open it from your claude.ai link while signed in. The shared table is stored with the page, so it cannot load anywhere else.');
   if(!S.ready)return h`<p class="loading">OPENING THE TABLE…</p>`;
   if(S.mapWin)return bmWinHtml();
-  const views={cal:calTab,overview:overviewTab,journal:journalTab,timeline:timelineTab,people:peopleTab,leads:leadsTab,map:mapTab,place:placeTab,trainer:trainerTab,pokemon:pokemonTab,dex:dexTab,battle:battleTab,moves:mvxTab,contest:ctTab,rank:rkTab,shop:shopTab,dash:dashTab,gm:gmTab,npc:npcTab,account:accountTab};
+  const views={cal:calTab,overview:overviewTab,journal:journalTab,timeline:timelineTab,people:peopleTab,leads:leadsTab,map:mapTab,place:placeTab,trainer:trainerTab,pokemon:pokemonTab,dex:dexTab,battle:battleTab,moves:mvxTab,contest:ctTab,rank:rkTab,sig:sigTab,shop:shopTab,dash:dashTab,gm:gmTab,npc:npcTab,account:accountTab};
   let tab=S.tab;
   if((tab==='gm'||tab==='npc'||tab==='dash')&&!S.me.admin)tab='overview';
   if(tab==='account'&&!CFG)tab='overview';
@@ -1965,6 +1965,7 @@ function act(b,e){
   if(d.act&&d.act.indexOf('br_')===0){brAct(b);return;}
   if(d.act&&d.act.indexOf('eg_')===0){egAct(b);return;}
   if(d.act&&d.act.indexOf('fac_')===0){facAct(b);return;}
+  if(d.act&&d.act.indexOf('sig_')===0){sigAct(b);return;}   /* Update 90: custom balls and seals */
   if(d.act==='zn_load'){znLoad();return;}
   if(d.act&&d.act.indexOf('fg_')===0){fgAct(b);return;}
   if(d.act==='ag_roll'){S.ui.agRoll=1+Math.floor(Math.random()*20);render();return;}
@@ -2314,6 +2315,7 @@ document.addEventListener('input',e=>{
     if(k[0]==='clf'&&k[1]==='q'){clListRefresh();return;}
     if(k[0]==='cse'&&k[1]==='q'){cseFilterDom();return;}
     if(k[0]==='rk'&&k[1]==='q'){rkListRefresh();return;}
+    if(k[0]==='sig'&&k[1]==='q'){sigFilterDom();return;}   /* Update 90: the famous gallery's search */
     if(k[0]==='cc'&&('nr' in t.dataset)){S.ui.cc.res=null;document.querySelectorAll('.ccres').forEach(el=>{el.innerHTML=ccResult();});return;}
     if(!('nr' in t.dataset))render();
   }
