@@ -93,85 +93,87 @@ const sigPat=k=>SIG_PATS.find(x=>x[0]===k)||null;
 function sigLook(o){
   o=o||{};const h=sigHouse(o.h)?o.h:'';
   const pat=sigPat(o.pat)?o.pat:(SIG_HDEF[h]||'plain');
-  return {h,c:sigHex(o.c)||(sigHouse(h)||[0,0,0,'#C9CED8'])[3],pat,a:sigHex(o.a)||(sigPat(pat)[2]||'#FFFFFF'),bot:SIG_BOTS.some(x=>x[0]===o.bot)?o.bot:'w'};
+  return {h,c:sigHex(o.c)||(sigHouse(h)||[0,0,0,'#C9CED8'])[3],pat,a:sigHex(o.a)||(sigPat(pat)[2]||'#FFFFFF'),bot:SIG_BOTS.some(x=>x[0]===o.bot)?o.bot:'k'};
 }
-const SIG_MARKS={
-  leaf:[[19,4],[18,5],[19,5],[20,5],[17,6],[18,6],[19,6],[20,6],[21,6],[17,7],[18,7],[20,7],[21,7],[18,8],[19,8],[20,8],[17,9],[16,10]],
-  bolt:[[21,3],[22,3],[20,4],[21,4],[19,5],[20,5],[18,6],[19,6],[18,7],[19,7],[20,7],[21,7],[20,8],[21,8],[19,9],[20,9],[18,10],[19,10],[17,11],[18,11],[17,12]],
-  stars:[[18,3],[17,4],[18,4],[19,4],[18,5],[23,7],[22,8],[23,8],[24,8],[23,9],[13,6],[19,10],[20,10],[19,11],[20,11],[6,10]],
-  petals:[[18,4],[17,5],[19,5],[18,6],[22,8],[21,9],[23,9],[22,10],[13,9],[12,10],[14,10],[13,11]],
-  jewel:[]
-};
-const SIG_MARK_SET={};Object.keys(SIG_MARKS).forEach(k=>{SIG_MARK_SET[k]=new Set(SIG_MARKS[k].map(q=>q[0]+','+q[1]));});
-/* which part of a pattern sits on pixel x,y of the top half: '' none, 'a' accent, 'd' accent dark, 'l' accent light, 't' top colour */
-function sigPatAt(pat,x,y){
-  const m=SIG_MARK_SET[pat];
-  switch(pat){
-    case 'band':return y===8&&x%2===0?'a':y===4&&x%3===1?'d':'';
-    case 'columns':return y===3&&x%5>=1&&x%5<=3?'a':y>=4&&y<=13&&x%5===2?(y===13?'d':'a'):'';
-    case 'honeycomb':{const r=y%4,o=(Math.floor(y/4)%2)*3;return r===0?((x+o)%6>=1&&(x+o)%6<=3?'a':''):((x+o)%6===0||(x+o)%6===4?'a':'');}
-    case 'flames':{const hgt=3+Math.round(2.5*Math.abs(Math.sin(x*.85)))+(x%5===0?2:0),up=14-y;return up<=hgt-2?'l':up<=hgt?'a':'';}
-    case 'waves':return (y===6||y===10)&&(x+y)%4<2||(y===7||y===11)&&(x+y)%4>=2?'a':'';
-    case 'mask':return y>=6&&y<=9?(((x===10||x===11)||(x===16||x===17))&&(y===7||y===8)?'t':(y===6||y===9?'d':'a')):'';
-    case 'book':return x>=15&&x<=22&&y>=4&&y<=10?((x===15||x===22||y===4||y===10)?'d':(y===6||y===8)&&x>=17&&x<=20?'d':'a'):'';
-    case 'curtain':return y<=5?(y===5&&x%4===0?'':'a'):(x<=7||x>=21)&&y<=13?(x%3===0?'d':'a'):'';
-    case 'door':return x>=16&&x<=21&&y>=5&&y<=13?((x===16||x===21||y===5)?'a':(x===20&&y===9?'l':'')):(y===4&&x>=17&&x<=20?'a':'');
-    case 'chrome':return x===14||x===15?'l':x===13||x===16?'a':'';
-    case 'jewel':{const g=Math.hypot(x+.5-19.5,y+.5-6.5);return g<3.4?((x===18||x===19)&&(y===5||y===6)?'w':(x+y<26?'l':'a')):'';}
-    default:return m&&m.has(x+','+y)?(pat==='stars'&&(x+y)%2?'l':'a'):'';
-  }
-}
-/* lit like Marquise's reference: light from the upper left and front, each pixel toned from the sphere's normal; hue-shifted
-   top (warm highlights, crimson-purple shadows, coloured outline, a reflected glow low on the right); the bottom half white,
-   cream or charcoal with a rim light; a glass button; the pattern shaded with the same light */
+/* the ball in the 3/4 marbled style Marquise chose (2026-12-14): seen from a little above, lit from the upper right, the
+   shell marbled with soft veins and sparkles, the band curving round, a charcoal bottom with a rim light and a grey button
+   on the right; the pattern is laid on the shell's own surface, so it wraps round the ball */
 function sigPixels(o){
   const lk=sigLook(o),key=JSON.stringify(lk);if(SIG_PX[key])return SIG_PX[key];
-  const top=lk.c,ac=lk.a,h=lk.h;
-  const W=34,H=32,C=14,R=14,P=[];
-  const mx=sigMix,L=(()=>{const v=[-.52,-.62,.59],n=Math.hypot(...v);return v.map(a=>a/n);})();
-  const T={hi:mx(mx(top,'#FFFFFF',.35),'#FFE08A',.25),mid:mx(mx(top,'#FFFFFF',.15),'#FFB070',.12),base:top,sh:mx(top,'#7A0A6A',.32),deep:mx(top,'#4A0A60',.5),
-    refl:mx(top,'#C030F0',.6),ln:mx(top,'#3A0848',.55),ln2:mx(top,'#2A0838',.72),ln3:mx(top,'#7A1050',.35)};
-  const B=lk.bot==='k'?{w:'#4A4E5A',l2:'#3E424D',l:'#33363F',m:'#272930',rim:'#7FA8C0',lnL:'#1C1E24',lnB:'#121318',lnR:'#2A3A48'}
-    :lk.bot==='c'?{w:'#FFF8E6',l2:'#F6EBCF',l:'#E8D7B2',m:'#C9B48A',rim:'#FFE9A8',lnL:'#8A7658',lnB:'#4E4030',lnR:'#9A7A3A'}
-    :{w:'#F2FFFF',l2:'#CFF6F7',l:'#AADCE1',m:'#7AB5C3',rim:'#9FF7FF',lnL:'#5D7B88',lnB:'#2C4454',lnR:'#367988'};
-  const ink='#10151E',ink2='#2D3641';
-  const bx0=9,by0=15;
+  const top=lk.c,ac=lk.a,mx=sigMix;
+  const W=38,H=36,CX=18.5,CY=18,R=17;
+  const nrm=v=>{const n=Math.hypot(...v);return v.map(a=>a/n);};
+  const dot=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2];
+  const cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]];
+  const Pz=nrm([0.12,-0.84,0.52]);               // the ball's pole: up, a little right, toward us
+  const V=[0,0,1];
+  const E1=nrm(V.map((v,i)=>v-dot(V,Pz)*Pz[i]));  // facing us on the band
+  const E2=cross(E1,Pz);
+  const L=nrm([0.55,-0.62,0.56]);               // light from the upper right
+  const BT=nrm([E1[0]*0.82+E2[0]*0.57-Pz[0]*.02,E1[1]*0.82+E2[1]*0.57-Pz[1]*.02,E1[2]*0.82+E2[2]*0.57-Pz[2]*.02]); // button, right of front
+  const T=[mx(top,'#1A0508',.62),mx(top,'#2A0A10',.4),mx(top,'#3A0A14',.18),top,mx(mx(top,'#FFFFFF',.2),'#FFD0A0',.12),mx(mx(top,'#FFFFFF',.45),'#FFE0C0',.15)];
+  const K=lk.bot==='w'?['#4E5A66','#7C8C99','#A9BAC6','#D2E0E8','#EEF6F9','#FFFFFF']:lk.bot==='c'?['#4A3E2E','#7A6A50','#A8957A','#D4C3A4','#EDE1C8','#FFF6E2']:['#0E0E10','#1C1C20','#2C2C31','#424248','#6A6A72','#C8C8CE'];
+  const A=[mx(ac,'#1A0508',.55),mx(ac,'#2A0A10',.3),mx(ac,'#3A0A14',.12),ac,mx(ac,'#FFFFFF',.3),mx(ac,'#FFFFFF',.55)];
+  const P=[];
   for(let y=0;y<H;y++){const row=[];for(let x=0;x<W;x++){
-    const fx=x+.5,fy=y+.5,dx=(fx-C)/R,dy=(fy-C)/R,d2=dx*dx+dy*dy,d=Math.sqrt(d2);let c='';
-    if(d<=1){
-      const nz=Math.sqrt(Math.max(0,1-d2)),dif=dx*L[0]+dy*L[1]+nz*L[2],edge=d>1-1.25/R;
-      const bd=Math.hypot(fx-bx0,fy-by0);
-      if(bd<=4.9){
-        if(bd>3.3)c=(fx-bx0)+(fy-by0)<-2.5?ink2:ink;
-        else{const gx=(fx-bx0)/3.3,gy=(fy-by0)/3.3,g=-gx*.6-gy*.7;
-          c=g>.25?'#F2FFFF':(gx+gy>.95?'#9FF7FF':g>-.35?'#AADCE1':'#7AB5C3');}
-      }else if(fy>14&&fy<16.2)c=(y===14&&x>=13&&x<=17&&x%2===1)||(y===15&&(x===16||x===17))?ink2:ink;
-      else if(fy<15){
-        if(edge)c=dx>.45&&dy<-.3?T.ln2:dx<-.3?T.ln3:T.ln;
-        else if(dx>.78&&dy>-.3&&d>1-2.2/R)c=T.refl;
-        else c=dif>.955?T.hi:dif>.87?T.mid:dif>.4?T.base:dif>-.05?T.sh:T.deep;
-        if(!edge&&c!==T.refl){
-          if(lk.pat==='caps')[[16,4,'#D9473B'],[20,7,'#3B7BD9'],[11,9,'#E8C43A'],[17,10,'#3BBF6A'],[22,10,'#D9473B'],[7,6,'#E8C43A']].forEach(q=>{if((x===q[0]||x===q[0]+1)&&(y===q[1]||y===q[1]+1))c=x===q[0]&&y===q[1]?mx(q[2],'#FFFFFF',.3):dif>-.05?q[2]:mx(q[2],'#000000',.3);});
-          else{const k=sigPatAt(lk.pat,x,y);
-            if(k==='t')c=dif>.4?T.base:T.sh;
-            else if(k==='w')c=mx(ac,'#FFFFFF',.7);
-            else if(k){const base=k==='l'?mx(ac,'#FFFFFF',.3):k==='d'?mx(ac,'#000000',.3):ac;c=dif>.87?mx(base,'#FFFFFF',.3):dif>.4?base:dif>-.05?mx(base,'#3A0848',.25):mx(base,'#3A0848',.45);}
-          }
-        }
-      }else{
-        if(edge)c=dx<-.45?B.lnL:dx>.45?B.lnR:B.lnB;
-        else if(dx+dy>.85&&d>1-2.8/R)c=B.rim;
-        else{const b2=dx*-.5+dy*-.12+nz*.86;c=b2>.6?B.w:b2>.5?B.l2:b2>.18?B.l:B.m;}
+    const dx=(x+.5-CX)/R,dy=(y+.5-CY)/R,d2=dx*dx+dy*dy;let c='';
+    if(d2<=1){
+      const n=[dx,dy,Math.sqrt(1-d2)],lat=dot(n,Pz),dif=dot(n,L);
+      let t=dif>.93?5:dif>.72?4:dif>.38?3:dif>.05?2:dif>-.25?1:0;
+      const lon=Math.atan2(dot(n,E2),dot(n,E1));
+      if(lat>.07){
+        /* marbling: wavy streaks across the shell */
+        const sd=(parseInt(top.slice(1),16)%997)/97;
+        const w=.78*Math.sin(lon*2.2+lat*7+sd+2.6*Math.sin(lat*5.1-lon*2.4+sd*1.7))+.22*Math.sin(lon*4.3-lat*9+2*Math.sin(lon*1.3+sd));
+        if(Math.abs(w)<.07&&t>0)t--; else if(w>.55&&w<.72&&t<5)t++;
+        let col=T[t];
+        const k=sigPatAt(lk.pat,lon,lat,x,y);
+        if(k==='t')col=T[t];
+        else if(k==='w')col=mx(ac,'#FFFFFF',.7);
+        else if(k)col=A[Math.max(0,Math.min(5,t+(k==='l'?1:k==='d'?-1:0)))];
+        if(lk.pat==='caps'){const cs=[[.0,.55,'#D9473B'],[.6,.35,'#3B7BD9'],[-.6,.42,'#E8C43A'],[.3,.75,'#3BBF6A'],[-.3,.25,'#D9473B'],[.9,.6,'#E8C43A']];cs.forEach(q=>{if(Math.hypot(lon-q[0],(lat-q[1])*2.2)<.15)col=t>=3?q[2]:mx(q[2],'#000000',.35);});}
+        c=col;
+      }else if(lat>-.07)c=t>=4?'#2E2E34':t>=3?'#1E1E22':'#111114';
+      else{
+        let tb=t;const w=Math.sin(lon*2.3-lat*9);if(w>.9&&tb<5)tb++;
+        c=K[tb>=5?4:tb];
+        if(dx>.6&&d2>.9&&dy>-.3)c=K[5];
       }
-    }else if(((fx-20)/10.5)**2+((fy-28.4)/2.6)**2<1&&fy>C+6)c='#9B9B9B';
-    row.push(c);}
-    P.push(row);}
+      const bd=dot(n,BT);
+      if(bd>.94){c=bd>.975?(bd>.99?'#9C9CA4':'#7C7C86'):'#26262C';if(bd>.975&&bd<.98)c='#55555E';const gl=dot(n,cross(BT,Pz));if(bd>.982&&Math.abs(gl)<.03)c='#5E5E68';}
+      /* sparkles near the highlight */
+      const sp=[[25,7],[28,11],[21,11]];
+      sp.forEach((q,i)=>{if(lat>.07&&((x===q[0]&&Math.abs(y-q[1])<=(i?1:2))||(y===q[1]&&Math.abs(x-q[0])<=(i?1:2))))c=mx(T[5],'#FFFFFF',.45);});
+    }
+    row.push(c);}P.push(row);}
   let out='';
   P.forEach((row,y)=>{let x=0;while(x<row.length){const c=row[x];let n=1;while(x+n<row.length&&row[x+n]===c)n++;
     if(c)out+=`<rect x="${x}" y="${y}" width="${n}" height="1" fill="${c}"/>`;x+=n;}});
   return SIG_PX[key]=out;
 }
-const sigSvgStr=(o,lbl,cls)=>`<svg class="${cls||'sigball'}" viewBox="0 0 34 32" shape-rendering="crispEdges" role="img" aria-label="${esc(lbl||'Custom ball')}">${sigPixels(o)}</svg>`;
+/* patterns on the shell, in its own longitude (0 = facing us) and latitude (0 = band, 1 = pole) */
+function sigPatAt(pat,lon,lat,x,y){
+  const fr=v=>v-Math.floor(v);
+  switch(pat){
+    case 'band':return Math.abs(lat-.3)<.035?(fr(lon*5)<.5?'l':''):Math.abs(lat-.42)<.025?'d':'';
+    case 'columns':{const f=fr(lon*6/Math.PI+.5);return lat<.7&&lat>.12&&f<.13?'a':Math.abs(lat-.72)<.04&&f<.3?'a':'';}
+    case 'honeycomb':{const u=lon*3,v=lat*9,row=Math.floor(v),o=(row%2)*.5,f=fr(u+o),g=fr(v);return g<.18||f<.1?'a':'';}
+    case 'flames':{const hgt=.28+.2*Math.abs(Math.sin(lon*4.5))+(Math.sin(lon*11)>.6?.1:0);return lat<hgt-.1?'l':lat<hgt?'a':'';}
+    case 'bolt':{const zz=.25+.18*(2*Math.abs(fr(lat*2.2)-.5));return lat>.15&&lat<.88&&Math.abs(lon-zz)<.13?'a':'';}
+    case 'waves':return Math.abs(lat-.35-.05*Math.sin(lon*9))<.035||Math.abs(lat-.6-.05*Math.sin(lon*9+1))<.035?'a':'';
+    case 'mask':{if(lat<.25||lat>.5)return '';const eye=Math.abs(lat-.38)<.06&&(Math.abs(lon+.3)<.12||Math.abs(lon-.3)<.12);return eye?'t':(lat<.28||lat>.47?'d':'a');}
+    case 'book':{if(lon<.1||lon>.75||lat<.3||lat>.75)return '';const edge=lon<.17||lon>.68||lat<.36||lat>.69;return edge?'d':(Math.abs(lat-.5)<.025||Math.abs(lat-.6)<.025)&&lon>.22&&lon<.6?'d':'a';}
+    case 'curtain':{if(lat>.78)return Math.sin(lon*14)>.7&&lat<.82?'':'a';if(Math.abs(lon)>1.0)return Math.sin(lon*18)>.5?'d':'a';return '';}
+    case 'door':{if(lon<.15||lon>.6||lat<.1||lat>.68)return '';return lon<.22||lon>.53||lat>.6?'a':(Math.abs(lon-.47)<.04&&Math.abs(lat-.35)<.04?'l':'');}
+    case 'chrome':return Math.abs(lon)<.08?'l':Math.abs(lon)<.14?'a':'';
+    case 'jewel':{const g=Math.hypot(lon-.45,(lat-.62)*1.6);return g<.12?'w':g<.3?(lon<.45?'l':'a'):'';}
+    case 'leaf':{const u=lon-.35,v=lat-.55,ru=u*.8+v*.6,rv=-u*.6+v*.8;const e=(ru/.32)**2+(rv/.14)**2;return e<1?(Math.abs(rv)<.02?'d':'a'):(Math.abs(rv)<.02&&ru<-.3&&ru>-.45?'d':'');}
+    case 'stars':{const pts=[[.2,.6],[.6,.45],[-.3,.5],[.45,.78],[-.1,.3],[.85,.3]];return pts.some(q=>Math.abs(lon-q[0])<.035&&Math.abs(lat-q[1])<.07||Math.abs(lat-q[1])<.02&&Math.abs(lon-q[0])<.12)?'l':'';}
+    case 'petals':{const pts=[[.2,.55],[.65,.4],[-.35,.45],[.45,.78]];return pts.some(q=>Math.hypot(lon-q[0],(lat-q[1])*1.8)<.1)?'a':'';}
+    default:return '';
+  }
+}
+const sigSvgStr=(o,lbl,cls)=>`<svg class="${cls||'sigball'}" viewBox="0 0 38 36" shape-rendering="crispEdges" role="img" aria-label="${esc(lbl||'Custom ball')}">${sigPixels(o)}</svg>`;
 function sigBallSvg(o,lbl){return raw(sigSvgStr(o,lbl));}
 /* the live preview beside a ball's design fields (GM Desk and the gallery editor) */
 function sigPrevDom(){
