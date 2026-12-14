@@ -160,6 +160,7 @@ function sigPixels(o){
   return SIG_PX[key]=out;
 }
 /* patterns on the shell, in its own longitude (0 = facing us) and latitude (0 = band, 1 = pole) */
+const SIG_BTN_X=27.03;   /* the button's centre across the picture (CX + R × BT.x in sigPixels) */
 function sigPatAt(pat,lon,lat,x,y){
   const fr=v=>v-Math.floor(v);
   switch(pat){
@@ -178,9 +179,9 @@ function sigPatAt(pat,lon,lat,x,y){
     case 'leaf':{const u=lon-.35,v=lat-.55,ru=u*.8+v*.6,rv=-u*.6+v*.8;const e=(ru/.32)**2+(rv/.14)**2;return e<1?(Math.abs(rv)<.02?'d':'a'):(Math.abs(rv)<.02&&ru<-.3&&ru>-.45?'d':'');}
     case 'stars':{const pts=[[.2,.6],[.6,.45],[-.3,.5],[.45,.78],[-.1,.3],[.85,.3]];return pts.some(q=>Math.abs(lon-q[0])<.035&&Math.abs(lat-q[1])<.07||Math.abs(lat-q[1])<.02&&Math.abs(lon-q[0])<.12)?'l':'';}
     case 'tusks':{   /* two crescent blades sweeping up from the band, tipped in the second colour (Tessa's ball) */
-      const u0=lon*Math.sqrt(Math.max(0,1-lat*lat));
+      const u0=(x+.5-SIG_BTN_X)/17*1.6;   /* measured across the picture from the button, so both tusks show evenly either side of it */
       const cres=(cx,sx)=>{const u=(u0-cx)*sx,a=Math.hypot(u,lat-.1),b=Math.hypot(u-.2,lat-.24);return a<.8&&b>.66&&lat>.12&&lat<.92?(lat>.7?'r':'a'):'';};
-      return cres(-.08,1)||cres(.16,-1);}
+      return cres(.25,1)||cres(-.25,-1);}
     case 'plaid':{   /* farm flannel: wide cream bands both ways, darker where they cross, thin second-colour lines between (Iris's Growlithe) */
       if(lat<.08)return '';
       const u=fr(lon*Math.sqrt(Math.max(0,1-lat*lat))*1.5+.08),v=fr(lat*1.9+.05);
