@@ -50,6 +50,13 @@ const seedEv=S=>{S['meta/conditions']={date:'2026-07-10',ev:[{k:'ln1',n:'Lantern
   ok(lan&&lan.pl==='hearthome-city'&&asc&&asc.to==='2026-05-07'&&ev.filter(e=>/shrine day\)/.test(e.n)).length===12,'twelve shrine days and the Coronet Ascent');
   ok(/Drifloon won't rise/.test(((await get(p,'gm/dash'))||{}).evn[lan.k]||''),'GM notes go to gm/dash');
   ok(!/Drifloon won't rise/.test(JSON.stringify(await get(p,'meta/conditions'))),'and stay out of the shared record');
+  const tn=ev.filter(e=>e.c==='tourney'),hw=ev.find(e=>e.n==='Halfway Cup'),mud=ev.find(e=>e.n==='Great Marsh Mud Cup');
+  ok(tn.length===12&&tn.every(e=>e.y&&/Rules:/.test(e.ds)&&/Heats:/.test(e.ds)&&/Prizes:/.test(e.ds)&&e.pl),'twelve battle tournaments, each with rules, heats and prizes and a place');
+  ok(hw&&hw.d==='2026-01-02'&&hw.to==='2026-01-04'&&hw.pl==='battle-resort-fight-area'&&mud&&mud.pl==='pastoria-city','the Halfway Cup runs Jan 2 to 4 at the Fight Area');
+  ok(/Ilya Moreau/.test(((await get(p,'gm/dash'))||{}).evn[hw.k]||'')&&!/Ilya Moreau/.test(JSON.stringify(await get(p,'meta/conditions'))),'tournament GM notes stay with the GM');
+  ok(await p.evaluate(()=>clCatOf({n:'Ladder Finals'})==='tourney'&&clCatOf({n:'Lily Cup'})==='contest'&&clCatOf({n:'Lily of the Valley Conference'})==='league'),'older events are sorted into Tournaments, Contests and League by name');
+  ok(/Tournaments/.test(await txt(p)),'the Tournaments category shows on the calendar');
+  ok(await p.evaluate(()=>['tleague','ttown','tfinal','ttop4'].map(k=>(RK_EVENTS.find(x=>x[0]===k)||[])[2]).join()==='20,10,8,4'),'the Gym board has tournament results worth 20, 10, 8 and 4');
   ok(!errs.length,'no page errors (preset): '+errs.join(' | '));
   await b.close();
   // a player sees the description and never the note
