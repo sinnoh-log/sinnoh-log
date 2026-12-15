@@ -1338,3 +1338,10 @@ An in-world social network the GM runs. It is called **Chatter** to start (renam
 - **Trending** lists the hashtags of live posts, weighted by heat. Search finds posts, #tags and @handles; tapping a name opens that account's posts and bio.
 - **Starter pack.** 20 accounts and 28 draft posts for opening week (season opening, the Solaceon send-off and raid, #FindWobble, Lantern Night, Hearthome), each with a GM note saying when to post it. Two Poketch statements cover both outcomes at the Ruins: post one and delete the other. They stay drafts until you publish them.
 - *Where it is kept:* your feed (accounts, every post, drafts, notes, heat) is in `gm/feed`, which only you can read; clip stills in `gm/sni_…`. The table's copy is `meta/feed`, which only you can write: while the feed is shown it holds the live posts without your notes, and while hidden only the platform's name. A shown clip's still is copied to `mapimg/sn_…`. A player's likes, reposts and sent posts are a field (`sn`) on their own trainer sheet. **No change to the database rules.** `tests/t_feed.js` checks it.
+
+## Shared saves can't wipe the calendar or the rankings (Update 92)
+
+- Shared records such as `meta/conditions` (the calendar's events, the Today bar, the trip and both rankings boards) are saved whole from the page's own copy. If a save happened before that copy had arrived from the database, the empty copy replaced everything: the GM's own calendar events, the field trainers and the rivals were lost.
+- Now a page remembers which records it has received. Until a record has arrived, a save **merges** into what is stored instead of replacing it, so nothing already saved is lost. Once it has arrived, saves work as before.
+- **Add Sinnoh's yearly calendar** waits ("The calendar is still loading") until the calendar has arrived.
+- `tests/t_guard.js` checks it (and fails on the old code).

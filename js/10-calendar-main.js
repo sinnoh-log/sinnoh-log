@@ -1134,6 +1134,7 @@ function clAct(b){
     case 'cl_catall':S.ui.clf.cats={};render();break;
     case 'cl_preset':{
       if(!gm)break;
+      if(!LOADED.has('cd|conditions')){toast('The calendar is still loading. Try again in a moment.');break;}
       const y=(clToday()||clStart()||CL_YEAR+'-01-01').slice(0,4),ev=clEvents().slice();
       const have=n=>ev.some(e=>e.n.toLowerCase()===n.toLowerCase())||(n==='Lily of the Valley Conference'&&ev.some(clIsConf))||(n==='Grand Festival (Festival Week)'&&ev.some(clIsFest));
       let n=0;
