@@ -70,8 +70,9 @@ const NAV=[
   ['World',[['people','People'],['leads','Leads'],['map','Map']]],
   ['Table',[['trainer','Trainer'],['pokemon','Pokémon'],['dex','Pokédex'],['battle','Battle'],['moves','Moves'],['contest','Contests'],['rank','Rankings'],['shop','Shop']]]
 ];
-const GM_NAV=['Game Master',[['dash','GM Dashboard'],['gm','GM Desk'],['npc','NPC Trainers']]];
-const PAGE_LABEL={cal:'Calendar',overview:'Overview',journal:'Journal',timeline:'Timeline',people:'People',leads:'Leads',map:'Map',place:'Place',trainer:'Trainer sheet',pokemon:'Pokémon',dex:'Pokédex',battle:'Battle',moves:'Moves',contest:'Contests',rank:'Rankings',shop:'Shop',dash:'GM Dashboard',gm:'GM Desk',npc:'NPC Trainers',account:'Account'};
+const GM_NAV=['Game Master',[['dash','GM Dashboard'],['gm','GM Desk'],['npc','NPC Trainers'],['sig','Balls & seals']]];
+const FEED_NAME_DEF='Chatter';
+const PAGE_LABEL={cal:'Calendar',overview:'Overview',journal:'Journal',timeline:'Timeline',people:'People',leads:'Leads',map:'Map',place:'Place',trainer:'Trainer sheet',pokemon:'Pokémon',dex:'Pokédex',battle:'Battle',moves:'Moves',contest:'Contests',rank:'Rankings',sig:'Balls & seals',feed:'Feed',shop:'Shop',dash:'GM Dashboard',gm:'GM Desk',npc:'NPC Trainers',account:'Account'};
 const PIN_KINDS=[['place','Place'],['party','Party'],['danger','Danger'],['lead','Lead']];
 const AWARD_TYPES=['Gym Badge','Trial Medal','Frontier Symbol','Contest Ribbon','Certificate','Emblem of Recognition','Loyal Partner','Moment of Destiny','Other'];
 
@@ -117,7 +118,7 @@ const S={
   ready:false,noDb:false,db:null,user:null,dl:null,
   me:{id:null,admin:false,canWrite:true},
   tab:'overview',viewUid:null,
-  megaOk:{},battle:{},battleGm:{},trainers:{},pokemon:{},people:{},journal:{},leads:{},notes:{},meta:Object.assign({},DEF_META),gmLoy:{},gmNpc:{},gmNt:{},npcPub:{},shopPub:{},shopGm:{},roadGm:{},teamGm:{},dashGm:{},contest:{},contestGm:{},eggPub:{},
+  megaOk:{},battle:{},battleGm:{},trainers:{},pokemon:{},people:{},journal:{},leads:{},notes:{},meta:Object.assign({},DEF_META),gmLoy:{},gmNpc:{},gmNt:{},npcPub:{},shopPub:{},shopGm:{},roadGm:{},teamGm:{},dashGm:{},contest:{},contestGm:{},eggPub:{},feedGm:{},feedPub:{},snImgGm:{},
   awards:{},timeline:{},pins:{},banner:{},cond:{},places:{},gmPl:{},placeId:null,members:{},invite:null,mapChunks:{},mapSrc:'',room:null,peers:[],avatars:{},
   pick:null,names:{},save:{cls:'',text:'Saved'},rolls:[],_tsig:'',
   ui:{open:{},flip:{},sheetTab:'',lbx:null,adv:'normal',q:{},f:{places:'all'},zoom:1,mapSub:'places',sub:'party',confirm:null,writeFail:false,rollHidden:false,toTop:false,pinMode:'',selPin:null,navOpen:false,inv:{code:null},acct:{name:null,msg:''},delT:{uid:null,text:''},pop:null,megaPop:null,
@@ -187,7 +188,7 @@ const PD_BY={};PD.forEach(f=>{PD_BY[f.id]=f;});
 const PLACES=PD.map(f=>f.name).sort();
 
 /* ---------- store: refs, local copies, write queue ---------- */
-const SET_ALWAYS=new Set(['meta','gl','gn','bn','pl','gp','mg','bt','gb','gt','np','bm','bg','sh','sg','gr','gf','gd','cd','cs','cg','eg']);
+const SET_ALWAYS=new Set(['meta','gl','gn','bn','pl','gp','mg','bt','gb','gt','np','bm','bg','sh','sg','gr','gf','gd','cd','cs','cg','eg','gs','fd']);
 function refFor(sc,id){
   const db=S.db;
   switch(sc){
@@ -222,6 +223,8 @@ function refFor(sc,id){
     case 'cs':return db.collection('meta').doc('contest');
     case 'cg':return db.collection('gm').doc('contest');
     case 'eg':return db.collection('meta').doc('eggs');
+    case 'gs':return db.collection('gm').doc('feed');
+    case 'fd':return db.collection('meta').doc('feed');
   }
 }
 function getLocal(sc,id){
@@ -257,6 +260,8 @@ function getLocal(sc,id){
     case 'cs':return S.contest;
     case 'cg':return S.contestGm;
     case 'eg':return S.eggPub;
+    case 'gs':return S.feedGm;
+    case 'fd':return S.feedPub;
   }
 }
 function putLocal(sc,id,d){
@@ -292,6 +297,8 @@ function putLocal(sc,id,d){
     case 'cs':S.contest=d;break;
     case 'cg':S.contestGm=d;break;
     case 'eg':S.eggPub=d;break;
+    case 'gs':S.feedGm=d;break;
+    case 'fd':S.feedPub=d;break;
   }
 }
 function dropLocal(sc,id){
@@ -371,7 +378,7 @@ function withPending(sc,id,d){
 function edit(sc,id,path,v){
   let doc=getLocal(sc,id);
   if(!doc){
-    if(sc==='gl'||sc==='gn'||sc==='pl'||sc==='gp'||sc==='mg'||sc==='bt'||sc==='gb'||sc==='np'||sc==='bm'||sc==='sh'||sc==='sg'||sc==='gr'||sc==='gf'||sc==='gd'||sc==='cd'||sc==='cs'||sc==='cg'||sc==='eg'){doc={};putLocal(sc,id,doc);}
+    if(sc==='gl'||sc==='gn'||sc==='pl'||sc==='gp'||sc==='mg'||sc==='bt'||sc==='gb'||sc==='np'||sc==='bm'||sc==='sh'||sc==='sg'||sc==='gr'||sc==='gf'||sc==='gd'||sc==='cd'||sc==='cs'||sc==='cg'||sc==='eg'||sc==='gs'||sc==='fd'){doc={};putLocal(sc,id,doc);}
     else return;
   }
   const parts=path.split('.');
@@ -383,6 +390,7 @@ function edit(sc,id,path,v){
   if(sc==='gt'&&(top==='name'||top==='place'))ntSyncRank(id);
   if(sc==='t'&&top==='badges')ntBadgeChanged();
   if(sc==='gd'&&top==='eggs')egPubSoon();
+  if(sc==='gs')snPubSoon();   /* Update 91: the feed's table copy follows the GM's */
 }
 function newDoc(sc,id,doc){putLocal(sc,id,doc);save(sc,id,doc,{create:true});}
 async function removeDoc(sc,id){
@@ -466,6 +474,11 @@ function startWatches(){
     else if(!Q.has('eg|eggs'))S.eggPub={};
     egPubSoon();
   },'eggs');
+  /* the in-world social feed (Update 91): what the table sees of the GM's feed in gm/feed */
+  watch(db.collection('meta').doc('feed'),s=>{
+    if(s.exists)S.feedPub=withPending('fd','feed',s.data());
+    else if(!Q.has('fd|feed'))S.feedPub={};
+  },'feed');
   watch(db.collection('meta').doc('npcs'),s=>{
     if(s.exists)S.npcPub=withPending('np','npcs',s.data());
     else if(!Q.has('np|npcs'))S.npcPub={};
@@ -495,7 +508,7 @@ function startWatches(){
   if(S.me.admin){
     watch(db.collection('gm'),s=>{
       const loy={},npc={},gpl={},gnt={},bch={};
-      let gbat=null,gbm=null,gsh=null,grd=null,gtm=null,gds=null,gct=null;
+      let gbat=null,gbm=null,gsh=null,grd=null,gtm=null,gds=null,gct=null,gfd=null;const sni={};
       s.docs.forEach(d=>{
         if(d.id==='battle')gbat=withPending('gb','battle',d.data());
         else if(d.id==='shops')gsh=withPending('sg','shops',d.data());
@@ -503,6 +516,8 @@ function startWatches(){
         else if(d.id==='teams')gtm=withPending('gf','teams',d.data());
         else if(d.id==='dash')gds=withPending('gd','dash',d.data());
         else if(d.id==='contest')gct=withPending('cg','contest',d.data());
+        else if(d.id==='feed')gfd=withPending('gs','feed',d.data());
+        else if(d.id.indexOf('sni_')===0)sni[d.id.slice(4)]=d.data().d||'';
         else if(d.id==='bmap')gbm=withPending('bg','bmap',d.data());
         else if(d.id.indexOf('bmi_')===0)bch[+d.id.slice(4)]=d.data();
         else if(d.id.indexOf('loy_')===0)loy[d.id.slice(4)]=withPending('gl',d.id.slice(4),d.data());
@@ -522,9 +537,11 @@ function startWatches(){
       if(gtm)S.teamGm=gtm;else if(!Q.has('gf|teams'))S.teamGm={};
       if(gds)S.dashGm=gds;else if(!Q.has('gd|dash'))S.dashGm={};
       if(gct)S.contestGm=gct;else if(!Q.has('cg|contest'))S.contestGm={};
+      if(gfd)S.feedGm=gfd;else if(!Q.has('gs|feed'))S.feedGm={};
+      S.snImgGm=Object.assign(sni,snImgPending());
       if(!S.gmIn)setTimeout(()=>{try{grEnsure();}catch(e){}},2500);
       S.gmIn=true;   /* the GM's own documents have arrived at least once */
-      shPubSoon();egPubSoon();
+      shPubSoon();egPubSoon();snPubSoon();
       S.bmGmCh=bch;
       bmAssembleGm();
     },'gm');

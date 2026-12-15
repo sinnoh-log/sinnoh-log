@@ -1709,7 +1709,7 @@ function rollOnce(){
 }
 
 /* ---------- page chrome ---------- */
-const navGroups=()=>{const g=S.me.admin?NAV.concat([GM_NAV]):NAV;return CFG?g.concat([['You',[['account','Account']]]]):g;};
+const navGroups=()=>{const g=snNav(S.me.admin?NAV.concat([GM_NAV]):NAV);return CFG?g.concat([['You',[['account','Account']]]]):g;};
 function tabCount(k){
   if(k==='people')return pplItems().length;
   if(k==='timeline')return S.me.admin?tlSuggest().length:0;
@@ -1717,12 +1717,13 @@ function tabCount(k){
   if(k==='contest')return S.contest&&S.contest.on?'LIVE':0;
   if(k==='dex')return S.me.admin?dxSuggest().length:0;
   if(k==='dash')return S.me.admin?dashReminders().length:0;
+  if(k==='feed')return snNavCount();
   if(k==='leads')return entriesOf(S.leads).filter(l=>!l.status||l.status==='open'||l.status==='chasing').length;
   return 0;
 }
 function headerHtml(){
   const m=S.meta;
-  const t=PAGE_LABEL[S.tab]||'Overview';
+  const t=S.tab==='feed'?snName():PAGE_LABEL[S.tab]||'Overview';
   return h`<button class="btn sm menu-btn" data-act="menu" aria-expanded="${String(!!S.ui.navOpen)}" aria-controls="side">Menu</button>
     <div class="bar-t"><p class="eyebrow">${m.campaign}</p>${S.tab==='overview'?h`<p class="bar-title">${t}</p>`:h`<h1 class="bar-title">${t}</h1>`}</div>
     <div class="bar-r">${onlineHtml()}<button class="btn sm ghost themebtn" data-act="theme" aria-label="${themeEff()==='dark'?'Switch to the day theme':'Switch to the night theme'}" title="${themeEff()==='dark'?'Day theme':'Night theme'}">${themeEff()==='dark'?ICON_SUN:ICON_MOON}</button>${S.me.admin?h`<span class="chip gm">GM</span>`:''}<span class="chip">Session ${num(m.session)||1}</span><span id="savestate" class="save ${S.save.cls}" aria-live="polite">${S.save.text}</span></div>`;
@@ -1745,7 +1746,7 @@ function mainHtml(){
   if(S.noDb)return emptyState('This tracker needs a signed-in view','Open it from your claude.ai link while signed in. The shared table is stored with the page, so it cannot load anywhere else.');
   if(!S.ready)return h`<p class="loading">OPENING THE TABLE…</p>`;
   if(S.mapWin)return bmWinHtml();
-  const views={cal:calTab,overview:overviewTab,journal:journalTab,timeline:timelineTab,people:peopleTab,leads:leadsTab,map:mapTab,place:placeTab,trainer:trainerTab,pokemon:pokemonTab,dex:dexTab,battle:battleTab,moves:mvxTab,contest:ctTab,rank:rkTab,shop:shopTab,dash:dashTab,gm:gmTab,npc:npcTab,account:accountTab};
+  const views={cal:calTab,overview:overviewTab,journal:journalTab,timeline:timelineTab,people:peopleTab,leads:leadsTab,map:mapTab,place:placeTab,trainer:trainerTab,pokemon:pokemonTab,dex:dexTab,battle:battleTab,moves:mvxTab,contest:ctTab,rank:rkTab,sig:sigTab,feed:snTab,shop:shopTab,dash:dashTab,gm:gmTab,npc:npcTab,account:accountTab};
   let tab=S.tab;
   if((tab==='gm'||tab==='npc'||tab==='dash')&&!S.me.admin)tab='overview';
   if(tab==='account'&&!CFG)tab='overview';
@@ -1983,6 +1984,8 @@ function act(b,e){
   if(d.act&&d.act.indexOf('br_')===0){brAct(b);return;}
   if(d.act&&d.act.indexOf('eg_')===0){egAct(b);return;}
   if(d.act&&d.act.indexOf('fac_')===0){facAct(b);return;}
+  if(d.act&&d.act.indexOf('sig_')===0){sigAct(b);return;}
+  if(d.act&&d.act.indexOf('sn_')===0){snAct(b);return;}   /* Update 91: the social feed */   /* Update 90: custom balls and seals */
   if(d.act==='zn_load'){znLoad();return;}
   if(d.act&&d.act.indexOf('fg_')===0){fgAct(b);return;}
   if(d.act==='ag_roll'){S.ui.agRoll=1+Math.floor(Math.random()*20);render();return;}
@@ -2332,6 +2335,8 @@ document.addEventListener('input',e=>{
     if(k[0]==='clf'&&k[1]==='q'){clListRefresh();return;}
     if(k[0]==='cse'&&k[1]==='q'){cseFilterDom();return;}
     if(k[0]==='rk'&&k[1]==='q'){rkListRefresh();return;}
+    if(k[0]==='sig'&&k[1]==='q'){sigFilterDom();return;}   /* Update 90: the famous gallery's search */
+    if((k[0]==='sig'||k[0]==='sige')&&['c','a','a2','bd','pat','bot'].includes(k[1])){sigPrevDom();return;}   /* the ball's live preview */
     if(k[0]==='cc'&&('nr' in t.dataset)){S.ui.cc.res=null;document.querySelectorAll('.ccres').forEach(el=>{el.innerHTML=ccResult();});return;}
     if(!('nr' in t.dataset))render();
   }
@@ -2391,6 +2396,7 @@ document.addEventListener('change',async e=>{
     let late='';
     if(parts[0]==='map'){if(!(await uploadMap(f)))late='Map saved. Its shape does not match the Sinnoh map, so hover highlights are off.';}
     else if(parts[0]==='bmap'){if(S.me.admin)await bmUpload(f);}
+    else if(parts[0]==='snimg'){if(S.me.admin)await snImgUpload(parts[1],f);}
     else if(parts[2]==='imgs'&&GAL_MAX[parts[0]]){const r=await fileToImage(f,{max:pk.max||640,cap:pk.cap});if(galAdd(parts[0],parts[1],r.url)){late=await picStore(f,r.url);}else late='That card already holds the most pictures. Remove one first.';}
     else{const r=await fileToImage(f,{w:pk.w,h:pk.h,max:pk.max||undefined,cap:pk.cap});const gd=GAL_MAX[parts[0]]&&parts[2]==='img'?galDoc(parts[0],parts[1]):null;const was=gd&&gd.img;edit(parts[0],parts[1],parts[2],r.url);if(gd){picDrop(was);late=await picStore(f,r.url);}if(GAL_MAX[parts[0]]&&parts[2]==='img'){edit(parts[0],parts[1],'imgc',{x:50,y:50,z:1});}if(parts[0]==='gt')ntPublish(parts[1]);}
     if(!Q.size)setStatus('saved');

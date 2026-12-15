@@ -122,7 +122,7 @@ function heroHtml(){
 /* phone home: app tiles (Update 30); hidden on wide screens by CSS */
 const TILES=[['trainer','Trainer'],['pokemon','Pokémon'],['dex','Pokédex'],['map','Map'],['journal','Journal'],['people','People'],['leads','Leads'],['battle','Battle'],['moves','Moves'],['contest','Contests'],['shop','Shop']];
 function appTiles(){
-  const tl=TILES.concat(S.me.admin?[['dash','GM Dashboard'],['npc','NPCs'],['gm','GM Desk']]:[]);
+  const tl=TILES.concat(snCanSee()?[['feed',snName()]]:[]).concat(S.me.admin?[['dash','GM Dashboard'],['npc','NPCs'],['gm','GM Desk']]:[]);
   return h`<nav class="apptiles" aria-label="Apps">${tl.map(([k,l])=>h`<button class="at" data-act="tab" data-tab="${k}"><span class="atic" aria-hidden="true"></span><b>${l}</b>${tabCount(k)?h`<span class="n">${tabCount(k)}</span>`:''}</button>`)}</nav>`;
 }
 function overviewTab(){
@@ -606,10 +606,11 @@ function monCard(uid,m,ro,pos,len){
   return h`<article class="mon ${open?'open':''} ${mon?'mega':''} ${pop?'megapop':''} ${epop?'evopop':''}" ${typeVars(m)}>
     <div class="mh">
       <div class="mt"><div class="spr">${monPic(m)}</div><div class="mtx"><h3>${mName(m)}</h3>
-        <p class="sub">${[m.nick&&spLabel?spLabel:'',m.ball?h`${itemMini(m.ball)}${m.ball}`:'',m.item?h`${itemMini(m.item)}holding ${m.item}`:''].filter(x=>x!=='').map((b,i)=>h`${i?' · ':''}${b}`)}</p>
+        <p class="sub">${[m.nick&&spLabel?spLabel:'',m.ball||(m.cball&&m.cball.h)?h`${sigBallMini(m)}${m.ball||'Custom ball'}`:'',m.item?h`${itemMini(m.item)}holding ${m.item}`:''].filter(x=>x!=='').map((b,i)=>h`${i?' · ':''}${b}`)}</p>
         <div class="types">${typeChips(m)}${genPill(m.gender)}${m.shiny===true?h`<span class="pill shiny"><span aria-hidden="true">✦</span> Shiny</span>`:''}${mon?h`<span class="pill mega">Mega</span>`:''}${m.status?h`<span class="pill status">${m.status}</span>`:''}${stgPills(m)}${loy!==null?h`<span class="pill gm">Loyalty ${loy}</span>`:''}</div></div>
         <button class="btn sm" data-act="toggle" data-key="${key}" aria-expanded="${String(open)}">${open?'Close':'Open'}</button></div>
       <div class="hpline">${hpBar(m.hp)}<span class="mono">${num(m.hp&&m.hp.cur)}/${num(m.hp&&m.hp.max)}</span></div>
+      ${sigMonHtml(uid,m)}
       ${open?'':h`<p class="movesum">${(m.moves||[]).map(x=>x.name).filter(Boolean).join(' · ')||'No moves listed yet'}</p>`}
     </div>
     ${open?monBody(uid,m,ro,pos,len):''}
@@ -1093,6 +1094,7 @@ function gmTab(){
   ${awardForm()}${awardHistory()}
   ${megaDesk()}
   ${giveDesk()}
+  ${sigDesk()}
   ${evoDesk()}${evoLogDesk()}${ptaDesk()}${lnDesk()}${encDesk()}${ccDesk()}${agDesk()}
   <section class="panel"><div class="ph"><h2>Party snapshot</h2></div>
     <p>${top?h`Highest badge count: <b class="mono">${top[1]}</b> (${tName(S.trainers[top[0]])}).`:'No trainers yet.'}</p>
