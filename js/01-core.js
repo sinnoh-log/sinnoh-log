@@ -357,7 +357,7 @@ async function flush(key,sc,id){
     const ref=refFor(sc,id);
     const full=getLocal(sc,id);
     const clean=full?JSON.parse(JSON.stringify(full)):null;
-    if(whole){if(clean)await ref.set(clean);}
+    if(whole){if(clean){if(q.create||LOADED.has(key))await ref.set(clean);else await ref.set(clean,{merge:true});}}
     else{
       try{await ref.update(patch);}
       catch(e){if(e&&e.code==='invalid_argument'&&clean){await ref.set(clean);}else throw e;}
@@ -369,7 +369,11 @@ async function flush(key,sc,id){
   else Q.delete(key);
   if(!Q.size)setStatus('saved');
 }
+/* docs this page has had from the database at least once (Update 92). A shared doc is saved whole from the local copy;
+   until that copy has come from the database it may be empty, so a save then merges instead of replacing what is there. */
+const LOADED=new Set();
 function withPending(sc,id,d){
+  LOADED.add(sc+'|'+id);
   const base=Object.assign({},d);
   const q=Q.get(sc+'|'+id);
   if(q)Object.assign(base,q.inflight||{},q.patch);
@@ -453,7 +457,7 @@ function startWatches(){
   },'banner');
   watch(db.collection('meta').doc('conditions'),s=>{
     if(s.exists)S.cond=withPending('cd','conditions',s.data());
-    else if(!Q.has('cd|conditions'))S.cond={};
+    else{LOADED.add('cd|conditions');if(!Q.has('cd|conditions'))S.cond={};}
   },'conditions');
   watch(db.collection('meta').doc('mega'),s=>{
     if(s.exists)S.megaOk=withPending('mg','mega',s.data());
