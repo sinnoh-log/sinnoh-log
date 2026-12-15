@@ -33,7 +33,9 @@ function dashWeekDue(b){
   if(lw===today)return 'today';
   return last&&clParse(last)?'late':'';
 }
-const dashEggLeft=e=>{const t=clToday();return t&&clParse(e.due)?clDiff(t,e.due):num(e.days);};
+/* days to go: from the calendar when there is a date and the egg has a due day; otherwise the count the GM last set (left),
+   or the whole hatch time (days) for an egg nobody has moved */
+const dashEggLeft=e=>{const t=clToday();if(t&&clParse(e.due))return clDiff(t,e.due);return e.left!=null&&e.left!==''?num(e.left):num(e.days);};
 /* daily move uses: [spent, total] across a Pokémon's limited moves */
 function dashUses(m){
   let used=0,tot=0;

@@ -3,7 +3,7 @@
 /* ---------- Eggs players can see (Update 78) ----------
    The GM's egg list stays in gm/dash (eggs [{k, uid, sp, gender, due, days, at, ts, from, note, show,
    nat {n, up, down}, mv [move names], fill}]), so the species stays
-   secret. A copy for the table goes to meta/eggs (eggs [{k, uid, due, days, at, ts, from, note, sp?, gender?}]); sp and gender are there only
+   secret (left: days to go the GM set by hand, used when the calendar has no date). A copy for the table goes to meta/eggs (eggs [{k, uid, due, days, left?, at, ts, from, note, sp?, gender?}]); sp and gender are there only
    when the GM ticked "Tell them what's inside". The GM gives an egg from the GM Desk (Give a Pokémon, "as an egg") or the
    GM Dashboard; the player sees it on their Pokémon page and in the Overview feed, counting down with the calendar.
    Hatching stays with the GM: it hands over the Pokémon, filled in from the Pokédex. Update 79: the GM can set the nature
@@ -22,6 +22,7 @@ const egOf=uid=>egList().filter(e=>e&&e.uid===uid);
 function egPubList(){
   return dashEggs().filter(e=>e&&e.uid).map(e=>{
     const o={k:String(e.k),uid:String(e.uid),due:String(e.due||''),days:Math.max(0,Math.round(num(e.days))),at:String(e.at||''),ts:num(e.ts),from:String(e.from||''),note:String(e.note||'')};
+    if(e.left!=null&&e.left!=='')o.left=Math.max(0,Math.round(num(e.left)));
     if(e.show){o.sp=String(e.sp||'');if(e.gender)o.gender=String(e.gender);}
     if(e.show||e.hint){const L=eggLook(e.sp);if(L)o.look=L;}   /* the egg's own design (Update 80), only when it may give the species away */
     return o;
@@ -60,12 +61,19 @@ function eggAdd(o){
     +(typed?'':(auto?' (from the Pokédex)':' (no hatch time in the Pokédex, so 10)'))+(today?'':'. Set a date on the Calendar so it counts down by itself')+'. They can see it on their Pokémon page.',true);
   return true;
 }
-/* move an egg's hatch day: by the calendar when it has a due date, else its day count */
+/* move an egg's hatch day by n (−1 sooner, +1 later), always from what the card shows now, so the count and the bar follow.
+   With a calendar date the due day is set from today; with none the count is kept in left (and any due day moves with it).
+   days, the whole hatch time the bar is measured against, only grows (when the egg is put back past it), so sooner fills the bar (Update 93). */
 function eggShift(k,n){
+  const t=clToday();
   edit('gd','dash','eggs',dashEggs().map(x=>{
     if(x.k!==k)return x;
-    if(clParse(x.due))return Object.assign({},x,{due:clAdd(x.due,n)});
-    return Object.assign({},x,{days:Math.max(0,Math.round(num(x.days))+n)});
+    const now=Math.max(0,Math.round(dashEggLeft(x))),left=Math.max(0,now+Math.round(num(n)));
+    const y=Object.assign({},x);
+    if(t){y.due=clAdd(t,left);delete y.left;}
+    else{y.left=left;if(clParse(x.due))y.due=clAdd(x.due,left-now);}
+    y.days=Math.max(Math.round(num(x.days)),left);
+    return y;
   }));
 }
 
@@ -147,7 +155,7 @@ function egEditor(e){
 /* ----- the egg itself: a small picture, spotted, that wobbles when it is ready ----- */
 function eggArt(ready,look){return raw(eggSvg(look,ready));}   /* js/09h-egg-art.js */
 function eggCard(e,gm){
-  const left=dashEggLeft(e),tot=Math.max(1,num(e.days)),ready=left<=0;
+  const left=dashEggLeft(e),tot=Math.max(1,num(e.days),left),ready=left<=0;
   const pct=clamp(Math.round(100*(tot-Math.max(0,left))/tot),0,100);
   const sp=String(e.sp||'');
   const title=sp&&(e.show||!gm)?sp+' egg':'Mystery egg';

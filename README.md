@@ -1345,3 +1345,10 @@ An in-world social network the GM runs. It is called **Chatter** to start (renam
 - Now a page remembers which records it has received. Until a record has arrived, a save **merges** into what is stored instead of replacing it, so nothing already saved is lost. Once it has arrived, saves work as before.
 - **Add Sinnoh's yearly calendar** waits ("The calendar is still loading") until the calendar has arrived.
 - `tests/t_guard.js` checks it (and fails on the old code).
+
+## Egg −1 day / +1 day always moves the count and the bar (Update 93)
+
+- On an egg card (the trainer's Pokémon page), **−1 day** and **+1 day** now always start from the days the card shows, so the number and the bar change every time.
+- Before, they could do nothing visible: an egg with a due day kept counting from its hatch time when the calendar had no date (the buttons moved the hidden due day), an overdue egg stayed "Ready to hatch!" however often +1 was pressed, and the bar of an egg given with no calendar date never filled.
+- With a calendar date, the due day is set from today. Without one, the count is kept on the egg (`left`, also in the players' copy) and any due day moves with it. The bar's full length only grows, so pressing −1 fills it.
+- `tests/t_eggday.js` checks it.
