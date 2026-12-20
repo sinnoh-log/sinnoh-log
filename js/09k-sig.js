@@ -93,7 +93,7 @@ const SIG_PX={};
 const SIG_PATS=[['plain','Plain',''],['band','Engraved band','#F3D9A4'],['columns','Columns','#E8C14A'],['honeycomb','Honeycomb','#7A4A12'],
   ['flames','Flames','#FFB02E'],['bolt','Lightning bolt','#FFE14A'],['waves','Waves','#E8F6FF'],['mask','Mask band','#F5D23C'],['book','Bookplate','#E9DFC4'],
   ['curtain','Stage curtain','#C9A0E8'],['door','Stage door','#C79A3A'],['stars','Stars','#FFF2A8'],['leaf','Leaf','#B8E07A'],
-  ['petals','Petals','#FFB3D9'],['tusks','Tusk crescents','#F2E8D0'],['plaid','Farm plaid','#F6E7C8'],['wings','Folded wings','#B8C0CC'],['luxury','Luxury stripe','#E8B830'],['great','Great Ball flaps','#E8402E'],['ultra','Ultra Ball bars','#F2C230'],['timer','Rings','#D8402E'],['master','Master Ball','#E060B8'],['dusk','Dusk windows','#3FAF3F'],['clock','Timer Ball','#E0502A'],['jewel','Jewel','#F09BD9'],['chrome','Chrome stripe','#E4E8F0'],['caps','Bottle caps','']];
+  ['petals','Petals','#FFB3D9'],['tusks','Tusk crescents','#F2E8D0'],['plaid','Farm plaid','#F6E7C8'],['wings','Folded wings','#B8C0CC'],['luxury','Luxury stripe','#E8B830'],['great','Great Ball flaps','#E8402E'],['ultra','Ultra Ball bars','#F2C230'],['timer','Rings','#D8402E'],['master','Master Ball','#E060B8'],['dusk','Dusk windows','#3FAF3F'],['clock','Timer Ball','#E0502A'],['heal','Heal swirl','#F6E8C8'],['net','Net cords','#1E2A30'],['nest','Nest leaves','#C8E070'],['repeat','Repeat loop','#F2D030'],['quick','Quick lines','#F2D030'],['camo','Camouflage','#4A6A2A'],['friend','Friend leaves','#C8402E'],['moon','Moon crescent','#F2D030'],['level','Level crown','#D8402E'],['heavy','Heavy studs','#3A6AD8'],['lure','Lure fringe','#D8402E'],['heart','Heart','#FFD0E6'],['sport','Sport S','#F6E8C8'],['dream','Dream crown','#F8C8E0'],['beast','Beast trim','#F2C230'],['jewel','Jewel','#F09BD9'],['chrome','Chrome stripe','#E4E8F0'],['caps','Bottle caps','']];
 const SIG_BOTS=[['w','White'],['c','Cream'],['k','Charcoal']];
 const SIG_HDEF={wren:'band',amaranth:'jewel',poketch:'chrome',folk:'leaf',self:'caps'};
 const sigPat=k=>SIG_PATS.find(x=>x[0]===k)||null;
@@ -245,6 +245,60 @@ function sigPatAt(pat,lon,lat,x,y){
       const q=((dl/(Math.PI/2))%2+2)%2;
       return q>=.5&&q<1.5?'a':'';}
     case 'timer':return [.33,.58,.82].some(v=>Math.abs(lat-v)<.035)?'a':'';
+    case 'heal':{   /* a Heal Ball: a wide cream swirl sweeping across the pink */
+      const w=lat-.55-.12*Math.sin(lon*1.6+.6);return Math.abs(w)<.09?'a':Math.abs(w+.22)<.04?'a':'';}
+    case 'net':{   /* a Net Ball: a dark crown and black net cords over the shell */
+      let dl=lon-SIG_BTN_LON;if(lat>.82)return 'r';
+      const q=((dl+Math.PI/4)/(Math.PI/2)%1+1)%1,u=Math.abs(q-.5)*Math.PI/2*Math.sqrt(Math.max(0,1-lat*lat));
+      return u<.06&&lat>.1?'r':Math.abs(lat-.45)<.045?'r':'';}
+    case 'nest':{   /* a Nest Ball: two big pale leaf shapes over the top */
+      let dl=lon-SIG_BTN_LON;if(dl>Math.PI)dl-=2*Math.PI;if(dl<-Math.PI)dl+=2*Math.PI;
+      const lf=c=>{const u=(dl-c)*Math.sqrt(Math.max(0,1-lat*lat)),v=lat-.62;return (u/.36)**2+(v/.2)**2<1;};
+      return lf(-.9)||lf(1.2)?'a':'';}
+    case 'repeat':{   /* a Repeat Ball: a yellow loop like a figure 8 on the front */
+      const u=x+.5-SIG_WING_X,v=y+.5;const r1=Math.hypot(u,v-8.5),r2=Math.hypot(u,v-15);
+      return (Math.abs(r1-2.6)<1.1||Math.abs(r2-3.2)<1.1)&&lat>.1?'a':'';}
+    case 'quick':{   /* a Quick Ball: yellow lines running down from the crown in four points */
+      let dl=lon-SIG_BTN_LON;const q=((dl+Math.PI/4)/(Math.PI/2)%1+1)%1,u=Math.abs(q-.5)*Math.PI/2*Math.sqrt(Math.max(0,1-lat*lat));
+      if(lat>.88)return 'a';
+      return u<.06&&lat>.2?'a':u<.3&&lat>.5&&lat<.62?'l':'';}
+    case 'camo':{   /* a Safari Ball: patchy green camouflage */
+      const n=Math.sin(lon*3.1+lat*7.3)+Math.sin(lon*5.7-lat*4.1+1.3)+Math.sin(lat*11+lon*1.7);
+      return n>1.1?'d':n<-1.2?'l':'';}
+    case 'friend':{   /* a Friend Ball: small red leaves dotted over the green, one yellow */
+      const pts=[[-.5,.55],[.1,.72],[.7,.45],[-1.1,.4],[.45,.85]];
+      let dl=lon-SIG_BTN_LON;
+      for(let i=0;i<pts.length;i++){const q=pts[i];if(Math.hypot((dl-q[0])*Math.sqrt(Math.max(0,1-lat*lat)),lat-q[1])<.1)return i===1?'r':'a';}
+      return '';}
+    case 'moon':{   /* a Moon Ball: a yellow crescent on the crown and a pale blue side */
+      let dl=lon-SIG_BTN_LON;if(dl>Math.PI)dl-=2*Math.PI;if(dl<-Math.PI)dl+=2*Math.PI;
+      const u=dl*Math.sqrt(Math.max(0,1-lat*lat)),a=Math.hypot(u,lat-.86),b=Math.hypot(u-.1,lat-.92);
+      if(a<.24&&b>.18)return 'a';
+      return dl<-.9&&lat>.1?'r':'';}
+    case 'level':{   /* a Level Ball: a dark crown with a red V over a tan shell */
+      let dl=lon-SIG_BTN_LON;if(dl>Math.PI)dl-=2*Math.PI;if(dl<-Math.PI)dl+=2*Math.PI;
+      const u=Math.abs(dl*Math.sqrt(Math.max(0,1-lat*lat)));
+      if(lat>.66+.12*u&&u<.45&&lat>.5)return 'a';
+      return lat>.7?'r':'';}
+    case 'heavy':{   /* a Heavy Ball: blue studs round the shell */
+      let dl=lon-SIG_BTN_LON;const q=((dl+Math.PI/4)/(Math.PI/2)%1+1)%1,u=(q-.5)*Math.PI/2*Math.sqrt(Math.max(0,1-lat*lat));
+      return Math.hypot(u,lat-.45)<.14||lat>.9?'d':'';}
+    case 'lure':{   /* a Lure Ball: a red crown with fringes hanging down the front */
+      let dl=lon-SIG_BTN_LON;if(dl>Math.PI)dl-=2*Math.PI;if(dl<-Math.PI)dl+=2*Math.PI;
+      if(lat>.72)return 'a';
+      const u=dl*Math.sqrt(Math.max(0,1-lat*lat));
+      return lat>.45&&Math.abs(u)<.4&&Math.abs(((u+.4)/.2)%1-.5)<.25?'r':'';}
+    case 'heart':{   /* a Love Ball: a big pale heart on the front */
+      const u=(x+.5-SIG_WING_X+1)/5.6,v=-(y+.5-13.5)/5.6;const hrt=(u*u+v*v-1)**3-u*u*v*v*v;
+      return lat>.1&&hrt<0?(hrt>-.12?'d':'w'):'';}
+    case 'sport':{   /* a Sport Ball: a cream S on the front */
+      const mx=Math.floor((x+.5-SIG_WING_X+.5)/1.5),my=Math.floor((y+.5-8)/1.6);const S=['01111','10000','01110','00001','11110'];
+      return my>=0&&my<5&&mx>=-2&&mx<=2&&S[my][mx+2]==='1'?'W':'';}
+    case 'dream':{   /* a Dream Ball: a lighter pink crown */
+      const w=lat-.72-.06*Math.sin(lon*3);return w>0?'l':Math.abs(w+.05)<.03?'a':'';}
+    case 'beast':{   /* a Beast Ball: yellow trim slanting over the blue, and lightning-blue panels */
+      let dl=lon-SIG_BTN_LON;const u=dl*Math.sqrt(Math.max(0,1-lat*lat));
+      return Math.abs(Math.abs(u-(lat-.5)*.6)-.55)<.06&&lat>.12?'a':Math.abs(u+(lat-.5)*.5)<.2&&lat>.3?'l':'';}
     case 'petals':{const pts=[[.2,.55],[.65,.4],[-.35,.45],[.45,.78]];return pts.some(q=>Math.hypot(lon-q[0],(lat-q[1])*1.8)<.1)?'a':'';}
     default:return '';
   }
@@ -279,26 +333,26 @@ const SIG_STOCK={
   premier:{c:'#F4F4F4',bd:'#D8402E'},
   luxury:{c:'#3A3A42',pat:'luxury',a:'#F2C230',a2:'#D0402A',bd:'#D8782A',bt:'#F2C230',bot:'k'},
   cherish:{c:'#B8261E',pat:'petals',a:'#F07068'},
-  heal:{c:'#F2A0C8',bd:'#E070A8'},
+  heal:{c:'#F08AB8',pat:'heal',a:'#F6E8C8',bd:'#5A8AD8',bt:'#8AB4F0'},
   dive:{c:'#3A8AD8',pat:'waves',a:'#E8F6FF'},
   dusk:{c:'#3A3E3A',pat:'dusk',a:'#2FA83A',bd:'#E8601E',bot:'k'},
-  net:{c:'#2AA8B8',pat:'honeycomb',a:'#1E2A30'},
-  nest:{c:'#5A9A3A',pat:'jewel',a:'#D8E070'},
+  net:{c:'#2AA8B8',pat:'net',a:'#1E2A30',a2:'#1A2228'},
+  nest:{c:'#5AA83A',pat:'nest',a:'#C8E070'},
   timer:{c:'#F4F4F4',pat:'clock',a:'#E0502A',a2:'#5A5A62'},
-  repeat:{c:'#F0A030',pat:'timer',a:'#D8402E'},
-  quick:{c:'#3A70D0',pat:'columns',a:'#F2D030'},
-  friend:{c:'#5AAE48',pat:'leaf',a:'#E8402E'},
-  moon:{c:'#2A3A6A',pat:'stars',a:'#F2D86A'},
-  level:{c:'#2A2A30',pat:'great',a:'#E8402E'},
-  heavy:{c:'#8A949E',pat:'honeycomb',a:'#4A525A'},
-  fast:{c:'#F2D030',pat:'bolt',a:'#E8402E'},
-  lure:{c:'#2E7AB8',pat:'band',a:'#E8402E'},
-  love:{c:'#F07AB0',pat:'petals',a:'#FFD6EA'},
-  safari:{c:'#6A8A3A',pat:'leaf',a:'#C8B070'},
-  sport:{c:'#E8A040',pat:'honeycomb',a:'#C8402E'},
-  park:{c:'#F2D030',pat:'stars',a:'#6A8AD8'},
-  dream:{c:'#F2A0D0',pat:'stars',a:'#A06AD8'},
-  beast:{c:'#2E4AB0',pat:'ultra',a:'#F2C8E0'}
+  repeat:{c:'#E8602A',pat:'repeat',a:'#F2D030'},
+  quick:{c:'#3A70D0',pat:'quick',a:'#F2D030'},
+  friend:{c:'#78B83A',pat:'friend',a:'#C8402E',a2:'#F2D030'},
+  moon:{c:'#5A6A8A',pat:'moon',a:'#F2D030',a2:'#5AC0E8'},
+  level:{c:'#E8B888',pat:'level',a:'#D8402E',a2:'#6A5048'},
+  heavy:{c:'#8A9AAE',pat:'heavy',a:'#2A58D0'},
+  fast:{c:'#F0902A',pat:'great',a:'#F2C830'},
+  lure:{c:'#3AA0D8',pat:'lure',a:'#D8404A',a2:'#F2C230'},
+  love:{c:'#E890C8',pat:'heart',a:'#D05898'},
+  safari:{c:'#6A9A3A',pat:'camo',a:'#3E6A22'},
+  sport:{c:'#F0802A',pat:'sport',a:'#F6E8C8'},
+  park:{c:'#F2C838',bd:'#2A6AD8',bt:'#F0802A'},
+  dream:{c:'#F07AB0',pat:'dream',a:'#F8C8E0'},
+  beast:{c:'#2A4AC8',pat:'beast',a:'#F2C230'}
 };
 function sigStock(name){
   const k=String(name||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z]/g,'').replace(/ball$/,'');
