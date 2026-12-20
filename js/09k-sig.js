@@ -93,7 +93,7 @@ const SIG_PX={};
 const SIG_PATS=[['plain','Plain',''],['band','Engraved band','#F3D9A4'],['columns','Columns','#E8C14A'],['honeycomb','Honeycomb','#7A4A12'],
   ['flames','Flames','#FFB02E'],['bolt','Lightning bolt','#FFE14A'],['waves','Waves','#E8F6FF'],['mask','Mask band','#F5D23C'],['book','Bookplate','#E9DFC4'],
   ['curtain','Stage curtain','#C9A0E8'],['door','Stage door','#C79A3A'],['stars','Stars','#FFF2A8'],['leaf','Leaf','#B8E07A'],
-  ['petals','Petals','#FFB3D9'],['tusks','Tusk crescents','#F2E8D0'],['plaid','Farm plaid','#F6E7C8'],['wings','Folded wings','#B8C0CC'],['luxury','Luxury stripe','#E8B830'],['great','Great Ball flaps','#E8402E'],['ultra','Ultra Ball bars','#F2C230'],['timer','Rings','#D8402E'],['master','Master Ball','#E060B8'],['dusk','Dusk windows','#3FAF3F'],['clock','Timer Ball','#E0502A'],['heal','Heal swirl','#F6E8C8'],['cherish','Cherish ornament','#8A1E1E'],['net','Net cords','#1E2A30'],['nest','Nest leaves','#C8E070'],['repeat','Repeat loop','#F2D030'],['quick','Quick lines','#F2D030'],['camo','Camouflage','#4A6A2A'],['friend','Friend leaves','#C8402E'],['moon','Moon crescent','#F2D030'],['level','Level crown','#D8402E'],['heavy','Heavy studs','#3A6AD8'],['lure','Lure fringe','#D8402E'],['heart','Heart','#FFC8E6'],['sport','Sport S','#F6E8C8'],['dream','Dream crown','#F8C8E0'],['beast','Beast trim','#F2C230'],['jewel','Jewel','#F09BD9'],['chrome','Chrome stripe','#E4E8F0'],['caps','Bottle caps','']];
+  ['petals','Petals','#FFB3D9'],['tusks','Tusk crescents','#F2E8D0'],['plaid','Farm plaid','#F6E7C8'],['wings','Folded wings','#B8C0CC'],['luxury','Luxury stripe','#E8B830'],['luxball','Luxury Ball (shop)','#F2C230'],['great','Great Ball flaps','#E8402E'],['ultra','Ultra Ball bars','#F2C230'],['timer','Rings','#D8402E'],['master','Master Ball','#E060B8'],['dusk','Dusk windows','#3FAF3F'],['clock','Timer Ball','#E0502A'],['heal','Heal swirl','#F6E8C8'],['cherish','Cherish ornament','#8A1E1E'],['net','Net cords','#1E2A30'],['nest','Nest leaves','#C8E070'],['repeat','Repeat loop','#F2D030'],['quick','Quick lines','#F2D030'],['camo','Camouflage','#4A6A2A'],['friend','Friend leaves','#C8402E'],['moon','Moon crescent','#F2D030'],['level','Level crown','#D8402E'],['heavy','Heavy studs','#3A6AD8'],['lure','Lure fringe','#D8402E'],['heart','Heart','#FFC8E6'],['sport','Sport S','#F6E8C8'],['dream','Dream crown','#F8C8E0'],['beast','Beast trim','#F2C230'],['jewel','Jewel','#F09BD9'],['chrome','Chrome stripe','#E4E8F0'],['caps','Bottle caps','']];
 const SIG_BOTS=[['w','White'],['c','Cream'],['k','Charcoal'],['s','Same as the shell'],['v','Violet']];
 const SIG_HDEF={wren:'band',amaranth:'jewel',poketch:'chrome',folk:'leaf',self:'caps'};
 const sigPat=k=>SIG_PATS.find(x=>x[0]===k)||null;
@@ -157,7 +157,7 @@ function sigPixels(o){
         if(lk.pat==='beast'&&sigPatAt('beast',lon,-lat,x,y)==='a')c=A[Math.min(5,t+1)];   /* the Beast Ball's V repeats on the bottom half */
       }
       const bd=dot(n,BT);
-      if(lk.pat==='luxury'){const wl=t>=4?'#FFFFFF':t>=2?'#E4E6EA':'#B8BCC4';if(lat<=-.07&&lat>-.13&&bd<=.91)c=wl;if(bd>.91&&bd<=.94)c=wl;}   /* Luxury: white line under the band, and round the button */
+      if(lk.pat==='luxball'){const wl=t>=4?'#FFFFFF':t>=2?'#E4E6EA':'#B8BCC4';if(lat<=-.07&&lat>-.13&&bd<=.91)c=wl;if(bd>.91&&bd<=.94)c=wl;}   /* Luxury: white line under the band, and round the button */
       if(bd>.94){c=bd>.975?(bd>.99?BTN[0]:BTN[1]):lk.br;if(bd>.975&&bd<.98)c=BTN[2];const gl=dot(n,cross(BT,Pz));if(bd>.982&&Math.abs(gl)<.03)c=BTN[3];}
       /* sparkles near the highlight */
       const sp=[[25,7],[28,11],[21,11]];
@@ -215,7 +215,10 @@ function sigPatAt(pat,lon,lat,x,y){
         return t>.7?'r':'a';
       };
       return wing(1)||wing(-1);}
-    case 'luxury':{   /* a Luxury Ball: a stripe in the second colour round the crown, lined in the pattern colour, and a white line above the band */
+    case 'luxury':{   /* a wide stripe in the second colour running round the top half, lined in the pattern colour (Zazu's Midnight Luxury, as approved) */
+      const m=Math.abs(lat-.5);
+      return m<.09?'r':m<.13?'a':'';}
+    case 'luxball':{   /* the shop Luxury Ball: a thin stripe round the crown, a white line above the band (and under it, and round the button: see sigPixels) */
       if(lat<.15)return 'W';
       const m=Math.abs(lat-.7);
       return m<.06?'r':m<.1?'a':'';}
@@ -348,7 +351,7 @@ const SIG_STOCK={
   ultra:{c:'#2A2A30',pat:'ultra',a:'#F2C230'},
   master:{c:'#7A3AA8',pat:'master',a:'#E83AA8'},
   premier:{c:'#F6F6F6',bd:'#B0402A',bt:'#F4F4F6',br:'#D84A30'},
-  luxury:{c:'#3A3A42',pat:'luxury',a:'#F2C230',a2:'#D0402A',bd:'#D8782A',bt:'#F2C230',bot:'k'},
+  luxury:{c:'#3A3A42',pat:'luxball',a:'#F2C230',a2:'#D0402A',bd:'#D8782A',bt:'#F2C230',bot:'k'},
   cherish:{c:'#E8402E',pat:'cherish',a:'#A82A22',bd:'#8A1E1E',bt:'#D8402E',bot:'s'},
   heal:{c:'#E8609E',pat:'heal',a:'#F8DCC0',bd:'#6A9AD8',bt:'#B8B4E0',bot:'s'},
   dive:{c:'#3A8AD8',pat:'waves',a:'#E8F6FF'},
