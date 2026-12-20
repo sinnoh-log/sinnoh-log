@@ -2337,7 +2337,7 @@ document.addEventListener('input',e=>{
     if(k[0]==='cse'&&k[1]==='q'){cseFilterDom();return;}
     if(k[0]==='rk'&&k[1]==='q'){rkListRefresh();return;}
     if(k[0]==='sig'&&k[1]==='q'){sigFilterDom();return;}   /* Update 90: the famous gallery's search */
-    if((k[0]==='sig'||k[0]==='sige')&&['c','a','a2','bd','pat','bot'].includes(k[1])){sigPrevDom();return;}   /* the ball's live preview */
+    if((k[0]==='sig'||k[0]==='sige')&&['c','a','a2','bd','bt','br','pat','bot'].includes(k[1])){sigPrevDom();return;}   /* the ball's live preview */
     if(k[0]==='cc'&&('nr' in t.dataset)){S.ui.cc.res=null;document.querySelectorAll('.ccres').forEach(el=>{el.innerHTML=ccResult();});return;}
     if(!('nr' in t.dataset))render();
   }

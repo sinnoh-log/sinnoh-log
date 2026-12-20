@@ -49,7 +49,8 @@ const SIG_SEED=[
   {k:'volkner',n:'Volkner',who:'Elite Four',sp:'Luxray',h:'amaranth',ball:'Storm-grey lacquer',sh:'amaranth',seal:'Sparks that trace the Sunyshore lighthouse beam',perk:'crowd',c:'#5C6573',pat:'bolt',a:'#FFE14A'},
   {k:'flint',n:'Flint',who:'Elite Four',sp:'Infernape',h:'wren',ball:'Red Apricorn, scorched on purpose',sh:'',seal:'',perk:'quick',c:'#C8321E',pat:'flames',a:'#FFB02E'},
   {k:'lucian',n:'Lucian',who:'Elite Four',sp:'Bronzong',h:'wren',ball:'Grey Apricorn engraved like a bookplate',sh:'',seal:'',perk:'steady',c:'#8A8F99',pat:'book',a:'#E9DFC4'},
-  {k:'wake',n:'Crasher Wake',who:'Pastoria Gym Leader',sp:'Floatzel',h:'wren',ball:'Blue Apricorn with a wrestling-mask band',sh:'wren',seal:'Plain engraved capsule',perk:'crowd',c:'#2F6FC0',pat:'mask',a:'#F5D23C'},
+  {k:'klevin',n:'Klevin',who:'Pastoria Gym Leader (Fairy)',sp:'',h:'wren',ball:'Rose-pink Apricorn ringed in gold, like the Ring Badge',sh:'',seal:'',perk:'crowd',c:'#E89AC0',pat:'timer',a:'#F2D27A'},
+  {k:'marina',n:'Marina',who:'Sunyshore Gym Leader (Flying)',sp:'',h:'wren',ball:'Sky-blue Apricorn with white folded gull wings',sh:'',seal:'',perk:'quick',c:'#5AA8E0',pat:'wings',a:'#F4F6F8',a2:'#2A3A5A'},
   {k:'gardenia',n:'Gardenia',who:'Eterna Gym Leader',sp:'Roserade',h:'folk',ball:'Green Apricorn carved by the Eterna rangers',sh:'',seal:'',perk:'',c:'#4E8A3C',pat:'leaf',a:'#B8E07A'},
   {k:'delphine',n:'Madame Delphine',who:'Solaceon shopkeeper, Impala’s teacher',sp:'',h:'',ball:'',sh:'amaranth',seal:'Made for the Hearthome contest she froze in. Never used.',perk:''},
   {k:'ilya',n:'Ilya Moreau',who:'Poketch’s Champion candidate',sp:'Garchomp',h:'poketch',ball:'Lacquered replica of Cynthia’s Garchomp ball',sh:'poketch',seal:'Replica of Volkner’s spark seal (logs every send-out)',perk:'',c:'#2E2C36',pat:'columns',a:'#B8BEC8'},
@@ -64,7 +65,7 @@ const SIG_PRESETS=[
   {k:'zazu',n:'Zazu (Rookidee): Midnight Luxury',h:'amaranth',perk:'crowd',pat:'luxury',c:'#283456',a:'#C8CED8',a2:'#C8301E',bot:'w',d:'Midnight-navy Luxury-style shell, red stripe round the top half lined in silver'},
   {k:'growlithe',n:'Iris\u2019s Growlithe',h:'wren',perk:'quick',pat:'plaid',c:'#E8782A',a:'#F6E7C8',a2:'#2A2A30',bot:'c',d:'Growlithe-orange Apricorn shell in cream farm plaid with black threads'}
 ];
-S.ui.sig=Object.assign({uid:'',pid:'',what:'ball',h:'wren',d:'',perk:'',sh:'amaranth',sd:'',how:'invite',from:'',edit:'',q:'',c:'',pat:'',a:'',a2:'',bd:'',bot:''},S.ui.sig||{});
+S.ui.sig=Object.assign({uid:'',pid:'',what:'ball',h:'wren',d:'',perk:'',sh:'amaranth',sd:'',how:'invite',from:'',edit:'',q:'',c:'',pat:'',a:'',a2:'',bd:'',bt:'',br:'',bot:''},S.ui.sig||{});
 S.ui.sige=S.ui.sige||{k:''};
 
 const sigTxt=(v,n)=>String(v==null?'':v).trim().slice(0,n||200);
@@ -74,7 +75,7 @@ function sigClean(x){
   const h=sigHouse(x.h)?x.h:'',sh=sigHouse(x.sh)?x.sh:'';
   const perk=h&&sigPerk(x.perk)&&sigPerk(x.perk)[3].includes(h)?x.perk:'';
   return {k:sigTxt(x.k,40)||rkKey(),n:sigTxt(x.n,60),who:sigTxt(x.who,120),sp:sigTxt(x.sp,40),h,ball:sigTxt(x.ball,240),sh,seal:sigTxt(x.seal,240),perk,c:sigHex(x.c),
-    pat:sigPat(x.pat)?x.pat:'',a:sigHex(x.a),a2:sigHex(x.a2),bd:sigHex(x.bd),bot:SIG_BOTS.some(b=>b[0]===x.bot)?x.bot:''};
+    pat:sigPat(x.pat)?x.pat:'',a:sigHex(x.a),a2:sigHex(x.a2),bd:sigHex(x.bd),bt:sigHex(x.bt),br:sigHex(x.br),bot:SIG_BOTS.some(b=>b[0]===x.bot)?x.bot:''};
 }
 /* the gallery as the table has it: the GM's saved list, or the starting list */
 function sigList(){
@@ -92,16 +93,18 @@ const SIG_PX={};
 const SIG_PATS=[['plain','Plain',''],['band','Engraved band','#F3D9A4'],['columns','Columns','#E8C14A'],['honeycomb','Honeycomb','#7A4A12'],
   ['flames','Flames','#FFB02E'],['bolt','Lightning bolt','#FFE14A'],['waves','Waves','#E8F6FF'],['mask','Mask band','#F5D23C'],['book','Bookplate','#E9DFC4'],
   ['curtain','Stage curtain','#C9A0E8'],['door','Stage door','#C79A3A'],['stars','Stars','#FFF2A8'],['leaf','Leaf','#B8E07A'],
-  ['petals','Petals','#FFB3D9'],['tusks','Tusk crescents','#F2E8D0'],['plaid','Farm plaid','#F6E7C8'],['wings','Folded wings','#B8C0CC'],['luxury','Luxury stripe','#E8B830'],['great','Great Ball flaps','#E8402E'],['ultra','Ultra Ball bars','#F2C230'],['timer','Rings','#D8402E'],['jewel','Jewel','#F09BD9'],['chrome','Chrome stripe','#E4E8F0'],['caps','Bottle caps','']];
-const SIG_BOTS=[['w','White'],['c','Cream'],['k','Charcoal']];
+  ['petals','Petals','#FFB3D9'],['tusks','Tusk crescents','#F2E8D0'],['plaid','Farm plaid','#F6E7C8'],['wings','Folded wings','#B8C0CC'],['luxury','Luxury stripe','#E8B830'],['great','Great Ball flaps','#E8402E'],['ultra','Ultra Ball bars','#F2C230'],['timer','Rings','#D8402E'],['master','Master Ball','#E060B8'],['dusk','Dusk windows','#3FAF3F'],['clock','Timer Ball','#E0502A'],['heal','Heal swirl','#F6E8C8'],['cherish','Cherish ornament','#8A1E1E'],['net','Net cords','#1E2A30'],['nest','Nest leaves','#C8E070'],['repeat','Repeat loop','#F2D030'],['quick','Quick lines','#F2D030'],['camo','Camouflage','#4A6A2A'],['friend','Friend leaves','#C8402E'],['moon','Moon crescent','#F2D030'],['level','Level crown','#D8402E'],['heavy','Heavy studs','#3A6AD8'],['lure','Lure fringe','#D8402E'],['heart','Heart','#FFC8E6'],['sport','Sport S','#F6E8C8'],['dream','Dream crown','#F8C8E0'],['beast','Beast trim','#F2C230'],['jewel','Jewel','#F09BD9'],['chrome','Chrome stripe','#E4E8F0'],['caps','Bottle caps','']];
+const SIG_BOTS=[['w','White'],['c','Cream'],['k','Charcoal'],['s','Same as the shell'],['v','Violet']];
 const SIG_HDEF={wren:'band',amaranth:'jewel',poketch:'chrome',folk:'leaf',self:'caps'};
 const sigPat=k=>SIG_PATS.find(x=>x[0]===k)||null;
 /* the look of a ball from a gallery entry or a cball: {h, c, pat, a, bot} with every blank filled from the house */
 const SIG_BAND='#1E1E22';   /* the usual black band */
+const SIG_BTN='#AEB3BC';
+const SIG_RING='#2E2E36';   /* the usual dark ring round the button */   /* the usual silver button */   /* the usual black band */
 function sigLook(o){
   o=o||{};const h=sigHouse(o.h)?o.h:'';
   const pat=sigPat(o.pat)?o.pat:(SIG_HDEF[h]||'plain');
-  return {h,c:sigHex(o.c)||(sigHouse(h)||[0,0,0,'#C9CED8'])[3],pat,a:sigHex(o.a)||(sigPat(pat)[2]||'#FFFFFF'),a2:sigHex(o.a2)||'#D8402E',bd:sigHex(o.bd)||SIG_BAND,bot:SIG_BOTS.some(x=>x[0]===o.bot)?o.bot:'w'};
+  return {h,c:sigHex(o.c)||(sigHouse(h)||[0,0,0,'#C9CED8'])[3],pat,a:sigHex(o.a)||(sigPat(pat)[2]||'#FFFFFF'),a2:sigHex(o.a2)||'#D8402E',bd:sigHex(o.bd)||SIG_BAND,bt:sigHex(o.bt)||SIG_BTN,br:sigHex(o.br)||SIG_RING,bot:SIG_BOTS.some(x=>x[0]===o.bot)?o.bot:'w'};
 }
 /* the ball in the 3/4 marbled style Marquise chose (2026-12-14): seen from a little above, lit from the upper right, the
    shell marbled with soft veins and sparkles, the band curving round, a charcoal bottom with a rim light and a grey button
@@ -120,8 +123,9 @@ function sigPixels(o){
   const L=nrm([0.55,-0.62,0.56]);               // light from the upper right
   const BT=nrm([E1[0]*0.82+E2[0]*0.57-Pz[0]*.02,E1[1]*0.82+E2[1]*0.57-Pz[1]*.02,E1[2]*0.82+E2[2]*0.57-Pz[2]*.02]); // button, right of front
   const T=[mx(top,'#1A0508',.42),mx(top,'#2A0A10',.26),mx(top,'#3A0A14',.12),top,mx(mx(top,'#FFFFFF',.2),'#FFD0A0',.12),mx(mx(top,'#FFFFFF',.45),'#FFE0C0',.15)];
-  const K=lk.bot==='w'?['#8C9CAA','#AEBECA','#CCDAE3','#E4EEF3','#F6FAFC','#FFFFFF']:lk.bot==='c'?['#8E7C62','#AE9C7E','#CBB998','#E2D3B6','#F3E9D4','#FFF8EA']:['#2A2A30','#3A3A42','#4C4C55','#62626C','#86868F','#D0D0D6'];
+  const K=lk.bot==='v'?['#4A3478','#5E4290','#7254A8','#8A6AC0','#A488D4','#C0A8E4']:lk.bot==='s'?[mx(top,'#000000',.5),mx(top,'#000000',.36),mx(top,'#000000',.22),mx(top,'#000000',.08),mx(top,'#FFFFFF',.15),mx(top,'#FFFFFF',.4)]:lk.bot==='w'?['#8C9CAA','#AEBECA','#CCDAE3','#E4EEF3','#F6FAFC','#FFFFFF']:lk.bot==='c'?['#8E7C62','#AE9C7E','#CBB998','#E2D3B6','#F3E9D4','#FFF8EA']:['#2A2A30','#3A3A42','#4C4C55','#62626C','#86868F','#D0D0D6'];
   const BD=lk.bd===SIG_BAND?['#111114','#1E1E22','#2E2E34']:[mx(lk.bd,'#000000',.45),lk.bd,mx(lk.bd,'#FFFFFF',.28)];   /* band: shadow, colour, lit */
+  const BTN=lk.bt===SIG_BTN?['#D4D8DE','#AEB3BC','#7A7E88','#8A8E98']:[mx(lk.bt,'#FFFFFF',.45),lk.bt,mx(lk.bt,'#000000',.35),mx(lk.bt,'#000000',.2)];   /* button: centre, face, ring, seam */
   const a2=lk.a2,A2=[mx(a2,'#1A0508',.4),mx(a2,'#2A0A10',.22),mx(a2,'#3A0A14',.12),a2,mx(a2,'#FFFFFF',.3),mx(a2,'#FFFFFF',.55)];
   const A=[mx(ac,'#1A0508',.4),mx(ac,'#2A0A10',.22),mx(ac,'#3A0A14',.12),ac,mx(ac,'#FFFFFF',.3),mx(ac,'#FFFFFF',.55)];
   const P=[];
@@ -140,6 +144,7 @@ function sigPixels(o){
         const k=sigPatAt(lk.pat,lon,lat,x,y);
         if(k==='t')col=T[t];
         else if(k==='w')col=mx(ac,'#FFFFFF',.7);
+        else if(k==='W')col=t>=4?'#FFFFFF':t>=2?'#E4E6EA':'#B8BCC4';
         else if(k==='r')col=A2[t];
         else if(k)col=A[Math.max(0,Math.min(5,t+(k==='l'?1:k==='d'?-1:0)))];
         if(lk.pat==='caps'){const cs=[[.0,.55,'#D9473B'],[.6,.35,'#3B7BD9'],[-.6,.42,'#E8C43A'],[.3,.75,'#3BBF6A'],[-.3,.25,'#D9473B'],[.9,.6,'#E8C43A']];cs.forEach(q=>{if(Math.hypot(lon-q[0],(lat-q[1])*2.2)<.15)col=t>=3?q[2]:mx(q[2],'#000000',.35);});}
@@ -149,9 +154,11 @@ function sigPixels(o){
         let tb=t;const w=Math.sin(lon*2.3-lat*9);if(w>.9&&tb<5)tb++;
         c=K[tb>=5?4:tb];
         if(dx>.6&&d2>.9&&dy>-.3)c=K[5];
+        if(lk.pat==='beast'&&sigPatAt('beast',lon,-lat,x,y)==='a')c=A[Math.min(5,t+1)];   /* the Beast Ball's V repeats on the bottom half */
       }
       const bd=dot(n,BT);
-      if(bd>.94){c=bd>.975?(bd>.99?'#D4D8DE':'#AEB3BC'):'#2E2E36';if(bd>.975&&bd<.98)c='#7A7E88';const gl=dot(n,cross(BT,Pz));if(bd>.982&&Math.abs(gl)<.03)c='#8A8E98';}
+      if(lk.pat==='luxury'){const wl=t>=4?'#FFFFFF':t>=2?'#E4E6EA':'#B8BCC4';if(lat<=-.07&&lat>-.13&&bd<=.91)c=wl;if(bd>.91&&bd<=.94)c=wl;}   /* Luxury: white line under the band, and round the button */
+      if(bd>.94){c=bd>.975?(bd>.99?BTN[0]:BTN[1]):lk.br;if(bd>.975&&bd<.98)c=BTN[2];const gl=dot(n,cross(BT,Pz));if(bd>.982&&Math.abs(gl)<.03)c=BTN[3];}
       /* sparkles near the highlight */
       const sp=[[25,7],[28,11],[21,11]];
       sp.forEach((q,i)=>{if(lat>.07&&((x===q[0]&&Math.abs(y-q[1])<=(i?1:2))||(y===q[1]&&Math.abs(x-q[0])<=(i?1:2))))c=mx(T[5],'#FFFFFF',.45);});
@@ -208,17 +215,106 @@ function sigPatAt(pat,lon,lat,x,y){
         return t>.7?'r':'a';
       };
       return wing(1)||wing(-1);}
-    case 'luxury':{   /* a Luxury Ball: a stripe in the second colour running round the top half, lined in the pattern colour */
-      const m=Math.abs(lat-.5);
-      return m<.09?'r':m<.13?'a':'';}
-    case 'great':{   /* a Great Ball's two flaps, either side of the button's line */
+    case 'luxury':{   /* a Luxury Ball: a stripe in the second colour round the crown, lined in the pattern colour, and a white line above the band */
+      if(lat<.15)return 'W';
+      const m=Math.abs(lat-.7);
+      return m<.06?'r':m<.1?'a':'';}
+    case 'great':{   /* a Great Ball's two red flaps on the sides (a quarter turn from the button), laid on the shell so they turn with the ball; tops lean back */
       let dl=lon-SIG_BTN_LON;if(dl>Math.PI)dl-=2*Math.PI;if(dl<-Math.PI)dl+=2*Math.PI;
-      return lat>.3&&lat<.8&&Math.abs(Math.abs(dl)-1.57)<.42?'a':'';}
+      const fl=sd=>{const u=sd*(dl-sd*Math.PI/2)*Math.sqrt(Math.max(0,1-lat*lat)),v=lat-.6,ru=u-.5*v;
+        return Math.abs(ru)<.24&&Math.abs(v)<.28?(ru>.13?'d':'a'):'';};
+      return fl(1)||fl(-1);}
     case 'ultra':{   /* an Ultra Ball's two bars over the top, joined by a bar across the front */
       let dl=lon-SIG_BTN_LON;if(dl>Math.PI)dl-=2*Math.PI;if(dl<-Math.PI)dl+=2*Math.PI;
       const u=dl*Math.sqrt(Math.max(0,1-lat*lat));
       return lat>.15&&Math.abs(Math.abs(u)-.62)<.13?'a':'';}
+    case 'master':{   /* a Master Ball: two pink bumps up on either side and an M over the button */
+      const bump=sd=>{const d=Math.hypot(sd*(x+.5-SIG_WING_X)-8,y+.5-9);return d<3.8?(d<1.4&&sd<0?'w':'a'):'';};
+      const b=bump(1)||bump(-1);if(b)return b;
+      const mx=Math.round(x+.5-SIG_BTN_X),my=Math.round(y+.5-14);   /* a 5 x 4 M centred above the button */
+      const M=['10001','11011','10101','10001'];
+      return my>=0&&my<4&&mx>=-2&&mx<=2&&M[my][mx+2]==='1'?'w':'';}
+    case 'dusk':{   /* a Dusk Ball: round green windows, the one over the button lighter */
+      let dl=lon-SIG_BTN_LON;if(dl>Math.PI)dl-=2*Math.PI;if(dl<-Math.PI)dl+=2*Math.PI;
+      if(lat>.86)return 'a';
+      const k=Math.round(dl/(Math.PI/2)),dd=(dl-k*Math.PI/2)*Math.sqrt(Math.max(0,1-lat*lat));
+      return Math.hypot(dd,lat-.42)<.3?(k===0?'l':'a'):'';}
+    case 'clock':{   /* a Timer Ball: a dark crown with a ridge over it, white and red quarters below */
+      let dl=lon-SIG_BTN_LON;if(dl>Math.PI)dl-=2*Math.PI;if(dl<-Math.PI)dl+=2*Math.PI;
+      const u=Math.abs(dl*Math.sqrt(Math.max(0,1-lat*lat)));
+      if(u<.09&&lat>.45)return u<.05?'a':'d';
+      if(lat>.74)return 'r';
+      const q=((dl/(Math.PI/2))%2+2)%2;
+      return q>=.5&&q<1.5?'a':'';}
     case 'timer':return [.33,.58,.82].some(v=>Math.abs(lat-v)<.035)?'a':'';
+    case 'heal':{   /* a Heal Ball: broad cream stripes curling down from the crown like a peppermint */
+      const q=((lon+lat*1.8)/(Math.PI/2)%1+1)%1;return lat>.08&&q<.45?'a':'';}
+    case 'net':{   /* a Net Ball: a dark crown and black net cords over the shell */
+      let dl=lon-SIG_BTN_LON;if(lat>.82)return 'r';
+      const q=((dl+Math.PI/4)/(Math.PI/2)%1+1)%1,u=Math.abs(q-.5)*Math.PI/2*Math.sqrt(Math.max(0,1-lat*lat));
+      return u<.06&&lat>.1?'r':Math.abs(lat-.45)<.045?'r':'';}
+    case 'nest':{   /* a Nest Ball: wavy bands, light green crown, a pale yellow stripe, olive low down */
+      const w=lat+.12*Math.sin(lon*1.4+.8);
+      return w<.32?'r':Math.abs(w-.52)<.08?'a':w>.8?'l':'';}
+    case 'repeat':{   /* a Repeat Ball: a big yellow 8 standing on the shell just left of the button, grey in its loops */
+      let dl=lon-SIG_BTN_LON;if(dl>Math.PI)dl-=2*Math.PI;if(dl<-Math.PI)dl+=2*Math.PI;
+      const u=(dl+.5)*Math.sqrt(Math.max(0,1-lat*lat));
+      const r1=Math.hypot(u*.75,lat-.72),r2=Math.hypot(u*.7,lat-.38);
+      if(r1<.1||r2<.12)return 'r';
+      return (r1<.24||r2<.27)&&lat>.1?'a':'';}
+    case 'quick':{   /* a Quick Ball: yellow lines running down from the crown in four points */
+      let dl=lon-SIG_BTN_LON;const q=((dl+Math.PI/4)/(Math.PI/2)%1+1)%1,u=Math.abs(q-.5)*Math.PI/2*Math.sqrt(Math.max(0,1-lat*lat));
+      if(lat>.88)return 'a';
+      return u<.06&&lat>.2?'a':u<.3&&lat>.5&&lat<.62?'l':'';}
+    case 'camo':{   /* a Safari Ball: patchy green camouflage */
+      const n=Math.sin(lon*3.1+lat*7.3)+Math.sin(lon*5.7-lat*4.1+1.3)+Math.sin(lat*11+lon*1.7);
+      return n>1.1?'d':n<-1.2?'l':'';}
+    case 'friend':{   /* a Friend Ball: small red leaves dotted over the green, one yellow */
+      const pts=[[-.5,.55],[.1,.72],[.7,.45],[-1.1,.4],[.45,.85]];
+      let dl=lon-SIG_BTN_LON;
+      for(let i=0;i<pts.length;i++){const q=pts[i];if(Math.hypot((dl-q[0])*Math.sqrt(Math.max(0,1-lat*lat)),lat-q[1])<.1)return i===1?'r':'a';}
+      return '';}
+    case 'moon':{   /* a Moon Ball: a yellow crescent on the crown, the left side pale sky blue */
+      let dl=lon-SIG_BTN_LON;if(dl>Math.PI)dl-=2*Math.PI;if(dl<-Math.PI)dl+=2*Math.PI;
+      const u=(dl+.55)*Math.sqrt(Math.max(0,1-lat*lat)),a=Math.hypot(u,lat-.8),b=Math.hypot(u-.09,lat-.84);
+      if(a<.2&&b>.15)return 'a';
+      return dl<-1.15&&lat>.08?'r':'';}
+    case 'level':{   /* a Level Ball: a dark crown with a red V over a tan shell */
+      let dl=lon-SIG_BTN_LON;if(dl>Math.PI)dl-=2*Math.PI;if(dl<-Math.PI)dl+=2*Math.PI;
+      const u=Math.abs(dl*Math.sqrt(Math.max(0,1-lat*lat)));
+      if(lat>.66+.12*u&&u<.45&&lat>.5)return 'a';
+      return lat>.7?'r':'';}
+    case 'heavy':{   /* a Heavy Ball: a ring of big blue studs round the shell */
+      let dl=lon-SIG_BTN_LON;const q=((dl+Math.PI/6)/(Math.PI/3)%1+1)%1,u=(q-.5)*Math.PI/3*Math.sqrt(Math.max(0,1-lat*lat));
+      const d=Math.hypot(u,(lat-.5)*.9);
+      return d<.17?(d<.07?'l':'a'):'';}
+    case 'lure':{   /* a Lure Ball: a red crown with fringes hanging down the front */
+      let dl=lon-SIG_BTN_LON;if(dl>Math.PI)dl-=2*Math.PI;if(dl<-Math.PI)dl+=2*Math.PI;
+      if(lat>.72)return 'a';
+      const u=dl*Math.sqrt(Math.max(0,1-lat*lat));
+      return lat>.45&&Math.abs(u)<.4&&Math.abs(((u+.4)/.2)%1-.5)<.25?'r':'';}
+    case 'heart':{   /* a Love Ball: a pixel heart on the front above the button, outlined in deeper pink */
+      const H=['.###.###.','#########','#########','#########','.#######.','..#####..','...###...','....#....'];
+      const at=(cx,cy)=>{const r=H[cy],c=r&&r[cx];return c==='#';};
+      const hx=x-Math.round(SIG_BTN_X-4.5),hy=y-9;   /* centred over the button */
+      if(lat<.1)return '';
+      if(at(hx,hy))return 'a';
+      for(const [ox,oy] of [[1,0],[-1,0],[0,1],[0,-1]])if(at(hx+ox,hy+oy))return 'r';
+      return '';}
+    case 'sport':{   /* a Sport Ball: a cream S on the front */
+      const mx=Math.floor((x+.5-SIG_WING_X+.5)/1.5),my=Math.floor((y+.5-8)/1.6);const S=['01111','10000','01110','00001','11110'];
+      return my>=0&&my<5&&mx>=-2&&mx<=2&&S[my][mx+2]==='1'?'W':'';}
+    case 'dream':{   /* a Dream Ball: a hot pink crown over pale pink */
+      let dl=lon-SIG_BTN_LON;const w=lat-.68-.08*Math.cos(dl);return w>0?'a':'';}
+    case 'beast':{   /* a Beast Ball: gold rails in a V opening up from the button, a pale panel inside (the bottom half mirrors the V) */
+      let dl=lon-SIG_BTN_LON;if(dl>Math.PI)dl-=2*Math.PI;if(dl<-Math.PI)dl+=2*Math.PI;
+      const u=Math.abs(dl*Math.sqrt(Math.max(0,1-lat*lat))),e=(lat-.1)*.75;
+      if(lat<.1)return '';
+      if(Math.abs(u-e)<.09)return 'a';
+      return u<e-.09?'r':'';}
+    case 'cherish':{   /* a Cherish Ball: a darker red ornament band just above the middle */
+      if(lat>.08&&lat<.2){const q=((lon*6)%1+1)%1;return lat<.12||lat>.17||Math.abs(q-.5)<.18?'d':'';}
+      return '';}
     case 'petals':{const pts=[[.2,.55],[.65,.4],[-.35,.45],[.45,.78]];return pts.some(q=>Math.hypot(lon-q[0],(lat-q[1])*1.8)<.1)?'a':'';}
     default:return '';
   }
@@ -227,7 +323,7 @@ const sigSvgStr=(o,lbl,cls)=>`<svg class="${cls||'sigball'}" viewBox="0 0 38 36"
 function sigBallSvg(o,lbl){return raw(sigSvgStr(o,lbl));}
 /* the live preview beside a ball's design fields (GM Desk and the gallery editor) */
 function sigPrevDom(){
-  const a=document.getElementById('sigprev-desk');if(a){const u=S.ui.sig;a.innerHTML=sigSvgStr({h:u.h,c:u.c,pat:u.pat,a:u.a,a2:u.a2,bd:u.bd,bot:u.bot},'Preview');}
+  const a=document.getElementById('sigprev-desk');if(a){const u=S.ui.sig;a.innerHTML=sigSvgStr({h:u.h,c:u.c,pat:u.pat,a:u.a,a2:u.a2,bd:u.bd,bt:u.bt,br:u.br,bot:u.bot},'Preview');}
   const b=document.getElementById('sigprev-ed');if(b){const e=S.ui.sige;b.innerHTML=sigSvgStr(e,'Preview');}
 }
 /* the pattern, accent, shell and bottom fields; pre = 'sig' or 'sige' */
@@ -238,6 +334,8 @@ function sigLookFields(pre,o){
     <label class="fld"><span class="fl">Pattern colour</span><input type="color" data-u="${pre+'.a'}" data-nr value="${lk.a}"></label>
     <label class="fld"><span class="fl">Second colour (tips)</span><input type="color" data-u="${pre+'.a2'}" data-nr value="${lk.a2}"></label>
     <label class="fld"><span class="fl">Middle band</span><input type="color" data-u="${pre+'.bd'}" data-nr value="${lk.bd}"></label>
+    <label class="fld"><span class="fl">Button</span><input type="color" data-u="${pre+'.bt'}" data-nr value="${lk.bt}"></label>
+    <label class="fld"><span class="fl">Button ring</span><input type="color" data-u="${pre+'.br'}" data-nr value="${lk.br}"></label>
     <label class="fld"><span class="fl">Bottom half</span><select data-u="${pre+'.bot'}" data-nr>${SIG_BOTS.map(b=>h`<option value="${b[0]}" ${lk.bot===b[0]?raw('selected'):''}>${b[1]}</option>`)}</select></label>
     <div class="sigprev" id="${pre==='sig'?'sigprev-desk':'sigprev-ed'}" aria-live="polite">${sigBallSvg(o,'Preview')}</div>`;
 }
@@ -246,32 +344,32 @@ function sigLookFields(pre,o){
 /* the shop balls, drawn in the same style as the custom ones, for the Pokémon tab */
 const SIG_STOCK={
   poke:{c:'#E8402E'},basic:{c:'#E8402E'},
-  great:{c:'#3A7BD8',pat:'great',a:'#E8402E'},
+  great:{c:'#3A7BD8',pat:'great',a:'#E03A30'},
   ultra:{c:'#2A2A30',pat:'ultra',a:'#F2C230'},
-  master:{c:'#7A3AA8',pat:'jewel',a:'#E86AB8'},
-  premier:{c:'#F4F4F4',bd:'#D8402E'},
-  luxury:{c:'#2A2A30',pat:'luxury',a:'#E8B830',a2:'#C8301E'},
-  cherish:{c:'#B8261E',pat:'petals',a:'#F07068'},
-  heal:{c:'#F2A0C8',bd:'#E070A8'},
+  master:{c:'#7A3AA8',pat:'master',a:'#E83AA8'},
+  premier:{c:'#F6F6F6',bd:'#B0402A',bt:'#F4F4F6',br:'#D84A30'},
+  luxury:{c:'#3A3A42',pat:'luxury',a:'#F2C230',a2:'#D0402A',bd:'#D8782A',bt:'#F2C230',bot:'k'},
+  cherish:{c:'#E8402E',pat:'cherish',a:'#A82A22',bd:'#8A1E1E',bt:'#D8402E',bot:'s'},
+  heal:{c:'#E8609E',pat:'heal',a:'#F8DCC0',bd:'#6A9AD8',bt:'#B8B4E0',bot:'s'},
   dive:{c:'#3A8AD8',pat:'waves',a:'#E8F6FF'},
-  dusk:{c:'#26302A',pat:'great',a:'#6FBF4A'},
-  net:{c:'#2AA8B8',pat:'honeycomb',a:'#1E2A30'},
-  nest:{c:'#5A9A3A',pat:'jewel',a:'#D8E070'},
-  timer:{c:'#F4F4F4',pat:'timer',a:'#D8402E'},
-  repeat:{c:'#F0A030',pat:'timer',a:'#D8402E'},
-  quick:{c:'#3A70D0',pat:'columns',a:'#F2D030'},
-  friend:{c:'#5AAE48',pat:'leaf',a:'#E8402E'},
-  moon:{c:'#2A3A6A',pat:'stars',a:'#F2D86A'},
-  level:{c:'#2A2A30',pat:'great',a:'#E8402E'},
-  heavy:{c:'#8A949E',pat:'honeycomb',a:'#4A525A'},
-  fast:{c:'#F2D030',pat:'bolt',a:'#E8402E'},
-  lure:{c:'#2E7AB8',pat:'band',a:'#E8402E'},
-  love:{c:'#F07AB0',pat:'petals',a:'#FFD6EA'},
-  safari:{c:'#6A8A3A',pat:'leaf',a:'#C8B070'},
-  sport:{c:'#E8A040',pat:'honeycomb',a:'#C8402E'},
-  park:{c:'#F2D030',pat:'stars',a:'#6A8AD8'},
-  dream:{c:'#F2A0D0',pat:'stars',a:'#A06AD8'},
-  beast:{c:'#2E4AB0',pat:'ultra',a:'#F2C8E0'}
+  dusk:{c:'#3A3E3A',pat:'dusk',a:'#2FA83A',bd:'#E8601E',bot:'k'},
+  net:{c:'#2AA8B8',pat:'net',a:'#1E2A30',a2:'#1A2228'},
+  nest:{c:'#5EA42E',pat:'nest',a:'#E8E870',a2:'#A09A30'},
+  timer:{c:'#F4F4F4',pat:'clock',a:'#E0502A',a2:'#5A5A62'},
+  repeat:{c:'#E8602A',pat:'repeat',a:'#F8D838',a2:'#8A8C90'},
+  quick:{c:'#3A70D0',pat:'quick',a:'#F2D030'},
+  friend:{c:'#78B83A',pat:'friend',a:'#C8402E',a2:'#F2D030'},
+  moon:{c:'#6A7A98',pat:'moon',a:'#F2C830',a2:'#5AC4F0'},
+  level:{c:'#E8B888',pat:'level',a:'#D8402E',a2:'#6A5048'},
+  heavy:{c:'#8C9AA8',pat:'heavy',a:'#3A6AD8',bd:'#3A3E44'},
+  fast:{c:'#F0902A',pat:'great',a:'#F2C830'},
+  lure:{c:'#3AA0D8',pat:'lure',a:'#D8404A',a2:'#F2C230'},
+  love:{c:'#DE78B0',pat:'heart',a:'#FFC8E6',a2:'#982868',bot:'w'},
+  safari:{c:'#6A9A3A',pat:'camo',a:'#3E6A22'},
+  sport:{c:'#F0802A',pat:'sport',a:'#F6E8C8'},
+  park:{c:'#F2C838',bd:'#2A6AD8',bt:'#F0802A'},
+  dream:{c:'#F6AACB',pat:'dream',a:'#F0609E',bot:'v'},
+  beast:{c:'#2A48C8',pat:'beast',a:'#F2C230',a2:'#4A8AF0',bd:'#1E2A6A',bot:'s'}
 };
 function sigStock(name){
   const k=String(name||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z]/g,'').replace(/ball$/,'');
@@ -324,7 +422,7 @@ function sigDesk(){
       ${ball?h`${hsel('sig.h',u.h,'Ball made by')}
       <label class="fld"><span class="fl">Perk</span><select data-u="sig.perk" data-nr ${perks.length?'':raw('disabled')}>${perks.length?perks.map(p=>h`<option value="${p[0]}" ${u.perk===p[0]?raw('selected'):''}>${p[1]}</option>`):h`<option value="">None (no house perk)</option>`}</select></label>
       <label class="fld wide"><span class="fl">Ball design (everyone sees it)</span><input type="text" data-u="sig.d" data-nr value="${u.d}" maxlength="200" placeholder="e.g. Amber Apricorn with a honeycomb band"></label>
-      ${sigLookFields('sig',{h:u.h,c:u.c,pat:u.pat,a:u.a,a2:u.a2,bd:u.bd,bot:u.bot})}`:''}
+      ${sigLookFields('sig',{h:u.h,c:u.c,pat:u.pat,a:u.a,a2:u.a2,bd:u.bd,bt:u.bt,br:u.br,bot:u.bot})}`:''}
       ${seal?h`${hsel('sig.sh',u.sh,'Seal made by')}
       <label class="fld wide"><span class="fl">Seal design (everyone sees it)</span><input type="text" data-u="sig.sd" data-nr value="${u.sd}" maxlength="200" placeholder="e.g. Petals that spiral up into a crown"></label>`:''}
       <label class="fld"><span class="fl">How they got it</span><select data-u="sig.how" data-nr>${SIG_HOW.map(([v,l])=>h`<option value="${v}" ${u.how===v?raw('selected'):''}>${l}</option>`)}</select></label>
@@ -359,8 +457,8 @@ function sigGive(){
   if(u.what!=='seal'){
     const h=sigHouse(u.h)?u.h:'wren',perks=sigPerksFor(h);
     const perk=perks.some(p=>p[0]===u.perk)?u.perk:(perks[0]||[''])[0];
-    const lk=sigLook({h,c:u.c,pat:u.pat,a:u.a,a2:u.a2,bd:u.bd,bot:u.bot});
-    edit('p',id,'cball',{h,d:sigTxt(u.d),perk,how,from,at,ts:Date.now(),c:lk.c,pat:lk.pat,a:lk.a,a2:lk.a2,bd:lk.bd,bot:lk.bot});
+    const lk=sigLook({h,c:u.c,pat:u.pat,a:u.a,a2:u.a2,bd:u.bd,bt:u.bt,br:u.br,bot:u.bot});
+    edit('p',id,'cball',{h,d:sigTxt(u.d),perk,how,from,at,ts:Date.now(),c:lk.c,pat:lk.pat,a:lk.a,a2:lk.a2,bd:lk.bd,bt:lk.bt,br:lk.br,bot:lk.bot});
     got.push(sigHouseName(h)+' ball'+(perk?' ('+sigPerk(perk)[1]+')':''));
   }
   if(u.what!=='ball'){
@@ -369,7 +467,7 @@ function sigGive(){
     got.push(sigHouseName(h)+' seal');
   }
   toast(tName(S.trainers[uid])+'’s '+mName(m)+' has a '+got.join(' and a ')+'. Everyone sees it on its card.',true);
-  u.d='';u.sd='';u.from='';u.c='';u.pat='';u.a='';u.a2='';u.bd='';u.bot='';
+  u.d='';u.sd='';u.from='';u.c='';u.pat='';u.a='';u.a2='';u.bd='';u.bt='';u.br='';u.bot='';
   render();
 }
 
@@ -487,7 +585,7 @@ function sigAct(b){
   switch(d.act){
     case 'sig_give':sigGive();break;
     case 'sig_pre':{const x=SIG_PRESETS.find(y=>y.k===S.ui.sig.pre);if(!x){toast('Choose a saved design first.');break;}
-      Object.assign(S.ui.sig,{what:S.ui.sig.what==='seal'?'ball':S.ui.sig.what,h:x.h,perk:x.perk,pat:x.pat,c:x.c,a:x.a,a2:x.a2,bd:x.bd||'',bot:x.bot,d:x.d});toast('Loaded '+x.n+'. Pick the trainer and Pokémon, then Give it.',true);render();break;}
+      Object.assign(S.ui.sig,{what:S.ui.sig.what==='seal'?'ball':S.ui.sig.what,h:x.h,perk:x.perk,pat:x.pat,c:x.c,a:x.a,a2:x.a2,bd:x.bd||'',bt:x.bt||'',br:x.br||'',bot:x.bot,d:x.d});toast('Loaded '+x.n+'. Pick the trainer and Pokémon, then Give it.',true);render();break;}
     case 'sig_del':{
       const id=d.uid+'/'+d.p,key=(d.w==='cseal'?'sigs|':'sigb|')+id;
       if(S.ui.confirm===key){S.ui.confirm=null;edit('p',id,d.w==='cseal'?'cseal':'cball',null);toast(d.w==='cseal'?'The seal is taken back.':'The ball is taken back.',true);render();}

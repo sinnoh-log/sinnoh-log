@@ -25,7 +25,7 @@ const mv=i=>({name:phb[i],freq:'At-Will',kind:'Physical',range:'Melee',type:'Wat
   t=await txt(p);
   ok(await p.evaluate(()=>[...document.querySelectorAll('.nv')].some(x=>x.textContent.includes('Balls & seals'))),'the GM has “Balls & seals” in the menu');
   ok(/Custom balls and seals/.test(t)&&/Wrenworks/.test(t)&&/Atelier Amaranth/.test(t)&&/Poketch Signature Series/.test(t),'the gallery explains the two houses and the knockoffs');
-  ok(/Cynthia/.test(t)&&/Fantina/.test(t)&&/Simone Terano/.test(t)&&/13 in the gallery/.test(t),'thirteen famous trainers to start');
+  ok(/Cynthia/.test(t)&&/Fantina/.test(t)&&/Simone Terano/.test(t)&&/Klevin/.test(t)&&/Marina/.test(t)&&!/Crasher Wake/.test(t)&&/14 in the gallery/.test(t),'fourteen famous trainers to start');
   ok(/Steady Shell:/.test(t)&&/Showpiece:/.test(t),'each card shows its perk');
   ok(await p.evaluate(()=>new Set(SIG_SEED.filter(x=>x.h).map(x=>sigPixels(x))).size===SIG_SEED.filter(x=>x.h).length),'every famous ball is drawn differently');
   await p.fill('input[data-u="sig.q"]','amaranth');await W(p,300);
@@ -49,7 +49,7 @@ const mv=i=>({name:phb[i],freq:'At-Will',kind:'Physical',range:'Melee',type:'Wat
   await click(p,{act:'sig_save'});await W(p,800);
   let sig=(await get(p,'gm/dash')||{}).sig||[];
   const ro=sig.find(x=>x.n==='Roark');
-  ok(sig.length===14&&sig[0].n==='Roark','adding saves the whole list to gm/dash with Roark first');
+  ok(sig.length===15&&sig[0].n==='Roark','adding saves the whole list to gm/dash with Roark first');
   ok(ro&&ro.h==='amaranth'&&ro.perk==='','an Amaranth ball cannot carry Homecoming (a Wrenworks perk), so it is dropped');
   t=await txt(p);
   ok(/Roark/.test(t)&&/<b>Sparks<\/b>/.test(t),'Roark shows, and typed HTML shows as text');
@@ -63,7 +63,7 @@ const mv=i=>({name:phb[i],freq:'At-Will',kind:'Physical',range:'Melee',type:'Wat
   ok(!(await get(p,'gm/dash')).sig.some(x=>x.k==='cap'),'Remove (tapped twice) takes Cap off the gallery');
   await click(p,{act:'sig_reset'});await W(p);
   await click(p,{act:'sig_reset'});await W(p,800);
-  ok((await get(p,'gm/dash')).sig==null&&/13 in the gallery/.test(await txt(p)),'Reset brings back the starting list');
+  ok((await get(p,'gm/dash')).sig==null&&/14 in the gallery/.test(await txt(p)),'Reset brings back the starting list');
 
   // the GM Desk
   await p.evaluate(()=>setTab('gm'));await W(p,800);
@@ -122,15 +122,18 @@ const mv=i=>({name:phb[i],freq:'At-Will',kind:'Physical',range:'Melee',type:'Wat
   ok(!gy2.cball&&gy2.cseal,'taking the ball back leaves the seal');
   // saved PC designs: Tessa's tusks and Iris's Growlithe plaid draw differently from every pattern, and load into the desk
   const pc=await p.evaluate(()=>{const base={h:'wren',c:'#E8782A',a:'#F6E7C8',a2:'#2A2A30',bot:'w'};
-    const others=SIG_PATS.map(x=>x[0]).filter(k=>!['plaid','tusks','wings','luxury','great','ultra','timer'].includes(k)).map(k=>sigPixels({...base,pat:k}));
+    const others=SIG_PATS.map(x=>x[0]).filter(k=>!['cherish','plaid','tusks','wings','luxury','great','ultra','timer','master','dusk','clock','heal','net','nest','repeat','quick','camo','friend','moon','level','heavy','lure','heart','sport','dream','beast'].includes(k)).map(k=>sigPixels({...base,pat:k}));
     const pl=sigPixels({...base,pat:'plaid'}),wi=sigPixels({...base,pat:'wings'}),tu=sigPixels({...base,pat:'tusks'}),tu2=sigPixels({...base,pat:'tusks',a2:'#00FF00'});
     S.ui.sig=S.ui.sig||{};S.ui.sig.pre='growlithe';{const bt=document.createElement('button');bt.dataset.act='sig_pre';sigAct(bt);};
     return {uniq:!others.includes(pl)&&!others.includes(tu)&&!others.includes(wi)&&new Set([pl,tu,wi]).size===3,tips:tu!==tu2,
       n:SIG_PRESETS.length,zz:SIG_PRESETS.filter(x=>x.pat==='luxury'&&x.perk==='crowd'&&x.h==='amaranth').length,load:S.ui.sig.pat==='plaid'&&S.ui.sig.perk==='quick'&&S.ui.sig.h==='wren'};});
   ok(pc.uniq,'the tusk, plaid and wing patterns look like no other pattern');
   const bdx=await p.evaluate(()=>({diff:sigPixels({h:'wren',bd:'#E8B830'})!==sigPixels({h:'wren'}),gold:sigPixels({h:'wren',bd:'#E8B830'}).includes('#E8B830'),
-    same:sigPixels({h:'wren',bd:'#1E1E22'})===sigPixels({h:'wren'}),fld:!!document.querySelector('[data-u="sig.bd"]')||!!document.querySelector('[data-u="sige.bd"]'),cl:sigClean({n:'X',bd:'#E8B830'}).bd}));
+    same:sigPixels({h:'wren',bd:'#1E1E22'})===sigPixels({h:'wren'}),fld:!!document.querySelector('[data-u="sig.bd"]')||!!document.querySelector('[data-u="sige.bd"]'),cl:sigClean({n:'X',bd:'#E8B830'}).bd,bt:sigPixels({h:'wren',bt:'#F2C230'}).includes('#F2C230')&&sigPixels({h:'wren',bt:'#AEB3BC'})===sigPixels({h:'wren'})&&sigClean({n:'X',bt:'#F2C230'}).bt==='#F2C230'&&sigPixels({h:'wren',br:'#D84A30'}).includes('#D84A30')&&sigClean({n:'X',br:'#D84A30'}).br==='#D84A30'}));
   ok(bdx.diff&&bdx.gold&&bdx.same&&bdx.cl==='#E8B830','the middle band takes its own colour, black by default, and the gallery keeps it');
+  ok(bdx.bt,'the button and its ring take their own colours, and the gallery keeps them');
+  const flat=await p.evaluate(()=>{const b={h:'wren',c:'#3A7BD8',a:'#E03A30',a2:'#F2C230'},pl=sigPixels({...b,pat:'plain'});return SIG_PATS.filter(x=>x[0]!=='plain'&&x[0]!=='caps'&&sigPixels({...b,pat:x[0]})===pl).map(x=>x[0]);});
+  ok(!flat.length,'every pattern draws something '+JSON.stringify(flat));
   ok(pc.tips,'the second colour paints the tusk tips');
   ok(pc.n===4&&pc.zz===1&&pc.load,'the Growlithe saved design loads its house, pattern and perk');
   ok(!errs.length,'no page errors (GM) '+JSON.stringify(errs.slice(0,2)));
