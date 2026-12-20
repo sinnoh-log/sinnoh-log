@@ -129,8 +129,9 @@ const mv=i=>({name:phb[i],freq:'At-Will',kind:'Physical',range:'Melee',type:'Wat
       n:SIG_PRESETS.length,zz:SIG_PRESETS.filter(x=>x.pat==='luxury'&&x.perk==='crowd'&&x.h==='amaranth').length,load:S.ui.sig.pat==='plaid'&&S.ui.sig.perk==='quick'&&S.ui.sig.h==='wren'};});
   ok(pc.uniq,'the tusk, plaid and wing patterns look like no other pattern');
   const bdx=await p.evaluate(()=>({diff:sigPixels({h:'wren',bd:'#E8B830'})!==sigPixels({h:'wren'}),gold:sigPixels({h:'wren',bd:'#E8B830'}).includes('#E8B830'),
-    same:sigPixels({h:'wren',bd:'#1E1E22'})===sigPixels({h:'wren'}),fld:!!document.querySelector('[data-u="sig.bd"]')||!!document.querySelector('[data-u="sige.bd"]'),cl:sigClean({n:'X',bd:'#E8B830'}).bd}));
+    same:sigPixels({h:'wren',bd:'#1E1E22'})===sigPixels({h:'wren'}),fld:!!document.querySelector('[data-u="sig.bd"]')||!!document.querySelector('[data-u="sige.bd"]'),cl:sigClean({n:'X',bd:'#E8B830'}).bd,bt:sigPixels({h:'wren',bt:'#F2C230'}).includes('#F2C230')&&sigPixels({h:'wren',bt:'#AEB3BC'})===sigPixels({h:'wren'})&&sigClean({n:'X',bt:'#F2C230'}).bt==='#F2C230'}));
   ok(bdx.diff&&bdx.gold&&bdx.same&&bdx.cl==='#E8B830','the middle band takes its own colour, black by default, and the gallery keeps it');
+  ok(bdx.bt,'the button takes its own colour, silver by default, and the gallery keeps it');
   ok(pc.tips,'the second colour paints the tusk tips');
   ok(pc.n===4&&pc.zz===1&&pc.load,'the Growlithe saved design loads its house, pattern and perk');
   ok(!errs.length,'no page errors (GM) '+JSON.stringify(errs.slice(0,2)));
