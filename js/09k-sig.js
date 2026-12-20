@@ -93,7 +93,7 @@ const SIG_PX={};
 const SIG_PATS=[['plain','Plain',''],['band','Engraved band','#F3D9A4'],['columns','Columns','#E8C14A'],['honeycomb','Honeycomb','#7A4A12'],
   ['flames','Flames','#FFB02E'],['bolt','Lightning bolt','#FFE14A'],['waves','Waves','#E8F6FF'],['mask','Mask band','#F5D23C'],['book','Bookplate','#E9DFC4'],
   ['curtain','Stage curtain','#C9A0E8'],['door','Stage door','#C79A3A'],['stars','Stars','#FFF2A8'],['leaf','Leaf','#B8E07A'],
-  ['petals','Petals','#FFB3D9'],['tusks','Tusk crescents','#F2E8D0'],['plaid','Farm plaid','#F6E7C8'],['wings','Folded wings','#B8C0CC'],['luxury','Luxury stripe','#E8B830'],['great','Great Ball flaps','#E8402E'],['ultra','Ultra Ball bars','#F2C230'],['timer','Rings','#D8402E'],['jewel','Jewel','#F09BD9'],['chrome','Chrome stripe','#E4E8F0'],['caps','Bottle caps','']];
+  ['petals','Petals','#FFB3D9'],['tusks','Tusk crescents','#F2E8D0'],['plaid','Farm plaid','#F6E7C8'],['wings','Folded wings','#B8C0CC'],['luxury','Luxury stripe','#E8B830'],['great','Great Ball flaps','#E8402E'],['ultra','Ultra Ball bars','#F2C230'],['timer','Rings','#D8402E'],['master','Master Ball','#E060B8'],['dusk','Dusk windows','#3FAF3F'],['clock','Timer Ball','#E0502A'],['jewel','Jewel','#F09BD9'],['chrome','Chrome stripe','#E4E8F0'],['caps','Bottle caps','']];
 const SIG_BOTS=[['w','White'],['c','Cream'],['k','Charcoal']];
 const SIG_HDEF={wren:'band',amaranth:'jewel',poketch:'chrome',folk:'leaf',self:'caps'};
 const sigPat=k=>SIG_PATS.find(x=>x[0]===k)||null;
@@ -209,16 +209,31 @@ function sigPatAt(pat,lon,lat,x,y){
         return t>.7?'r':'a';
       };
       return wing(1)||wing(-1);}
-    case 'luxury':{   /* a Luxury Ball: a stripe in the second colour running round the top half, lined in the pattern colour */
-      const m=Math.abs(lat-.5);
-      return m<.09?'r':m<.13?'a':'';}
-    case 'great':{   /* a Great Ball's two flaps, either side of the button's line */
+    case 'luxury':{   /* a Luxury Ball: a stripe in the second colour round the crown, lined in the pattern colour */
+      const m=Math.abs(lat-.7);
+      return m<.06?'r':m<.1?'a':'';}
+    case 'great':{   /* a Great Ball's two red flaps, up on either side */
+      const fl=sd=>{const u=sd*(x+.5-SIG_WING_X)-8.5,v=y+.5-9.5,ru=u*.9+v*.42,rv=-u*.42+v*.9;
+        return Math.abs(ru)<2.9&&Math.abs(rv)<5.2?(ru>1.7?'d':'a'):'';};
+      return lat>.2?fl(1)||fl(-1):'';}
+    case 'master':{   /* a Master Ball: two pink bumps up on either side and an M over the button */
+      const bump=sd=>{const d=Math.hypot(sd*(x+.5-SIG_WING_X)-8,y+.5-9);return d<3.8?(d<1.4&&sd<0?'w':'a'):'';};
+      const b=bump(1)||bump(-1);if(b)return b;
+      const mx=Math.round(x+.5-SIG_BTN_X),my=Math.round(y+.5-14);   /* a 5 x 4 M centred above the button */
+      const M=['10001','11011','10101','10001'];
+      return my>=0&&my<4&&mx>=-2&&mx<=2&&M[my][mx+2]==='1'?'w':'';}
+    case 'dusk':{   /* a Dusk Ball: round green windows, the one over the button lighter */
       let dl=lon-SIG_BTN_LON;if(dl>Math.PI)dl-=2*Math.PI;if(dl<-Math.PI)dl+=2*Math.PI;
-      return lat>.3&&lat<.8&&Math.abs(Math.abs(dl)-1.57)<.42?'a':'';}
-    case 'ultra':{   /* an Ultra Ball's two bars over the top, joined by a bar across the front */
+      if(lat>.86)return 'a';
+      const k=Math.round(dl/(Math.PI/2)),dd=(dl-k*Math.PI/2)*Math.sqrt(Math.max(0,1-lat*lat));
+      return Math.hypot(dd,lat-.42)<.3?(k===0?'l':'a'):'';}
+    case 'clock':{   /* a Timer Ball: a dark crown with a ridge over it, white and red quarters below */
       let dl=lon-SIG_BTN_LON;if(dl>Math.PI)dl-=2*Math.PI;if(dl<-Math.PI)dl+=2*Math.PI;
-      const u=dl*Math.sqrt(Math.max(0,1-lat*lat));
-      return lat>.15&&Math.abs(Math.abs(u)-.62)<.13?'a':'';}
+      const u=Math.abs(dl*Math.sqrt(Math.max(0,1-lat*lat)));
+      if(u<.09&&lat>.45)return u<.05?'a':'d';
+      if(lat>.74)return 'r';
+      const q=((dl/(Math.PI/2))%2+2)%2;
+      return q>=.5&&q<1.5?'a':'';}
     case 'timer':return [.33,.58,.82].some(v=>Math.abs(lat-v)<.035)?'a':'';
     case 'petals':{const pts=[[.2,.55],[.65,.4],[-.35,.45],[.45,.78]];return pts.some(q=>Math.hypot(lon-q[0],(lat-q[1])*1.8)<.1)?'a':'';}
     default:return '';
@@ -247,18 +262,18 @@ function sigLookFields(pre,o){
 /* the shop balls, drawn in the same style as the custom ones, for the Pokémon tab */
 const SIG_STOCK={
   poke:{c:'#E8402E'},basic:{c:'#E8402E'},
-  great:{c:'#3A7BD8',pat:'great',a:'#E8402E'},
+  great:{c:'#3A7BD8',pat:'great',a:'#E03A30'},
   ultra:{c:'#2A2A30',pat:'ultra',a:'#F2C230'},
-  master:{c:'#7A3AA8',pat:'jewel',a:'#E86AB8'},
+  master:{c:'#7A3AA8',pat:'master',a:'#E83AA8'},
   premier:{c:'#F4F4F4',bd:'#D8402E'},
-  luxury:{c:'#2A2A30',pat:'luxury',a:'#E8B830',a2:'#C8301E'},
+  luxury:{c:'#3A3A42',pat:'luxury',a:'#F2C230',a2:'#D0402A',bd:'#C8402E',bot:'k'},
   cherish:{c:'#B8261E',pat:'petals',a:'#F07068'},
   heal:{c:'#F2A0C8',bd:'#E070A8'},
   dive:{c:'#3A8AD8',pat:'waves',a:'#E8F6FF'},
-  dusk:{c:'#26302A',pat:'great',a:'#6FBF4A'},
+  dusk:{c:'#3A3E3A',pat:'dusk',a:'#2FA83A',bd:'#E8601E',bot:'k'},
   net:{c:'#2AA8B8',pat:'honeycomb',a:'#1E2A30'},
   nest:{c:'#5A9A3A',pat:'jewel',a:'#D8E070'},
-  timer:{c:'#F4F4F4',pat:'timer',a:'#D8402E'},
+  timer:{c:'#F4F4F4',pat:'clock',a:'#E0502A',a2:'#5A5A62'},
   repeat:{c:'#F0A030',pat:'timer',a:'#D8402E'},
   quick:{c:'#3A70D0',pat:'columns',a:'#F2D030'},
   friend:{c:'#5AAE48',pat:'leaf',a:'#E8402E'},
