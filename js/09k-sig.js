@@ -155,6 +155,7 @@ function sigPixels(o){
         if(dx>.6&&d2>.9&&dy>-.3)c=K[5];
       }
       const bd=dot(n,BT);
+      if(lk.pat==='luxury'){const wl=t>=4?'#FFFFFF':t>=2?'#E4E6EA':'#B8BCC4';if(lat<=-.07&&lat>-.13&&bd<=.91)c=wl;if(bd>.91&&bd<=.94)c=wl;}   /* Luxury: white line under the band, and round the button */
       if(bd>.94){c=bd>.975?(bd>.99?BTN[0]:BTN[1]):'#2E2E36';if(bd>.975&&bd<.98)c=BTN[2];const gl=dot(n,cross(BT,Pz));if(bd>.982&&Math.abs(gl)<.03)c=BTN[3];}
       /* sparkles near the highlight */
       const sp=[[25,7],[28,11],[21,11]];
@@ -216,10 +217,15 @@ function sigPatAt(pat,lon,lat,x,y){
       if(lat<.15)return 'W';
       const m=Math.abs(lat-.7);
       return m<.06?'r':m<.1?'a':'';}
-    case 'great':{   /* a Great Ball's two red flaps, up on either side */
-      const fl=sd=>{const u=sd*(x+.5-SIG_WING_X)-11,v=y+.5-10.5,ru=u*.97+v*.24,rv=-u*.24+v*.97;   /* tall flaps hugging the rim, tops leaning out */
-        return Math.abs(ru)<2.1&&Math.abs(rv)<5.6?(ru>1.1?'d':'a'):'';};
-      return lat>.2?fl(1)||fl(-1):'';}
+    case 'great':{   /* a Great Ball's two red flaps on the sides (a quarter turn from the button), laid on the shell so they turn with the ball; tops lean back */
+      let dl=lon-SIG_BTN_LON;if(dl>Math.PI)dl-=2*Math.PI;if(dl<-Math.PI)dl+=2*Math.PI;
+      const fl=sd=>{const u=sd*(dl-sd*Math.PI/2)*Math.sqrt(Math.max(0,1-lat*lat)),v=lat-.6,ru=u-.5*v;
+        return Math.abs(ru)<.24&&Math.abs(v)<.28?(ru>.13?'d':'a'):'';};
+      return fl(1)||fl(-1);}
+    case 'ultra':{   /* an Ultra Ball's two bars over the top, joined by a bar across the front */
+      let dl=lon-SIG_BTN_LON;if(dl>Math.PI)dl-=2*Math.PI;if(dl<-Math.PI)dl+=2*Math.PI;
+      const u=dl*Math.sqrt(Math.max(0,1-lat*lat));
+      return lat>.15&&Math.abs(Math.abs(u)-.62)<.13?'a':'';}
     case 'master':{   /* a Master Ball: two pink bumps up on either side and an M over the button */
       const bump=sd=>{const d=Math.hypot(sd*(x+.5-SIG_WING_X)-8,y+.5-9);return d<3.8?(d<1.4&&sd<0?'w':'a'):'';};
       const b=bump(1)||bump(-1);if(b)return b;
