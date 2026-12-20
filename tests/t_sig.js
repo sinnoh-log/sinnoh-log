@@ -129,9 +129,9 @@ const mv=i=>({name:phb[i],freq:'At-Will',kind:'Physical',range:'Melee',type:'Wat
       n:SIG_PRESETS.length,zz:SIG_PRESETS.filter(x=>x.pat==='luxury'&&x.perk==='crowd'&&x.h==='amaranth').length,load:S.ui.sig.pat==='plaid'&&S.ui.sig.perk==='quick'&&S.ui.sig.h==='wren'};});
   ok(pc.uniq,'the tusk, plaid and wing patterns look like no other pattern');
   const bdx=await p.evaluate(()=>({diff:sigPixels({h:'wren',bd:'#E8B830'})!==sigPixels({h:'wren'}),gold:sigPixels({h:'wren',bd:'#E8B830'}).includes('#E8B830'),
-    same:sigPixels({h:'wren',bd:'#1E1E22'})===sigPixels({h:'wren'}),fld:!!document.querySelector('[data-u="sig.bd"]')||!!document.querySelector('[data-u="sige.bd"]'),cl:sigClean({n:'X',bd:'#E8B830'}).bd,bt:sigPixels({h:'wren',bt:'#F2C230'}).includes('#F2C230')&&sigPixels({h:'wren',bt:'#AEB3BC'})===sigPixels({h:'wren'})&&sigClean({n:'X',bt:'#F2C230'}).bt==='#F2C230'}));
+    same:sigPixels({h:'wren',bd:'#1E1E22'})===sigPixels({h:'wren'}),fld:!!document.querySelector('[data-u="sig.bd"]')||!!document.querySelector('[data-u="sige.bd"]'),cl:sigClean({n:'X',bd:'#E8B830'}).bd,bt:sigPixels({h:'wren',bt:'#F2C230'}).includes('#F2C230')&&sigPixels({h:'wren',bt:'#AEB3BC'})===sigPixels({h:'wren'})&&sigClean({n:'X',bt:'#F2C230'}).bt==='#F2C230'&&sigPixels({h:'wren',br:'#D84A30'}).includes('#D84A30')&&sigClean({n:'X',br:'#D84A30'}).br==='#D84A30'}));
   ok(bdx.diff&&bdx.gold&&bdx.same&&bdx.cl==='#E8B830','the middle band takes its own colour, black by default, and the gallery keeps it');
-  ok(bdx.bt,'the button takes its own colour, silver by default, and the gallery keeps it');
+  ok(bdx.bt,'the button and its ring take their own colours, and the gallery keeps them');
   const flat=await p.evaluate(()=>{const b={h:'wren',c:'#3A7BD8',a:'#E03A30',a2:'#F2C230'},pl=sigPixels({...b,pat:'plain'});return SIG_PATS.filter(x=>x[0]!=='plain'&&x[0]!=='caps'&&sigPixels({...b,pat:x[0]})===pl).map(x=>x[0]);});
   ok(!flat.length,'every pattern draws something '+JSON.stringify(flat));
   ok(pc.tips,'the second colour paints the tusk tips');

@@ -65,7 +65,7 @@ const SIG_PRESETS=[
   {k:'zazu',n:'Zazu (Rookidee): Midnight Luxury',h:'amaranth',perk:'crowd',pat:'luxury',c:'#283456',a:'#C8CED8',a2:'#C8301E',bot:'w',d:'Midnight-navy Luxury-style shell, red stripe round the top half lined in silver'},
   {k:'growlithe',n:'Iris\u2019s Growlithe',h:'wren',perk:'quick',pat:'plaid',c:'#E8782A',a:'#F6E7C8',a2:'#2A2A30',bot:'c',d:'Growlithe-orange Apricorn shell in cream farm plaid with black threads'}
 ];
-S.ui.sig=Object.assign({uid:'',pid:'',what:'ball',h:'wren',d:'',perk:'',sh:'amaranth',sd:'',how:'invite',from:'',edit:'',q:'',c:'',pat:'',a:'',a2:'',bd:'',bt:'',bot:''},S.ui.sig||{});
+S.ui.sig=Object.assign({uid:'',pid:'',what:'ball',h:'wren',d:'',perk:'',sh:'amaranth',sd:'',how:'invite',from:'',edit:'',q:'',c:'',pat:'',a:'',a2:'',bd:'',bt:'',br:'',bot:''},S.ui.sig||{});
 S.ui.sige=S.ui.sige||{k:''};
 
 const sigTxt=(v,n)=>String(v==null?'':v).trim().slice(0,n||200);
@@ -75,7 +75,7 @@ function sigClean(x){
   const h=sigHouse(x.h)?x.h:'',sh=sigHouse(x.sh)?x.sh:'';
   const perk=h&&sigPerk(x.perk)&&sigPerk(x.perk)[3].includes(h)?x.perk:'';
   return {k:sigTxt(x.k,40)||rkKey(),n:sigTxt(x.n,60),who:sigTxt(x.who,120),sp:sigTxt(x.sp,40),h,ball:sigTxt(x.ball,240),sh,seal:sigTxt(x.seal,240),perk,c:sigHex(x.c),
-    pat:sigPat(x.pat)?x.pat:'',a:sigHex(x.a),a2:sigHex(x.a2),bd:sigHex(x.bd),bt:sigHex(x.bt),bot:SIG_BOTS.some(b=>b[0]===x.bot)?x.bot:''};
+    pat:sigPat(x.pat)?x.pat:'',a:sigHex(x.a),a2:sigHex(x.a2),bd:sigHex(x.bd),bt:sigHex(x.bt),br:sigHex(x.br),bot:SIG_BOTS.some(b=>b[0]===x.bot)?x.bot:''};
 }
 /* the gallery as the table has it: the GM's saved list, or the starting list */
 function sigList(){
@@ -99,11 +99,12 @@ const SIG_HDEF={wren:'band',amaranth:'jewel',poketch:'chrome',folk:'leaf',self:'
 const sigPat=k=>SIG_PATS.find(x=>x[0]===k)||null;
 /* the look of a ball from a gallery entry or a cball: {h, c, pat, a, bot} with every blank filled from the house */
 const SIG_BAND='#1E1E22';   /* the usual black band */
-const SIG_BTN='#AEB3BC';   /* the usual silver button */   /* the usual black band */
+const SIG_BTN='#AEB3BC';
+const SIG_RING='#2E2E36';   /* the usual dark ring round the button */   /* the usual silver button */   /* the usual black band */
 function sigLook(o){
   o=o||{};const h=sigHouse(o.h)?o.h:'';
   const pat=sigPat(o.pat)?o.pat:(SIG_HDEF[h]||'plain');
-  return {h,c:sigHex(o.c)||(sigHouse(h)||[0,0,0,'#C9CED8'])[3],pat,a:sigHex(o.a)||(sigPat(pat)[2]||'#FFFFFF'),a2:sigHex(o.a2)||'#D8402E',bd:sigHex(o.bd)||SIG_BAND,bt:sigHex(o.bt)||SIG_BTN,bot:SIG_BOTS.some(x=>x[0]===o.bot)?o.bot:'w'};
+  return {h,c:sigHex(o.c)||(sigHouse(h)||[0,0,0,'#C9CED8'])[3],pat,a:sigHex(o.a)||(sigPat(pat)[2]||'#FFFFFF'),a2:sigHex(o.a2)||'#D8402E',bd:sigHex(o.bd)||SIG_BAND,bt:sigHex(o.bt)||SIG_BTN,br:sigHex(o.br)||SIG_RING,bot:SIG_BOTS.some(x=>x[0]===o.bot)?o.bot:'w'};
 }
 /* the ball in the 3/4 marbled style Marquise chose (2026-12-14): seen from a little above, lit from the upper right, the
    shell marbled with soft veins and sparkles, the band curving round, a charcoal bottom with a rim light and a grey button
@@ -157,7 +158,7 @@ function sigPixels(o){
       }
       const bd=dot(n,BT);
       if(lk.pat==='luxury'){const wl=t>=4?'#FFFFFF':t>=2?'#E4E6EA':'#B8BCC4';if(lat<=-.07&&lat>-.13&&bd<=.91)c=wl;if(bd>.91&&bd<=.94)c=wl;}   /* Luxury: white line under the band, and round the button */
-      if(bd>.94){c=bd>.975?(bd>.99?BTN[0]:BTN[1]):'#2E2E36';if(bd>.975&&bd<.98)c=BTN[2];const gl=dot(n,cross(BT,Pz));if(bd>.982&&Math.abs(gl)<.03)c=BTN[3];}
+      if(bd>.94){c=bd>.975?(bd>.99?BTN[0]:BTN[1]):lk.br;if(bd>.975&&bd<.98)c=BTN[2];const gl=dot(n,cross(BT,Pz));if(bd>.982&&Math.abs(gl)<.03)c=BTN[3];}
       /* sparkles near the highlight */
       const sp=[[25,7],[28,11],[21,11]];
       sp.forEach((q,i)=>{if(lat>.07&&((x===q[0]&&Math.abs(y-q[1])<=(i?1:2))||(y===q[1]&&Math.abs(x-q[0])<=(i?1:2))))c=mx(T[5],'#FFFFFF',.45);});
@@ -292,10 +293,14 @@ function sigPatAt(pat,lon,lat,x,y){
       if(lat>.72)return 'a';
       const u=dl*Math.sqrt(Math.max(0,1-lat*lat));
       return lat>.45&&Math.abs(u)<.4&&Math.abs(((u+.4)/.2)%1-.5)<.25?'r':'';}
-    case 'heart':{   /* a Love Ball: a big pale heart on the front, outlined in deeper pink */
-      let dl=lon-SIG_BTN_LON;if(dl>Math.PI)dl-=2*Math.PI;if(dl<-Math.PI)dl+=2*Math.PI;
-      const u=(dl+.4)*Math.sqrt(Math.max(0,1-lat*lat))/.34,v=(lat-.5)/.28;const hrt=(u*u+v*v-1)**3-u*u*v*v*v;
-      return lat>.1&&hrt<0?(hrt>-.22?'r':'a'):'';}
+    case 'heart':{   /* a Love Ball: a pixel heart on the front above the button, outlined in deeper pink */
+      const H=['.###.###.','#########','#########','#########','.#######.','..#####..','...###...','....#....'];
+      const at=(cx,cy)=>{const r=H[cy],c=r&&r[cx];return c==='#';};
+      const hx=x-15,hy=y-7;
+      if(lat<.1)return '';
+      if(at(hx,hy))return 'a';
+      for(const [ox,oy] of [[1,0],[-1,0],[0,1],[0,-1]])if(at(hx+ox,hy+oy))return 'r';
+      return '';}
     case 'sport':{   /* a Sport Ball: a cream S on the front */
       const mx=Math.floor((x+.5-SIG_WING_X+.5)/1.5),my=Math.floor((y+.5-8)/1.6);const S=['01111','10000','01110','00001','11110'];
       return my>=0&&my<5&&mx>=-2&&mx<=2&&S[my][mx+2]==='1'?'W':'';}
@@ -318,7 +323,7 @@ const sigSvgStr=(o,lbl,cls)=>`<svg class="${cls||'sigball'}" viewBox="0 0 38 36"
 function sigBallSvg(o,lbl){return raw(sigSvgStr(o,lbl));}
 /* the live preview beside a ball's design fields (GM Desk and the gallery editor) */
 function sigPrevDom(){
-  const a=document.getElementById('sigprev-desk');if(a){const u=S.ui.sig;a.innerHTML=sigSvgStr({h:u.h,c:u.c,pat:u.pat,a:u.a,a2:u.a2,bd:u.bd,bt:u.bt,bot:u.bot},'Preview');}
+  const a=document.getElementById('sigprev-desk');if(a){const u=S.ui.sig;a.innerHTML=sigSvgStr({h:u.h,c:u.c,pat:u.pat,a:u.a,a2:u.a2,bd:u.bd,bt:u.bt,br:u.br,bot:u.bot},'Preview');}
   const b=document.getElementById('sigprev-ed');if(b){const e=S.ui.sige;b.innerHTML=sigSvgStr(e,'Preview');}
 }
 /* the pattern, accent, shell and bottom fields; pre = 'sig' or 'sige' */
@@ -330,6 +335,7 @@ function sigLookFields(pre,o){
     <label class="fld"><span class="fl">Second colour (tips)</span><input type="color" data-u="${pre+'.a2'}" data-nr value="${lk.a2}"></label>
     <label class="fld"><span class="fl">Middle band</span><input type="color" data-u="${pre+'.bd'}" data-nr value="${lk.bd}"></label>
     <label class="fld"><span class="fl">Button</span><input type="color" data-u="${pre+'.bt'}" data-nr value="${lk.bt}"></label>
+    <label class="fld"><span class="fl">Button ring</span><input type="color" data-u="${pre+'.br'}" data-nr value="${lk.br}"></label>
     <label class="fld"><span class="fl">Bottom half</span><select data-u="${pre+'.bot'}" data-nr>${SIG_BOTS.map(b=>h`<option value="${b[0]}" ${lk.bot===b[0]?raw('selected'):''}>${b[1]}</option>`)}</select></label>
     <div class="sigprev" id="${pre==='sig'?'sigprev-desk':'sigprev-ed'}" aria-live="polite">${sigBallSvg(o,'Preview')}</div>`;
 }
@@ -341,7 +347,7 @@ const SIG_STOCK={
   great:{c:'#3A7BD8',pat:'great',a:'#E03A30'},
   ultra:{c:'#2A2A30',pat:'ultra',a:'#F2C230'},
   master:{c:'#7A3AA8',pat:'master',a:'#E83AA8'},
-  premier:{c:'#F6F6F6',bd:'#B0402A',bt:'#D84A30'},
+  premier:{c:'#F6F6F6',bd:'#B0402A',bt:'#F4F4F6',br:'#D84A30'},
   luxury:{c:'#3A3A42',pat:'luxury',a:'#F2C230',a2:'#D0402A',bd:'#D8782A',bt:'#F2C230',bot:'k'},
   cherish:{c:'#E8402E',pat:'cherish',a:'#A82A22',bd:'#8A1E1E',bt:'#D8402E',bot:'s'},
   heal:{c:'#E8609E',pat:'heal',a:'#F8DCC0',bd:'#6A9AD8',bt:'#B8B4E0',bot:'s'},
@@ -416,7 +422,7 @@ function sigDesk(){
       ${ball?h`${hsel('sig.h',u.h,'Ball made by')}
       <label class="fld"><span class="fl">Perk</span><select data-u="sig.perk" data-nr ${perks.length?'':raw('disabled')}>${perks.length?perks.map(p=>h`<option value="${p[0]}" ${u.perk===p[0]?raw('selected'):''}>${p[1]}</option>`):h`<option value="">None (no house perk)</option>`}</select></label>
       <label class="fld wide"><span class="fl">Ball design (everyone sees it)</span><input type="text" data-u="sig.d" data-nr value="${u.d}" maxlength="200" placeholder="e.g. Amber Apricorn with a honeycomb band"></label>
-      ${sigLookFields('sig',{h:u.h,c:u.c,pat:u.pat,a:u.a,a2:u.a2,bd:u.bd,bt:u.bt,bot:u.bot})}`:''}
+      ${sigLookFields('sig',{h:u.h,c:u.c,pat:u.pat,a:u.a,a2:u.a2,bd:u.bd,bt:u.bt,br:u.br,bot:u.bot})}`:''}
       ${seal?h`${hsel('sig.sh',u.sh,'Seal made by')}
       <label class="fld wide"><span class="fl">Seal design (everyone sees it)</span><input type="text" data-u="sig.sd" data-nr value="${u.sd}" maxlength="200" placeholder="e.g. Petals that spiral up into a crown"></label>`:''}
       <label class="fld"><span class="fl">How they got it</span><select data-u="sig.how" data-nr>${SIG_HOW.map(([v,l])=>h`<option value="${v}" ${u.how===v?raw('selected'):''}>${l}</option>`)}</select></label>
@@ -451,8 +457,8 @@ function sigGive(){
   if(u.what!=='seal'){
     const h=sigHouse(u.h)?u.h:'wren',perks=sigPerksFor(h);
     const perk=perks.some(p=>p[0]===u.perk)?u.perk:(perks[0]||[''])[0];
-    const lk=sigLook({h,c:u.c,pat:u.pat,a:u.a,a2:u.a2,bd:u.bd,bt:u.bt,bot:u.bot});
-    edit('p',id,'cball',{h,d:sigTxt(u.d),perk,how,from,at,ts:Date.now(),c:lk.c,pat:lk.pat,a:lk.a,a2:lk.a2,bd:lk.bd,bt:lk.bt,bot:lk.bot});
+    const lk=sigLook({h,c:u.c,pat:u.pat,a:u.a,a2:u.a2,bd:u.bd,bt:u.bt,br:u.br,bot:u.bot});
+    edit('p',id,'cball',{h,d:sigTxt(u.d),perk,how,from,at,ts:Date.now(),c:lk.c,pat:lk.pat,a:lk.a,a2:lk.a2,bd:lk.bd,bt:lk.bt,br:lk.br,bot:lk.bot});
     got.push(sigHouseName(h)+' ball'+(perk?' ('+sigPerk(perk)[1]+')':''));
   }
   if(u.what!=='ball'){
@@ -461,7 +467,7 @@ function sigGive(){
     got.push(sigHouseName(h)+' seal');
   }
   toast(tName(S.trainers[uid])+'’s '+mName(m)+' has a '+got.join(' and a ')+'. Everyone sees it on its card.',true);
-  u.d='';u.sd='';u.from='';u.c='';u.pat='';u.a='';u.a2='';u.bd='';u.bt='';u.bot='';
+  u.d='';u.sd='';u.from='';u.c='';u.pat='';u.a='';u.a2='';u.bd='';u.bt='';u.br='';u.bot='';
   render();
 }
 
@@ -579,7 +585,7 @@ function sigAct(b){
   switch(d.act){
     case 'sig_give':sigGive();break;
     case 'sig_pre':{const x=SIG_PRESETS.find(y=>y.k===S.ui.sig.pre);if(!x){toast('Choose a saved design first.');break;}
-      Object.assign(S.ui.sig,{what:S.ui.sig.what==='seal'?'ball':S.ui.sig.what,h:x.h,perk:x.perk,pat:x.pat,c:x.c,a:x.a,a2:x.a2,bd:x.bd||'',bt:x.bt||'',bot:x.bot,d:x.d});toast('Loaded '+x.n+'. Pick the trainer and Pokémon, then Give it.',true);render();break;}
+      Object.assign(S.ui.sig,{what:S.ui.sig.what==='seal'?'ball':S.ui.sig.what,h:x.h,perk:x.perk,pat:x.pat,c:x.c,a:x.a,a2:x.a2,bd:x.bd||'',bt:x.bt||'',br:x.br||'',bot:x.bot,d:x.d});toast('Loaded '+x.n+'. Pick the trainer and Pokémon, then Give it.',true);render();break;}
     case 'sig_del':{
       const id=d.uid+'/'+d.p,key=(d.w==='cseal'?'sigs|':'sigb|')+id;
       if(S.ui.confirm===key){S.ui.confirm=null;edit('p',id,d.w==='cseal'?'cseal':'cball',null);toast(d.w==='cseal'?'The seal is taken back.':'The ball is taken back.',true);render();}
