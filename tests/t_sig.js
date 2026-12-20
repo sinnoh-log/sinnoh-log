@@ -122,7 +122,7 @@ const mv=i=>({name:phb[i],freq:'At-Will',kind:'Physical',range:'Melee',type:'Wat
   ok(!gy2.cball&&gy2.cseal,'taking the ball back leaves the seal');
   // saved PC designs: Tessa's tusks and Iris's Growlithe plaid draw differently from every pattern, and load into the desk
   const pc=await p.evaluate(()=>{const base={h:'wren',c:'#E8782A',a:'#F6E7C8',a2:'#2A2A30',bot:'w'};
-    const others=SIG_PATS.map(x=>x[0]).filter(k=>!['plaid','tusks','wings','luxury','great','ultra','timer','master','dusk','clock','heal','net','nest','repeat','quick','camo','friend','moon','level','heavy','lure','heart','sport','dream','beast'].includes(k)).map(k=>sigPixels({...base,pat:k}));
+    const others=SIG_PATS.map(x=>x[0]).filter(k=>!['cherish','plaid','tusks','wings','luxury','great','ultra','timer','master','dusk','clock','heal','net','nest','repeat','quick','camo','friend','moon','level','heavy','lure','heart','sport','dream','beast'].includes(k)).map(k=>sigPixels({...base,pat:k}));
     const pl=sigPixels({...base,pat:'plaid'}),wi=sigPixels({...base,pat:'wings'}),tu=sigPixels({...base,pat:'tusks'}),tu2=sigPixels({...base,pat:'tusks',a2:'#00FF00'});
     S.ui.sig=S.ui.sig||{};S.ui.sig.pre='growlithe';{const bt=document.createElement('button');bt.dataset.act='sig_pre';sigAct(bt);};
     return {uniq:!others.includes(pl)&&!others.includes(tu)&&!others.includes(wi)&&new Set([pl,tu,wi]).size===3,tips:tu!==tu2,

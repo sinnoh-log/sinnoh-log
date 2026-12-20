@@ -93,8 +93,8 @@ const SIG_PX={};
 const SIG_PATS=[['plain','Plain',''],['band','Engraved band','#F3D9A4'],['columns','Columns','#E8C14A'],['honeycomb','Honeycomb','#7A4A12'],
   ['flames','Flames','#FFB02E'],['bolt','Lightning bolt','#FFE14A'],['waves','Waves','#E8F6FF'],['mask','Mask band','#F5D23C'],['book','Bookplate','#E9DFC4'],
   ['curtain','Stage curtain','#C9A0E8'],['door','Stage door','#C79A3A'],['stars','Stars','#FFF2A8'],['leaf','Leaf','#B8E07A'],
-  ['petals','Petals','#FFB3D9'],['tusks','Tusk crescents','#F2E8D0'],['plaid','Farm plaid','#F6E7C8'],['wings','Folded wings','#B8C0CC'],['luxury','Luxury stripe','#E8B830'],['great','Great Ball flaps','#E8402E'],['ultra','Ultra Ball bars','#F2C230'],['timer','Rings','#D8402E'],['master','Master Ball','#E060B8'],['dusk','Dusk windows','#3FAF3F'],['clock','Timer Ball','#E0502A'],['heal','Heal swirl','#F6E8C8'],['net','Net cords','#1E2A30'],['nest','Nest leaves','#C8E070'],['repeat','Repeat loop','#F2D030'],['quick','Quick lines','#F2D030'],['camo','Camouflage','#4A6A2A'],['friend','Friend leaves','#C8402E'],['moon','Moon crescent','#F2D030'],['level','Level crown','#D8402E'],['heavy','Heavy studs','#3A6AD8'],['lure','Lure fringe','#D8402E'],['heart','Heart','#FFD0E6'],['sport','Sport S','#F6E8C8'],['dream','Dream crown','#F8C8E0'],['beast','Beast trim','#F2C230'],['jewel','Jewel','#F09BD9'],['chrome','Chrome stripe','#E4E8F0'],['caps','Bottle caps','']];
-const SIG_BOTS=[['w','White'],['c','Cream'],['k','Charcoal']];
+  ['petals','Petals','#FFB3D9'],['tusks','Tusk crescents','#F2E8D0'],['plaid','Farm plaid','#F6E7C8'],['wings','Folded wings','#B8C0CC'],['luxury','Luxury stripe','#E8B830'],['great','Great Ball flaps','#E8402E'],['ultra','Ultra Ball bars','#F2C230'],['timer','Rings','#D8402E'],['master','Master Ball','#E060B8'],['dusk','Dusk windows','#3FAF3F'],['clock','Timer Ball','#E0502A'],['heal','Heal swirl','#F6E8C8'],['cherish','Cherish ornament','#8A1E1E'],['net','Net cords','#1E2A30'],['nest','Nest leaves','#C8E070'],['repeat','Repeat loop','#F2D030'],['quick','Quick lines','#F2D030'],['camo','Camouflage','#4A6A2A'],['friend','Friend leaves','#C8402E'],['moon','Moon crescent','#F2D030'],['level','Level crown','#D8402E'],['heavy','Heavy studs','#3A6AD8'],['lure','Lure fringe','#D8402E'],['heart','Heart','#FFD0E6'],['sport','Sport S','#F6E8C8'],['dream','Dream crown','#F8C8E0'],['beast','Beast trim','#F2C230'],['jewel','Jewel','#F09BD9'],['chrome','Chrome stripe','#E4E8F0'],['caps','Bottle caps','']];
+const SIG_BOTS=[['w','White'],['c','Cream'],['k','Charcoal'],['s','Same as the shell']];
 const SIG_HDEF={wren:'band',amaranth:'jewel',poketch:'chrome',folk:'leaf',self:'caps'};
 const sigPat=k=>SIG_PATS.find(x=>x[0]===k)||null;
 /* the look of a ball from a gallery entry or a cball: {h, c, pat, a, bot} with every blank filled from the house */
@@ -122,7 +122,7 @@ function sigPixels(o){
   const L=nrm([0.55,-0.62,0.56]);               // light from the upper right
   const BT=nrm([E1[0]*0.82+E2[0]*0.57-Pz[0]*.02,E1[1]*0.82+E2[1]*0.57-Pz[1]*.02,E1[2]*0.82+E2[2]*0.57-Pz[2]*.02]); // button, right of front
   const T=[mx(top,'#1A0508',.42),mx(top,'#2A0A10',.26),mx(top,'#3A0A14',.12),top,mx(mx(top,'#FFFFFF',.2),'#FFD0A0',.12),mx(mx(top,'#FFFFFF',.45),'#FFE0C0',.15)];
-  const K=lk.bot==='w'?['#8C9CAA','#AEBECA','#CCDAE3','#E4EEF3','#F6FAFC','#FFFFFF']:lk.bot==='c'?['#8E7C62','#AE9C7E','#CBB998','#E2D3B6','#F3E9D4','#FFF8EA']:['#2A2A30','#3A3A42','#4C4C55','#62626C','#86868F','#D0D0D6'];
+  const K=lk.bot==='s'?[mx(top,'#000000',.5),mx(top,'#000000',.36),mx(top,'#000000',.22),mx(top,'#000000',.08),mx(top,'#FFFFFF',.15),mx(top,'#FFFFFF',.4)]:lk.bot==='w'?['#8C9CAA','#AEBECA','#CCDAE3','#E4EEF3','#F6FAFC','#FFFFFF']:lk.bot==='c'?['#8E7C62','#AE9C7E','#CBB998','#E2D3B6','#F3E9D4','#FFF8EA']:['#2A2A30','#3A3A42','#4C4C55','#62626C','#86868F','#D0D0D6'];
   const BD=lk.bd===SIG_BAND?['#111114','#1E1E22','#2E2E34']:[mx(lk.bd,'#000000',.45),lk.bd,mx(lk.bd,'#FFFFFF',.28)];   /* band: shadow, colour, lit */
   const BTN=lk.bt===SIG_BTN?['#D4D8DE','#AEB3BC','#7A7E88','#8A8E98']:[mx(lk.bt,'#FFFFFF',.45),lk.bt,mx(lk.bt,'#000000',.35),mx(lk.bt,'#000000',.2)];   /* button: centre, face, ring, seam */
   const a2=lk.a2,A2=[mx(a2,'#1A0508',.4),mx(a2,'#2A0A10',.22),mx(a2,'#3A0A14',.12),a2,mx(a2,'#FFFFFF',.3),mx(a2,'#FFFFFF',.55)];
@@ -245,8 +245,8 @@ function sigPatAt(pat,lon,lat,x,y){
       const q=((dl/(Math.PI/2))%2+2)%2;
       return q>=.5&&q<1.5?'a':'';}
     case 'timer':return [.33,.58,.82].some(v=>Math.abs(lat-v)<.035)?'a':'';
-    case 'heal':{   /* a Heal Ball: a wide cream swirl sweeping across the pink */
-      const w=lat-.55-.12*Math.sin(lon*1.6+.6);return Math.abs(w)<.09?'a':Math.abs(w+.22)<.04?'a':'';}
+    case 'heal':{   /* a Heal Ball: broad cream stripes curling down from the crown like a peppermint */
+      const q=((lon+lat*1.8)/(Math.PI/2)%1+1)%1;return lat>.08&&q<.45?'a':'';}
     case 'net':{   /* a Net Ball: a dark crown and black net cords over the shell */
       let dl=lon-SIG_BTN_LON;if(lat>.82)return 'r';
       const q=((dl+Math.PI/4)/(Math.PI/2)%1+1)%1,u=Math.abs(q-.5)*Math.PI/2*Math.sqrt(Math.max(0,1-lat*lat));
@@ -255,9 +255,10 @@ function sigPatAt(pat,lon,lat,x,y){
       let dl=lon-SIG_BTN_LON;if(dl>Math.PI)dl-=2*Math.PI;if(dl<-Math.PI)dl+=2*Math.PI;
       const lf=c=>{const u=(dl-c)*Math.sqrt(Math.max(0,1-lat*lat)),v=lat-.62;return (u/.36)**2+(v/.2)**2<1;};
       return lf(-.9)||lf(1.2)?'a':'';}
-    case 'repeat':{   /* a Repeat Ball: a yellow loop like a figure 8 on the front */
-      const u=x+.5-SIG_WING_X,v=y+.5;const r1=Math.hypot(u,v-8.5),r2=Math.hypot(u,v-15);
-      return (Math.abs(r1-2.6)<1.1||Math.abs(r2-3.2)<1.1)&&lat>.1?'a':'';}
+    case 'repeat':{   /* a Repeat Ball: a big yellow 8 down the front left, grey in its loops */
+      const u=x+.5-(SIG_WING_X-4.5),v=y+.5;const r1=Math.hypot(u*1.05,v-7.5),r2=Math.hypot(u,v-14.5);
+      if(r1<2||r2<2.4)return 'r';
+      return (r1<4.4||r2<5)&&lat>.08?'a':'';}
     case 'quick':{   /* a Quick Ball: yellow lines running down from the crown in four points */
       let dl=lon-SIG_BTN_LON;const q=((dl+Math.PI/4)/(Math.PI/2)%1+1)%1,u=Math.abs(q-.5)*Math.PI/2*Math.sqrt(Math.max(0,1-lat*lat));
       if(lat>.88)return 'a';
@@ -280,9 +281,10 @@ function sigPatAt(pat,lon,lat,x,y){
       const u=Math.abs(dl*Math.sqrt(Math.max(0,1-lat*lat)));
       if(lat>.66+.12*u&&u<.45&&lat>.5)return 'a';
       return lat>.7?'r':'';}
-    case 'heavy':{   /* a Heavy Ball: blue studs round the shell */
-      let dl=lon-SIG_BTN_LON;const q=((dl+Math.PI/4)/(Math.PI/2)%1+1)%1,u=(q-.5)*Math.PI/2*Math.sqrt(Math.max(0,1-lat*lat));
-      return Math.hypot(u,lat-.45)<.14||lat>.9?'d':'';}
+    case 'heavy':{   /* a Heavy Ball: a ring of big blue studs round the shell */
+      let dl=lon-SIG_BTN_LON;const q=((dl+Math.PI/6)/(Math.PI/3)%1+1)%1,u=(q-.5)*Math.PI/3*Math.sqrt(Math.max(0,1-lat*lat));
+      const d=Math.hypot(u,(lat-.5)*.9);
+      return d<.17?(d<.07?'l':'a'):'';}
     case 'lure':{   /* a Lure Ball: a red crown with fringes hanging down the front */
       let dl=lon-SIG_BTN_LON;if(dl>Math.PI)dl-=2*Math.PI;if(dl<-Math.PI)dl+=2*Math.PI;
       if(lat>.72)return 'a';
@@ -296,9 +298,14 @@ function sigPatAt(pat,lon,lat,x,y){
       return my>=0&&my<5&&mx>=-2&&mx<=2&&S[my][mx+2]==='1'?'W':'';}
     case 'dream':{   /* a Dream Ball: a lighter pink crown */
       const w=lat-.72-.06*Math.sin(lon*3);return w>0?'l':Math.abs(w+.05)<.03?'a':'';}
-    case 'beast':{   /* a Beast Ball: yellow trim slanting over the blue, and lightning-blue panels */
-      let dl=lon-SIG_BTN_LON;const u=dl*Math.sqrt(Math.max(0,1-lat*lat));
-      return Math.abs(Math.abs(u-(lat-.5)*.6)-.55)<.06&&lat>.12?'a':Math.abs(u+(lat-.5)*.5)<.2&&lat>.3?'l':'';}
+    case 'beast':{   /* a Beast Ball: gold rails slanting down from the top corners into a V, pale panel between */
+      const u=x+.5-SIG_WING_X,v=y+.5;
+      const rail=sd=>Math.abs(sd*u*.8+(v-17)*.6)<1.3&&v<17&&v>1;
+      if(rail(1)||rail(-1))return 'a';
+      return Math.abs(u)<(17-v)*.75-1.4&&v>3&&v<15?'r':'';}
+    case 'cherish':{   /* a Cherish Ball: a darker red ornament band just above the middle */
+      if(lat>.08&&lat<.2){const q=((lon*6)%1+1)%1;return lat<.12||lat>.17||Math.abs(q-.5)<.18?'d':'';}
+      return '';}
     case 'petals':{const pts=[[.2,.55],[.65,.4],[-.35,.45],[.45,.78]];return pts.some(q=>Math.hypot(lon-q[0],(lat-q[1])*1.8)<.1)?'a':'';}
     default:return '';
   }
@@ -332,19 +339,19 @@ const SIG_STOCK={
   master:{c:'#7A3AA8',pat:'master',a:'#E83AA8'},
   premier:{c:'#F4F4F4',bd:'#D8402E'},
   luxury:{c:'#3A3A42',pat:'luxury',a:'#F2C230',a2:'#D0402A',bd:'#D8782A',bt:'#F2C230',bot:'k'},
-  cherish:{c:'#B8261E',pat:'petals',a:'#F07068'},
-  heal:{c:'#F08AB8',pat:'heal',a:'#F6E8C8',bd:'#5A8AD8',bt:'#8AB4F0'},
+  cherish:{c:'#E8402E',pat:'cherish',a:'#A82A22',bd:'#8A1E1E',bt:'#D8402E',bot:'s'},
+  heal:{c:'#E8609E',pat:'heal',a:'#F8DCC0',bd:'#6A9AD8',bt:'#B8B4E0',bot:'s'},
   dive:{c:'#3A8AD8',pat:'waves',a:'#E8F6FF'},
   dusk:{c:'#3A3E3A',pat:'dusk',a:'#2FA83A',bd:'#E8601E',bot:'k'},
   net:{c:'#2AA8B8',pat:'net',a:'#1E2A30',a2:'#1A2228'},
   nest:{c:'#5AA83A',pat:'nest',a:'#C8E070'},
   timer:{c:'#F4F4F4',pat:'clock',a:'#E0502A',a2:'#5A5A62'},
-  repeat:{c:'#E8602A',pat:'repeat',a:'#F2D030'},
+  repeat:{c:'#E8602A',pat:'repeat',a:'#F8D838',a2:'#8A8C90'},
   quick:{c:'#3A70D0',pat:'quick',a:'#F2D030'},
   friend:{c:'#78B83A',pat:'friend',a:'#C8402E',a2:'#F2D030'},
   moon:{c:'#5A6A8A',pat:'moon',a:'#F2D030',a2:'#5AC0E8'},
   level:{c:'#E8B888',pat:'level',a:'#D8402E',a2:'#6A5048'},
-  heavy:{c:'#8A9AAE',pat:'heavy',a:'#2A58D0'},
+  heavy:{c:'#8C9AA8',pat:'heavy',a:'#3A6AD8',bd:'#3A3E44'},
   fast:{c:'#F0902A',pat:'great',a:'#F2C830'},
   lure:{c:'#3AA0D8',pat:'lure',a:'#D8404A',a2:'#F2C230'},
   love:{c:'#E890C8',pat:'heart',a:'#D05898'},
@@ -352,7 +359,7 @@ const SIG_STOCK={
   sport:{c:'#F0802A',pat:'sport',a:'#F6E8C8'},
   park:{c:'#F2C838',bd:'#2A6AD8',bt:'#F0802A'},
   dream:{c:'#F07AB0',pat:'dream',a:'#F8C8E0'},
-  beast:{c:'#2A4AC8',pat:'beast',a:'#F2C230'}
+  beast:{c:'#2A48C8',pat:'beast',a:'#F2C230',a2:'#4A8AF0',bd:'#1E2A6A',bot:'s'}
 };
 function sigStock(name){
   const k=String(name||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z]/g,'').replace(/ball$/,'');
