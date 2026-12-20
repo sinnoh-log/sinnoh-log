@@ -153,6 +153,7 @@ function sigPixels(o){
         let tb=t;const w=Math.sin(lon*2.3-lat*9);if(w>.9&&tb<5)tb++;
         c=K[tb>=5?4:tb];
         if(dx>.6&&d2>.9&&dy>-.3)c=K[5];
+        if(lk.pat==='beast'&&sigPatAt('beast',lon,-lat,x,y)==='a')c=A[Math.min(5,t+1)];   /* the Beast Ball's V repeats on the bottom half */
       }
       const bd=dot(n,BT);
       if(lk.pat==='luxury'){const wl=t>=4?'#FFFFFF':t>=2?'#E4E6EA':'#B8BCC4';if(lat<=-.07&&lat>-.13&&bd<=.91)c=wl;if(bd>.91&&bd<=.94)c=wl;}   /* Luxury: white line under the band, and round the button */
@@ -255,10 +256,12 @@ function sigPatAt(pat,lon,lat,x,y){
       let dl=lon-SIG_BTN_LON;if(dl>Math.PI)dl-=2*Math.PI;if(dl<-Math.PI)dl+=2*Math.PI;
       const lf=c=>{const u=(dl-c)*Math.sqrt(Math.max(0,1-lat*lat)),v=lat-.62;return (u/.36)**2+(v/.2)**2<1;};
       return lf(-.9)||lf(1.2)?'a':'';}
-    case 'repeat':{   /* a Repeat Ball: a big yellow 8 down the front left, grey in its loops */
-      const u=x+.5-(SIG_WING_X-4.5),v=y+.5;const r1=Math.hypot(u*1.05,v-7.5),r2=Math.hypot(u,v-14.5);
-      if(r1<2||r2<2.4)return 'r';
-      return (r1<4.4||r2<5)&&lat>.08?'a':'';}
+    case 'repeat':{   /* a Repeat Ball: a big yellow 8 standing on the shell just left of the button, grey in its loops */
+      let dl=lon-SIG_BTN_LON;if(dl>Math.PI)dl-=2*Math.PI;if(dl<-Math.PI)dl+=2*Math.PI;
+      const u=(dl+.5)*Math.sqrt(Math.max(0,1-lat*lat));
+      const r1=Math.hypot(u*.75,lat-.72),r2=Math.hypot(u*.7,lat-.38);
+      if(r1<.1||r2<.12)return 'r';
+      return (r1<.24||r2<.27)&&lat>.1?'a':'';}
     case 'quick':{   /* a Quick Ball: yellow lines running down from the crown in four points */
       let dl=lon-SIG_BTN_LON;const q=((dl+Math.PI/4)/(Math.PI/2)%1+1)%1,u=Math.abs(q-.5)*Math.PI/2*Math.sqrt(Math.max(0,1-lat*lat));
       if(lat>.88)return 'a';
@@ -298,11 +301,12 @@ function sigPatAt(pat,lon,lat,x,y){
       return my>=0&&my<5&&mx>=-2&&mx<=2&&S[my][mx+2]==='1'?'W':'';}
     case 'dream':{   /* a Dream Ball: a lighter pink crown */
       const w=lat-.72-.06*Math.sin(lon*3);return w>0?'l':Math.abs(w+.05)<.03?'a':'';}
-    case 'beast':{   /* a Beast Ball: gold rails slanting down from the top corners into a V, pale panel between */
-      const u=x+.5-SIG_WING_X,v=y+.5;
-      const rail=sd=>Math.abs(sd*u*.8+(v-17)*.6)<1.3&&v<17&&v>1;
-      if(rail(1)||rail(-1))return 'a';
-      return Math.abs(u)<(17-v)*.75-1.4&&v>3&&v<15?'r':'';}
+    case 'beast':{   /* a Beast Ball: gold rails in a V opening up from the button, a pale panel inside (the bottom half mirrors the V) */
+      let dl=lon-SIG_BTN_LON;if(dl>Math.PI)dl-=2*Math.PI;if(dl<-Math.PI)dl+=2*Math.PI;
+      const u=Math.abs(dl*Math.sqrt(Math.max(0,1-lat*lat))),e=(lat-.1)*.75;
+      if(lat<.1)return '';
+      if(Math.abs(u-e)<.09)return 'a';
+      return u<e-.09?'r':'';}
     case 'cherish':{   /* a Cherish Ball: a darker red ornament band just above the middle */
       if(lat>.08&&lat<.2){const q=((lon*6)%1+1)%1;return lat<.12||lat>.17||Math.abs(q-.5)<.18?'d':'';}
       return '';}
