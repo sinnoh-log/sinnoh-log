@@ -296,7 +296,7 @@ function sigPatAt(pat,lon,lat,x,y){
     case 'heart':{   /* a Love Ball: a pixel heart on the front above the button, outlined in deeper pink */
       const H=['.###.###.','#########','#########','#########','.#######.','..#####..','...###...','....#....'];
       const at=(cx,cy)=>{const r=H[cy],c=r&&r[cx];return c==='#';};
-      const hx=x-15,hy=y-7;
+      const hx=x-Math.round(SIG_BTN_X-4.5),hy=y-9;   /* centred over the button */
       if(lat<.1)return '';
       if(at(hx,hy))return 'a';
       for(const [ox,oy] of [[1,0],[-1,0],[0,1],[0,-1]])if(at(hx+ox,hy+oy))return 'r';
@@ -364,7 +364,7 @@ const SIG_STOCK={
   heavy:{c:'#8C9AA8',pat:'heavy',a:'#3A6AD8',bd:'#3A3E44'},
   fast:{c:'#F0902A',pat:'great',a:'#F2C830'},
   lure:{c:'#3AA0D8',pat:'lure',a:'#D8404A',a2:'#F2C230'},
-  love:{c:'#DE78B0',pat:'heart',a:'#FFC8E6',a2:'#B84888',bot:'w'},
+  love:{c:'#DE78B0',pat:'heart',a:'#FFC8E6',a2:'#982868',bot:'w'},
   safari:{c:'#6A9A3A',pat:'camo',a:'#3E6A22'},
   sport:{c:'#F0802A',pat:'sport',a:'#F6E8C8'},
   park:{c:'#F2C838',bd:'#2A6AD8',bt:'#F0802A'},
