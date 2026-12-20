@@ -25,7 +25,7 @@ const mv=i=>({name:phb[i],freq:'At-Will',kind:'Physical',range:'Melee',type:'Wat
   t=await txt(p);
   ok(await p.evaluate(()=>[...document.querySelectorAll('.nv')].some(x=>x.textContent.includes('Balls & seals'))),'the GM has “Balls & seals” in the menu');
   ok(/Custom balls and seals/.test(t)&&/Wrenworks/.test(t)&&/Atelier Amaranth/.test(t)&&/Poketch Signature Series/.test(t),'the gallery explains the two houses and the knockoffs');
-  ok(/Cynthia/.test(t)&&/Fantina/.test(t)&&/Simone Terano/.test(t)&&/13 in the gallery/.test(t),'thirteen famous trainers to start');
+  ok(/Cynthia/.test(t)&&/Fantina/.test(t)&&/Simone Terano/.test(t)&&/Klevin/.test(t)&&/Marina/.test(t)&&!/Crasher Wake/.test(t)&&/14 in the gallery/.test(t),'fourteen famous trainers to start');
   ok(/Steady Shell:/.test(t)&&/Showpiece:/.test(t),'each card shows its perk');
   ok(await p.evaluate(()=>new Set(SIG_SEED.filter(x=>x.h).map(x=>sigPixels(x))).size===SIG_SEED.filter(x=>x.h).length),'every famous ball is drawn differently');
   await p.fill('input[data-u="sig.q"]','amaranth');await W(p,300);
@@ -49,7 +49,7 @@ const mv=i=>({name:phb[i],freq:'At-Will',kind:'Physical',range:'Melee',type:'Wat
   await click(p,{act:'sig_save'});await W(p,800);
   let sig=(await get(p,'gm/dash')||{}).sig||[];
   const ro=sig.find(x=>x.n==='Roark');
-  ok(sig.length===14&&sig[0].n==='Roark','adding saves the whole list to gm/dash with Roark first');
+  ok(sig.length===15&&sig[0].n==='Roark','adding saves the whole list to gm/dash with Roark first');
   ok(ro&&ro.h==='amaranth'&&ro.perk==='','an Amaranth ball cannot carry Homecoming (a Wrenworks perk), so it is dropped');
   t=await txt(p);
   ok(/Roark/.test(t)&&/<b>Sparks<\/b>/.test(t),'Roark shows, and typed HTML shows as text');
@@ -63,7 +63,7 @@ const mv=i=>({name:phb[i],freq:'At-Will',kind:'Physical',range:'Melee',type:'Wat
   ok(!(await get(p,'gm/dash')).sig.some(x=>x.k==='cap'),'Remove (tapped twice) takes Cap off the gallery');
   await click(p,{act:'sig_reset'});await W(p);
   await click(p,{act:'sig_reset'});await W(p,800);
-  ok((await get(p,'gm/dash')).sig==null&&/13 in the gallery/.test(await txt(p)),'Reset brings back the starting list');
+  ok((await get(p,'gm/dash')).sig==null&&/14 in the gallery/.test(await txt(p)),'Reset brings back the starting list');
 
   // the GM Desk
   await p.evaluate(()=>setTab('gm'));await W(p,800);
