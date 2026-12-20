@@ -125,7 +125,7 @@ function snPubSoon(){
     snTimer=0;
     const g=snG(),on=!!g.on,cur=snP();
     const want=on?Object.assign({on:true,name:snName()},snPubList()):{on:false,name:snName(),acc:[],posts:[]};
-    const same=k=>JSON.stringify(want[k])===JSON.stringify(cur[k]==null?(k==='on'?false:k==='name'?'':[]):cur[k]);
+    const same=k=>shCanon(want[k])===shCanon(cur[k]==null?(k==='on'?false:k==='name'?'':[]):cur[k]);
     ['on','name','acc','posts'].forEach(k=>{if(!same(k))edit('fd','feed',k,want[k]);});
     snImgSync(on?want.posts:[]);
   },150);

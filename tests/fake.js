@@ -5,7 +5,9 @@
   const parentOf=p=>p.slice(0,p.lastIndexOf('/'));
   const idOf=p=>p.slice(p.lastIndexOf('/')+1);
   const clone=o=>o==null?o:JSON.parse(JSON.stringify(o));
-  const dsnap=p=>({id:idOf(p),exists:store.has(p),data:()=>clone(store.get(p)),metadata:{fromCache:false}});
+  /* Firestore hands maps back with their keys in sorted order, whatever order they were written in */
+  const sorted=o=>Array.isArray(o)?o.map(sorted):o&&typeof o==='object'?Object.keys(o).sort().reduce((a,k)=>(a[k]=sorted(o[k]),a),{}):o;
+  const dsnap=p=>({id:idOf(p),exists:store.has(p),data:()=>sorted(clone(store.get(p))),metadata:{fromCache:false}});
   const csnap=(c,filt)=>{const docs=[];store.forEach((v,p)=>{if(parentOf(p)===c&&(!filt||filt(v)))docs.push(dsnap(p));});return {docs,size:docs.length,forEach:f=>docs.forEach(f),metadata:{fromCache:false}};};
   const notify=p=>{L.slice().forEach(l=>{if(l.kind==='doc'&&l.path===p||l.kind==='col'&&l.path===parentOf(p))Promise.resolve().then(()=>l.fn());});};
   const setIn=(o,parts,v)=>{let c=o;for(let i=0;i<parts.length-1;i++){if(c[parts[i]]==null||typeof c[parts[i]]!=='object')c[parts[i]]={};c=c[parts[i]];}c[parts[parts.length-1]]=v;};

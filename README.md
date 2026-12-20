@@ -1352,3 +1352,10 @@ An in-world social network the GM runs. It is called **Chatter** to start (renam
 - Before, they could do nothing visible: an egg with a due day kept counting from its hatch time when the calendar had no date (the buttons moved the hidden due day), an overdue egg stayed "Ready to hatch!" however often +1 was pressed, and the bar of an egg given with no calendar date never filled.
 - With a calendar date, the due day is set from today. Without one, the count is kept on the egg (`left`, also in the players' copy) and any due day moves with it. The bar's full length only grows, so pressing −1 fills it.
 - `tests/t_eggday.js` checks it.
+
+## No more endless "Saving…" (Update 94)
+
+- With an egg given and the GM page open in two windows (or on two devices), the page kept saving and redrawing every second or so, which shut any open dropdown.
+- Cause: the GM's page republishes the players' copy of the eggs (`meta/eggs`) whenever it looks different. The database hands a record back with its keys in sorted order, so a plain text compare always saw a difference: each window answered the other's save with one of its own, back and forth.
+- The eggs and the Chatter feed's table copies are now compared with the keys sorted (`shCanon`, as the shops already were), so a copy that only differs in key order is left alone.
+- The test database (`tests/fake.js`) now returns keys sorted, like Firestore. `tests/t_publoop.js` checks it.
