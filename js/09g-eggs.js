@@ -37,7 +37,7 @@ function egPubSoon(){
     /* the egg groups (for the designs) come with pta-extra; publish once they are in, or without them if they never come */
     Promise.resolve(typeof pxLoad==='function'?pxLoad():null).catch(()=>null).then(()=>{
       const nv=egPubList(),cur=(S.eggPub||{}).eggs;
-      if(JSON.stringify(nv)===JSON.stringify(Array.isArray(cur)?cur:[]))return;
+      if(shCanon(nv)===shCanon(Array.isArray(cur)?cur:[]))return;   /* key order ignored: the database hands keys back sorted, and a plain compare kept republishing (Update 94) */
       edit('eg','eggs','eggs',nv);
     });
   },120);
