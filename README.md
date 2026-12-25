@@ -1373,3 +1373,8 @@ An in-world social network the GM runs. It is called **Chatter** to start (renam
 - They show under "Sailing" on those days of the calendar, and trips can use them.
 - The travel planner now counts the days until a part-year boat sails, says when it next leaves, and picks another way if that is quicker.
 - `tests/t_cupboats.js` checks it.
+
+## A Boats panel on the calendar page (Update 97)
+
+- The boats were only named in a small line under a picked day. The Calendar page now has a Boats panel, just below the calendar, that everyone sees: every boat, the two harbors, the hours, when it runs and when it next sails. The winter boats to the Halfway Cup come first.
+- `tests/t_cupboats.js` checks it.
