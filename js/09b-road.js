@@ -87,7 +87,7 @@ function rdbHomeName(txt){
 const rdbPathMemo={};
 function rdbPath(a,b){
   const k=a+'>'+b;
-  if(!(k in rdbPathMemo))rdbPathMemo[k]=a===b?[]:(trPath(a,b,'steady',null,false)||null);
+  if(!(k in rdbPathMemo))rdbPathMemo[k]=a===b?[]:(trPath(a,b,'steady',null,false,true)||null);
   return rdbPathMemo[k];
 }
 const rdbEdgeDays=e=>e.sea?Math.max(1,Math.ceil(e.sea[2]/24)):trMid(e.leg)*TRAVEL_SCALE;

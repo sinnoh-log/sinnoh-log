@@ -1360,7 +1360,31 @@ An in-world social network the GM runs. It is called **Chatter** to start (renam
 - The eggs and the Chatter feed's table copies are now compared with the keys sorted (`shCanon`, as the shops already were), so a copy that only differs in key order is left alone.
 - The test database (`tests/fake.js`) now returns keys sorted, like Firestore. `tests/t_publoop.js` checks it.
 
-## Poké Balls in Marquise's pixel art, and template balls (Update 95)
+## The Valor Circuit rule on the calendar (Update 95)
+
+- The four Valor Circuit qualifiers (Millhall, Greenhouse Hall, Crossroads, Sunrise Hall) now say what they are worth: a win earns that hall's normal ribbon, and anyone who wins two gets a Grand Festival spot even if they are short on ribbons.
+- It shows on calendars that already had the qualifiers, with nothing to press. A description the GM has written stays, and Describe can change or clear it.
+- `tests/t_calev.js` checks it.
+
+## Winter boats to the Halfway Cup (Update 96)
+
+- Nothing sailed to the Battle Resort in winter, so nobody could reach the Halfway Cup (January 2 to 4). Two boats now run every day from December 28 to January 8, both ways: the icebreaker *Winter Bell* from Snowpoint (16 hours) and the *Amaranth Queen* from Sunyshore (20 hours).
+- Both dock at the Fight Area itself, because the road there from Battle Resort Port takes weeks.
+- They show under "Sailing" on those days of the calendar, and trips can use them.
+- The travel planner now counts the days until a part-year boat sails, says when it next leaves, and picks another way if that is quicker.
+- `tests/t_cupboats.js` checks it.
+
+## A Boats panel on the calendar page (Update 97)
+
+- The boats were only named in a small line under a picked day. The Calendar page now has a Boats panel, just below the calendar, that everyone sees: every boat, the two harbors, the hours, when it runs and when it next sails. The winter boats to the Halfway Cup come first.
+- `tests/t_cupboats.js` checks it.
+
+## The Boats panel follows the day you pick (Update 98)
+
+- The panel always described today, so clicking through the calendar made the alternate-day Badge Ferry look as if it sailed daily. It now shows the picked day (named at the top of the panel), or today if none is picked. The schedules themselves did not change.
+- `tests/t_cupboats.js` checks it.
+
+## Poké Balls in Marquise's pixel art, and template balls (Update 99)
 
 - `js/09k0-ballart.js` holds Marquise's Poké Ball pixel art (two sheets, 2026-12-25), each ball on a 56 x 56 grid (`SIG_SPR`), plus Tessa's and Zazu's balls drawn in the same style.
 - Shop balls (all 28 in the art) are drawn straight from it on the Pokémon tab (`sigStock` adds `spr`).

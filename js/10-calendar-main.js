@@ -29,7 +29,9 @@ const clIsConf=e=>/conference/i.test(e.n)&&!/registration|closed|gyms/i.test(e.n
 const clIsFest=e=>/grand festival/i.test(e.n);
 /* event descriptions (Update 82): e.ds on the event is for everyone; the GM's own note lives in gm/dash evn {key: text} */
 const clEvNote=k=>{const m=dashG().evn;return m&&typeof m==='object'&&typeof m[k]==='string'?m[k]:'';};
-const clEvDesc=e=>typeof(e&&e.ds)==='string'?e.ds:'';
+const clEvDesc=e=>typeof(e&&e.ds)==='string'?e.ds:clStockDesc(e);
+/* the Valor Circuit qualifiers explain their own prize, also on calendars that added them before they had a description; the GM's own text wins */
+const clStockDesc=e=>{const r=e&&CL_VALOR[String(e.n||'').toLowerCase()];return r?'Winning here earns the '+r+' Ribbon, the hall\'s normal ribbon. Win two Valor Circuit qualifiers and you get a Grand Festival spot, even if you are short on ribbons.':'';};
 const clEvents=()=>{const c=S.cond||{};return Array.isArray(c.ev)?c.ev.filter(e=>e&&e.n&&clParse(e.d)):[];};
 function clNth(y,m,n,wd){
   if(n>0){const f=new Date(Date.UTC(y,m,1)),day=1+((wd-f.getUTCDay()+7)%7)+(n-1)*7;return day>new Date(Date.UTC(y,m+1,0)).getUTCDate()?null:new Date(Date.UTC(y,m,day));}
@@ -59,9 +61,31 @@ const CL_SAIL={
   'the Badge Ferry, alternate days':d=>Math.floor(d/864e5)%2===0,
   'the freighter Gannet, three times a week':d=>[2,4,6].indexOf(d.getUTCDay())>=0,
   'the Valerian, Conference season only':d=>clEventsOn(clFmt(d)).some(clIsConf),
-  'seasonal ferry':d=>clSeason(clFmt(d))==='summer'
+  'seasonal ferry':d=>clSeason(clFmt(d))==='summer',
+  /* the winter boats to the Halfway Cup (Update 96): straight to the Fight Area, 28 December to 8 January */
+  'the icebreaker Winter Bell: daily, 28 December to 8 January':d=>clCupBoats(d),
+  'the Amaranth Queen: daily, 28 December to 8 January':d=>clCupBoats(d)
 };
+const clCupBoats=d=>{const md=clFmt(d).slice(5);return md>='12-28'||md<='01-08';};
 const clSails=(sea,s)=>{const d=clParse(s);if(!d)return true;const f=CL_SAIL[sea[3]];return f?f(d):true;};
+/* days from s until a boat that only runs part of the year sails (0 for the year-round boats, or with no date set) */
+const CL_SEASONAL=/season|December/,CL_WINTER=/December/;
+/* the Boats panel (Update 97): every boat, when it runs and when it next sails; the winter boats to the Halfway Cup come first */
+function clBoatsPanel(){
+  /* it follows the day picked on the calendar, else today */
+  const now=clToday(),day=clParse(S.ui.cl.sel)?S.ui.cl.sel:now,up=s=>s.charAt(0).toUpperCase()+s.slice(1);
+  const next=x=>{if(!day)return '';for(let i=0;i<366;i++){const s=clAdd(day,i);if(clSails(x,s))return i?'Next sails '+clNice(s,{y:s.slice(0,4)!==day.slice(0,4)}):day===now?'Sails today':'Sails this day';}return 'Needs a Conference date';};
+  const row=x=>{const nx=next(x);return h`<li class="clevrow"><span><b>${trName(x[0])} and ${trName(x[1])}</b> <span class="sub">${x[2]} ${x[2]===1?'hour':'hours'} · ${up(x[3].replace(/^the /,''))}</span></span>${nx?h`<span class="pill ${/^Sails /.test(nx)?'open':''}">${nx}</span>`:''}</li>`;};
+  const win=TR_SEA.filter(x=>CL_WINTER.test(x[3])),rest=TR_SEA.filter(x=>!CL_WINTER.test(x[3]));
+  return h`<section class="panel" id="calboats"><div class="ph"><h2>Boats</h2><span class="sub">${day?(day===now?'Today, ':'Picked day, ')+clNice(day,{y:1})+' · ':''}all run both ways</span></div>
+    <h3 class="calcat">Winter boats to the Halfway Cup</h3><ul class="calev">${win.map(row)}</ul>
+    <h3 class="calcat">Other boats</h3><ul class="calev">${rest.map(row)}</ul></section>`;
+}
+function clSailWait(sea,s){
+  if(!clParse(s)||!CL_SEASONAL.test(sea[3]))return 0;
+  for(let i=0;i<366;i++)if(clSails(sea,clAdd(s,i)))return i;
+  return 366;
+}
 function clSailingsOn(s){return TR_SEA.filter(x=>CL_SAIL[x[3]]&&clSails(x,s)).map(x=>x[3].split(':')[0].replace(/^the /,'The ')+' ('+trName(x[0])+' and '+trName(x[1])+')');}
 /* the seasonal route limits follow the conditions */
 function clSeasonalOn(route){
@@ -314,6 +338,13 @@ const CL_PRESET=[
   ['Celestic Heritage Contest, autumn (Beauty)','09-22','','celestic-town'],
   ['Celestic Heritage Contest, winter (Beauty)','12-21','','celestic-town']
 ];
+/* the four Valor Circuit qualifiers, by event name in lower case: the ribbon each hall gives (see clStockDesc) */
+const CL_VALOR={
+  'millhall qualifier (valor circuit 1)':'Millrace',
+  'greenhouse hall qualifier (valor circuit 2)':'Greenhouse',
+  'crossroads qualifier (valor circuit 3)':'Crossroads',
+  'sunrise hall final qualifier (valor circuit 4)':'Sunrise'
+};
 /* the post-Decuma holy days (Update 82): [name, start, end, place, description everyone sees, GM note] */
 const CL_HOLY=[
   ["Distortion Day", "11-09", "", "jubilife-city", "The anniversary of the day time came loose. At the Still Hour (4 to 5 PM) bells ring once, clocks are stopped, screens go dark and nobody battles; then names are read at every shrine. Families of the time-touched light two candles: one for who the person was, one for who they are now. Gyms and contest halls close. The big memorial is in Jubilife.", "This year is the tenth anniversary. Poketch sponsors the Jubilife memorial. Distortion Registry booths appear here at League d6."],
@@ -1072,6 +1103,7 @@ function calTab(){
       ${selSail.length?h`<p class="sub">Sailing: ${selSail.join('; ')}.</p>`:''}
       ${selLog.map(e=>h`<p class="sub">Day ${e.n} on the road: ${e.at}. ${e.wx}.</p>`)}</div>`:''}
   </section>
+  ${clBoatsPanel()}
   ${clTripPanel()}
   ${rdbPanel()}
   <section class="panel"><div class="ph"><h2>Events</h2><span class="sub">${clEvents().length}</span></div>
@@ -1126,7 +1158,7 @@ function clAct(b){
     case 'cl_evsave':{
       if(!gm)break;
       const ds=String(u.xds||'').trim(),gn=String(u.xgn||'').trim();
-      const ev=clEvents().map(e=>{if(e.k!==d.v)return e;const c=Object.assign({},e);if(ds)c.ds=ds;else delete c.ds;return c;});
+      const ev=clEvents().map(e=>{if(e.k!==d.v)return e;const c=Object.assign({},e);if(ds||clStockDesc(e))c.ds=ds;else delete c.ds;return c;});
       edit('cd','conditions','ev',ev);
       if(gn!==clEvNote(d.v))clSetNote(d.v,gn);
       u.xk='';u.xds='';u.xgn='';toast('Saved.',true);render();break;}

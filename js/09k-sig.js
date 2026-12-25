@@ -95,7 +95,7 @@ const SIG_PATS=[['plain','Plain',''],['scales','Dragon scales','#7C9C66'],['band
   ['flames','Flames','#FFB02E'],['bolt','Lightning bolt','#FFE14A'],['waves','Waves','#E8F6FF'],['mask','Mask band','#F5D23C'],['book','Bookplate','#E9DFC4'],
   ['curtain','Stage curtain','#C9A0E8'],['door','Stage door','#C79A3A'],['stars','Stars','#FFF2A8'],['leaf','Leaf','#B8E07A'],
   ['petals','Petals','#FFB3D9'],['tusks','Tusk crescents','#F2E8D0'],['plaid','Farm plaid','#F6E7C8'],['wings','Folded wings','#B8C0CC'],['luxury','Luxury stripe','#E8B830'],['luxball','Luxury Ball (shop)','#F2C230'],['great','Great Ball flaps','#E8402E'],['ultra','Ultra Ball bars','#F2C230'],['timer','Rings','#D8402E'],['master','Master Ball','#E060B8'],['dusk','Dusk windows','#3FAF3F'],['clock','Timer Ball','#E0502A'],['heal','Heal swirl','#F6E8C8'],['cherish','Cherish ornament','#8A1E1E'],['net','Net cords','#1E2A30'],['nest','Nest leaves','#C8E070'],['repeat','Repeat loop','#F2D030'],['quick','Quick lines','#F2D030'],['camo','Camouflage','#4A6A2A'],['friend','Friend leaves','#C8402E'],['moon','Moon crescent','#F2D030'],['level','Level crown','#D8402E'],['heavy','Heavy studs','#3A6AD8'],['lure','Lure fringe','#D8402E'],['heart','Heart','#FFC8E6'],['sport','Sport S','#F6E8C8'],['dream','Dream crown','#F8C8E0'],['beast','Beast trim','#F2C230'],['jewel','Jewel','#F09BD9'],['chrome','Chrome stripe','#E4E8F0'],['caps','Bottle caps','']];
-/* any ball from Marquise's pixel art, recoloured: its shell takes the shell colour, its pattern the pattern colour, its second colour the tips (Update 95) */
+/* any ball from Marquise's pixel art, recoloured: its shell takes the shell colour, its pattern the pattern colour, its second colour the tips (Update 99) */
 const SIG_ART_NAMES={poke:'Poké',great:'Great',ultra:'Ultra',master:'Master',premier:'Premier',luxury:'Luxury',cherish:'Cherish',heal:'Heal',strange:'Strange',dusk:'Dusk',dive:'Dive',net:'Net',nest:'Nest',timer:'Timer',repeat:'Repeat',quick:'Quick',friend:'Friend',moon:'Moon',level:'Level',heavy:'Heavy',fast:'Fast',lure:'Lure',love:'Love',safari:'Safari',sport:'Sport',park:'Park',dream:'Dream',beast:'Beast'};
 if(typeof SIG_SPR_ROLE!=='undefined')Object.keys(SIG_ART_NAMES).forEach(k=>{if(SIG_SPR_ROLE[k])SIG_PATS.push(['art_'+k,SIG_ART_NAMES[k]+' Ball (from the art)','']);});
 const SIG_BOTS=[['w','White'],['c','Cream'],['k','Charcoal'],['s','Same as the shell'],['v','Violet']];
@@ -105,7 +105,7 @@ const sigPat=k=>SIG_PATS.find(x=>x[0]===k)||null;
 const SIG_BAND='#1E1E22';   /* the usual black band */
 const SIG_BTN='#AEB3BC';
 const SIG_RING='#2E2E36';   /* the usual dark ring round the button */   /* the usual silver button */   /* the usual black band */
-/* ----- template balls (Update 95, Marquise 2026-12-25): any ball from the art, each of its parts (facets) recoloured ----- */
+/* ----- template balls (Update 99, Marquise 2026-12-25): any ball from the art, each of its parts (facets) recoloured ----- */
 const SIG_TPL_NAME=k=>k==='tessa'?'Tessa\u2019s dragon scales':k==='zazu'?'Zazu\u2019s Midnight Luxury':(typeof SIG_ART_NAMES!=='undefined'&&SIG_ART_NAMES[k]?SIG_ART_NAMES[k]+' Ball':k);
 const sigTpl=k=>!!k&&typeof SIG_FACET!=='undefined'&&!!SIG_FACET[k]&&!!sigSprGrid(k);
 const sigFacets=k=>sigTpl(k)?SIG_FACET[k].f:[];
@@ -146,7 +146,7 @@ function sigLook(o){
 /* the ball in the 3/4 marbled style Marquise chose (2026-12-14): seen from a little above, lit from the upper right, the
    shell marbled with soft veins and sparkles, the band curving round, a charcoal bottom with a rim light and a grey button
    on the right; the pattern is laid on the shell's own surface, so it wraps round the ball */
-/* the ball drawn on Marquise's pixel art (Update 95). The top half is the design: the plain Poké Ball's shell recoloured
+/* the ball drawn on Marquise's pixel art (Update 99). The top half is the design: the plain Poké Ball's shell recoloured
    with a pattern laid over it, Tessa's dragon scales, or one of the art balls' own tops recoloured (patterns "art_<ball>").
    The band, button and bottom come from the art as drawn: the Poké Ball's for a charcoal bottom, the Heal Ball's (a band
    that runs clearly round to the right edge) for a light one. */
