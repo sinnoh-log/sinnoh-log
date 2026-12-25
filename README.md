@@ -1360,10 +1360,10 @@ An in-world social network the GM runs. It is called **Chatter** to start (renam
 - The eggs and the Chatter feed's table copies are now compared with the keys sorted (`shCanon`, as the shops already were), so a copy that only differs in key order is left alone.
 - The test database (`tests/fake.js`) now returns keys sorted, like Firestore. `tests/t_publoop.js` checks it.
 
-## Poké Balls in Marquise's pixel art (Update 95)
+## Poké Balls in Marquise's pixel art, and template balls (Update 95)
 
-- `js/09k0-ballart.js` holds Marquise's Poké Ball pixel art (two sheets, 2026-12-25), each ball on a 56 x 56 grid (`SIG_SPR`).
-- Shop balls with a picture (28 of them, from Poké Ball to Beast and Strange) are drawn straight from it on the Pokémon tab (`sigStock` adds `spr`). A ball with no picture is drawn on the plain ball.
-- Custom balls are drawn in layers on the art. The top half is the design: the plain Poké Ball's shell recoloured with a pattern over it, the new **Dragon scales** pattern, or any art ball's own top recoloured (patterns "… Ball (from the art)": its shell takes the shell colour, its pattern the pattern colour, its second colour the tips). The band and button are the art's own. A charcoal bottom uses the Poké Ball's band; a light bottom (white, cream, violet, same as the shell) uses the Heal Ball's, so the band runs clearly round to the right edge.
-- Saved designs (Marquise, 2026-12-25): Tessa = dragon scales, sage with red edges, cream bottom (after she evolves: black scales edged in gold). Zazu = the Luxury Ball from the art in midnight navy, red stripe lined in silver, white bottom.
+- `js/09k0-ballart.js` holds Marquise's Poké Ball pixel art (two sheets, 2026-12-25), each ball on a 56 x 56 grid (`SIG_SPR`), plus Tessa's and Zazu's balls drawn in the same style.
+- Shop balls (all 28 in the art) are drawn straight from it on the Pokémon tab (`sigStock` adds `spr`).
+- **Template balls** (Marquise, 2026-12-25): on the GM Desk and in the gallery editor, a custom ball starts from a **Template ball**, any ball in the art or Tessa's or Zazu's. Each of its parts (`SIG_FACET`: the top's colours, band, bottom, button) has its own colour picker. A part keeps the art's light and shade in its new colour, and **Back to the art's colours** undoes the changes. A ball saves `tpl` and `fc` (one colour per part, blank = as drawn). This replaces the old pattern and colour fields. Balls made before keep their look until the GM picks a template for them.
+- Saved designs: Tessa = her dragon-scales ball (sage, red edges, cream bottom; after she evolves: black scales edged in gold). Zazu = Midnight Luxury (navy, red stripe lined in silver, white bottom). Both were approved by Marquise.
 - `tests/t_sig.js` checks it.
