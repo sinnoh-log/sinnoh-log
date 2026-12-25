@@ -691,6 +691,7 @@ function btRow(cid,idx,gm,turn){
       ${canOpen?h`<button class="btn sm" data-act="b_open" data-cid="${cid}" aria-expanded="${String(open)}">${open?'Close':'Details'}</button>`:''}
     </div>
     ${secret&&v.tr?ntTrFeats(cid):''}
+    ${!open&&turn&&mine&&!gm&&v.side==='a'?btAllyMoves(v.uid,v.pid):''}
     ${open&&canOpen?(v.side==='a'?btAllyBody(cid,v,gm,idx):v.side==='t'?btTrainerBody(cid,v,gm,idx):v.f&&v.f.tr?ntTrBody(cid,v,idx):btFoeBody(cid,v,idx)):''}
   </li>`;
 }
@@ -706,12 +707,28 @@ function btOrderBtns(cid,idx){
     <button class="btn sm ghost" data-act="b_ord" data-cid="${cid}" data-d="1" ${idx===n-1?raw('disabled'):''} aria-label="Move later in the order">↓</button>
     <button class="btn sm danger ${S.ui.confirm==='bt|'+cid?'armed':''}" data-act="b_rm" data-cid="${cid}">${S.ui.confirm==='bt|'+cid?'Tap again to remove':'Remove from battle'}</button></div>`;
 }
+/* a party Pokémon's moves on the Battle page and the map (Update 104), with the same roll form as its card: for its own player and the GM.
+   The passives fold away. S.ui.mr holds the open form, so a form opened here is the one on the card too. */
+function btAllyMoves(uid,pid){
+  const m0=getLocal('p',uid+'/'+pid);
+  if(!m0||!canEditT(uid))return '';
+  const m=Object.assign({id:pid},m0),ref=uid+'/'+pid,mv=m.moves||[],ps=(m.passives||[]).filter(x=>String(x.name||'').trim()),pk='aps'+ref,po=!!S.ui.open[pk];
+  return h`<div class="btmoves"><div class="row sp"><span class="fl">${mName(m)}’s moves</span><span class="sub">${mv.length?'Tap a name to read its effect.':''}</span></div>
+    ${mv.length?mv.map((x,i)=>{
+      const on=S.ui.mr.key===mrKey(uid,pid,i);
+      return mvRead('p',ref,'moves.'+i,hbMove(x,monDie(m)),false,'mb'+ref+'#'+i,x.kind==='Style'||!String(x.name||'').trim()?'':h`<div class="row mvroll"><button class="btn sm ${on?'primary':''}" data-act="b_mopen" data-uid="${uid}" data-pid="${pid}" data-i="${i}" aria-expanded="${String(on)}">Use ${x.name}</button></div>${moveForm(uid,pid,i,x)}`);
+    }):h`<p class="sub">No moves listed yet. Add them on its card.</p>`}
+    ${ps.length?h`<button class="rdfold" data-act="toggle" data-key="${pk}" aria-expanded="${String(po)}"><b>Passives (${ps.length})</b><span class="sub">${po?'Hide':ps.map(x=>x.name).join(', ')}</span><span aria-hidden="true">${po?'▾':'▸'}</span></button>${po?h`<ul class="mini-list rdps">${ps.map(x=>h`<li><b>${x.name}</b><span class="sub">${x.text}</span></li>`)}</ul>`:''}`:''}
+  </div>`;
+}
 function btAllyBody(cid,v,gm,idx){
   const id=v.ref;
   return h`<div class="bbody">
+    ${btAllyMoves(v.uid,v.pid)}
     ${btAmt(cid)}
     <div class="fl">Status</div>${afflChips('p',id,'status',v.status,false,'')}${afflNotes(v.status)}
     <div class="fl">Combat stages</div>${stagePanel('p',id,'stages',v.m,false,'')}
+    ${megaPanel(v.uid,v.m,false)}
     <div class="row"><button class="btn sm" data-act="b_card" data-uid="${v.uid}" data-pid="${v.pid}">Open the card</button></div>
     ${gm?btOrderBtns(cid,idx):''}
   </div>`;
