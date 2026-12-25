@@ -1439,3 +1439,9 @@ An in-world social network the GM runs. It is called **Chatter** to start (renam
 
 - An NPC trainer's token, riding or not, shows their picture in the frame set on their sheet (it always drew a letter before). The GM always sees it. The table sees it only when the NPC is shown and **Picture** is ticked.
 - `tests/t_nttoken.js` checks it.
+
+## Battle map zoom, and a tracker in the map window (Update 106)
+
+- **Zoom** on the battle map and in the map window: **−** and **+** from Fit to 600%, a two-finger pinch, or Ctrl/⌘ with the wheel. The spot under the pointer stays put. Tap the number to fit the whole map again. Drag the ground with a mouse to slide a zoomed map. Each window keeps its own zoom.
+- **Map window:** a **tracker** down the side (underneath on a narrow window) with the round, the turn order, who is acting, health bars, status and stages. The player view hides foes' health and names until the GM shows them, as on the Battle page. In the GM view it has **Next turn**. **Hide tracker** gives the map the whole window; the choice is remembered on that device.
+- `tests/t_mapwin.js` checks it.

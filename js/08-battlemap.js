@@ -10,7 +10,7 @@
      trainers/<uid>/pokemon/<id>.bpos
                              where a Pokémon stands, kept on its own sheet so its player can move it without the GM.
    No rules change: every one of these is a place the existing rules already cover. */
-S.ui.bm=S.ui.bm||{zoom:1,sel:'',ruler:false,rl:null,rlText:'',cal:0,calA:null,cols:'',rows:'',cn:'',setup:false,zc:null};
+S.ui.bm=S.ui.bm||{zoom:1,sel:'',ruler:false,rl:null,rlText:'',cal:0,calA:null,cols:'',rows:'',cn:'',setup:false};
 S.ui.bt.view=S.ui.bt.view||'order';
 S.bmap=S.bmap||{};S.bmGm=S.bmGm||{};S.bmGmCh=S.bmGmCh||{};S.bmGmSrc='';S.bmGmSig='';S.bmSrc='';S.bmSig='';
 
@@ -575,16 +575,98 @@ function bmKey(el,e){
   return true;
 }
 
-/* the map keeps its scroll position across a redraw; after a zoom it keeps the same centre */
+/* ----- zoom (Update 106): the map page and the map window share it. 100% fits the whole map in view, up to 600%. The + and −
+   buttons, a pinch, or Ctrl/⌘ with the wheel; the point under the fingers (or the middle of the view) stays where it is.
+   Only the map's width changes, so nothing is redrawn. A mouse drag on the ground slides a zoomed map. ----- */
+const BM_ZMAX=6,BM_ZSTEPS=[1,1.25,1.5,2,2.5,3,4,5,6];
+const bmZ=()=>clamp(num(S.ui.bm.zoom)||1,1,BM_ZMAX);
+function bmMapW(cfg){
+  const r=(cfg.w/cfg.h).toFixed(4);
+  const fit=S.mapWin?'min(100cqw,calc(100cqh * '+r+'))':S.ui.bm.full?'min(100%,calc((100dvh - 160px) * '+r+'))':'min(100%,'+(72*cfg.w/cfg.h).toFixed(3)+'vh)';
+  return 'calc('+fit+' * '+bmZ().toFixed(3)+')';
+}
+function bmZoomCtl(){
+  const z=bmZ();
+  return h`<span class="seg bmzoom" role="group" aria-label="Zoom"><button data-act="bm_zoom" data-dz="-1" aria-label="Zoom out" ${z<=1?raw('disabled'):''}>−</button><button data-act="bm_zoom" data-z="1" title="Fit the whole map" aria-label="Fit the whole map"><span id="bmzl">${z===1?'Fit':Math.round(z*100)+'%'}</span></button><button data-act="bm_zoom" data-dz="1" aria-label="Zoom in" ${z>=BM_ZMAX?raw('disabled'):''}>+</button></span>`;
+}
+function bmSetZoom(z,px,py){
+  const cfg=bmCfgWin(),mv=document.getElementById('bmview'),el=bmMapEl();
+  z=clamp(num(z)||1,1,BM_ZMAX);
+  if(z<1.02&&z<=bmZ())z=1;   /* zooming out settles on Fit; a slow pinch can still leave it */
+  if(!cfg||!mv||!el){S.ui.bm.zoom=z;return;}
+  const v=mv.getBoundingClientRect(),a=el.getBoundingClientRect();
+  if(px==null){px=v.left+v.width/2;py=v.top+v.height/2;}
+  const fx=(px-a.left)/a.width,fy=(py-a.top)/a.height;
+  S.ui.bm.zoom=z;
+  el.style.width=bmMapW(cfg);
+  const b=el.getBoundingClientRect();
+  mv.scrollLeft+=b.left+fx*b.width-px;
+  mv.scrollTop+=b.top+fy*b.height-py;
+  const l=document.getElementById('bmzl');if(l)l.textContent=z===1?'Fit':Math.round(z*100)+'%';
+  document.querySelectorAll('.bmzoom [data-dz]').forEach(k=>{k.disabled=+k.dataset.dz<0?z<=1:z>=BM_ZMAX;});
+  mv.classList.toggle('zoomed',z>1);
+}
+function bmZoomStep(d){
+  const z=bmZ();
+  bmSetZoom(d>0?(BM_ZSTEPS.find(s=>s>z+.01)||BM_ZMAX):(BM_ZSTEPS.slice().reverse().find(s=>s<z-.01)||1));
+}
+/* the map's settings as this page draws them: the map window in the player view reads them as a player, even for the GM */
+function bmCfgWin(){
+  const was=S.me.admin;
+  if(S.mapWin==='p')S.me.admin=false;
+  try{return bmCfg();}finally{S.me.admin=was;}
+}
+let bmPan=null,bmPinch=null;
+function bmPanStart(e){
+  const mv=document.getElementById('bmview');
+  if(!mv||e.pointerType==='touch'||bmZ()<=1)return;   /* a finger already scrolls the map */
+  bmPan={x:e.clientX,y:e.clientY,l:mv.scrollLeft,t:mv.scrollTop,on:false};
+}
+function bmPanMove(e){
+  const p=bmPan,mv=document.getElementById('bmview');
+  if(!p||!mv)return;
+  if(!p.on&&Math.hypot(e.clientX-p.x,e.clientY-p.y)<5)return;
+  p.on=true;mv.classList.add('panning');
+  mv.scrollLeft=p.l-(e.clientX-p.x);mv.scrollTop=p.t-(e.clientY-p.y);
+}
+function bmPanEnd(){
+  const p=bmPan,mv=document.getElementById('bmview');
+  bmPan=null;
+  if(mv)mv.classList.remove('panning');
+  if(p&&p.on){bmMoved=true;setTimeout(()=>{bmMoved=false;},60);}   /* the click that follows is not a tap on a square */
+}
+const bmInView=e=>!!(e.target&&e.target.closest&&e.target.closest('#bmview'));
+document.addEventListener('wheel',e=>{
+  if(!(e.ctrlKey||e.metaKey)||!bmInView(e))return;
+  e.preventDefault();
+  bmSetZoom(bmZ()*Math.exp(-clamp(e.deltaY*(e.deltaMode===1?16:1),-60,60)*.008),e.clientX,e.clientY);
+},{passive:false});
+/* two fingers */
+const bmTouch2=e=>{const a=e.touches[0],b=e.touches[1];return {d:Math.max(1,Math.hypot(a.clientX-b.clientX,a.clientY-b.clientY)),x:(a.clientX+b.clientX)/2,y:(a.clientY+b.clientY)/2};};
+document.addEventListener('touchstart',e=>{
+  if(e.touches.length!==2||!bmInView(e)||bmRl||bmTp||bmPn||bmFp||bmHp||(bmDrag&&bmDrag.moved))return;
+  if(bmDrag){bmDrag=null;bmBusy=false;}
+  bmPinch={d:bmTouch2(e).d,z:bmZ()};
+  e.preventDefault();
+},{passive:false});
+document.addEventListener('touchmove',e=>{
+  if(!bmPinch||e.touches.length<2)return;
+  e.preventDefault();
+  const t=bmTouch2(e);bmSetZoom(bmPinch.z*t.d/bmPinch.d,t.x,t.y);
+},{passive:false});
+['touchend','touchcancel'].forEach(k=>document.addEventListener(k,e=>{if(bmPinch&&e.touches.length<2)bmPinch=null;}));
+/* Safari on a Mac sends a trackpad pinch as its own kind of event */
+let bmGz=0;
+if(!('ontouchstart' in window)){
+  document.addEventListener('gesturestart',e=>{if(bmInView(e)){e.preventDefault();bmGz=bmZ();}},{passive:false});
+  document.addEventListener('gesturechange',e=>{if(bmGz&&bmInView(e)){e.preventDefault();bmSetZoom(bmGz*e.scale,e.clientX,e.clientY);}},{passive:false});
+  document.addEventListener('gestureend',()=>{bmGz=0;});
+}
+/* the map keeps its scroll position across a redraw */
 function bmScrollAfterRender(prev){
   const mv=document.getElementById('bmview');
-  if(!mv)return;
-  const zc=S.ui.bm.zc;
-  if(zc){
-    S.ui.bm.zc=null;
-    mv.scrollLeft=zc[0]*mv.scrollWidth-mv.clientWidth/2;
-    mv.scrollTop=zc[1]*mv.scrollHeight-mv.clientHeight/2;
-  }else if(prev){mv.scrollLeft=prev[0];mv.scrollTop=prev[1];}
+  if(mv&&prev){mv.scrollLeft=prev[0];mv.scrollTop=prev[1];}
+  bmTrkAfter();
 }
 
 /* ----- the page ----- */
@@ -609,7 +691,7 @@ function bmTurnBar(){
       over=bmUsed(t)>bmAllow(t,cfg);
     }
   }
-  return h`<div class="row sp bmturn">${b.on&&cv?h`<p class="bnow ${mine?'mine':''}"><b>Round ${num(b.round)||1}</b> · ${mine?'Your turn: ':''}<b>${cv.name}</b> is acting${cv.side==='a'?' · '+cv.owner:''}${mv?h`<span class="bmtmv ${over?'over':''}">${mv}</span>`:''}</p>`:h`<span class="sub">${ord.length?(b.on?'':(gm?'Set initiative to start: type the rolls, or roll them on the Turn order page.':'The GM is setting up the battle.')):'No battle is running.'}</span>`}${gm?h`<span class="row">${iniBtn()}${b.on?h`<button class="btn sm" data-act="b_next">Next turn</button>`:''}</span>`:''}</div>${gm&&b.on&&cv&&cv.tr&&ntTrCid(String(S.ui.bm.sel||'').slice(3))!==cur?ntTrFeats(cur):''}${!gm&&b.on&&mine&&cv.side==='a'&&S.ui.bm.sel!==cur?btAllyMoves(cv.uid,cv.pid):''}`;
+  return h`<div class="row sp bmturn">${b.on&&cv?h`<p class="bnow ${mine?'mine':''}"><b>Round ${num(b.round)||1}</b> · ${mine?'Your turn: ':''}<b>${cv.name}</b> is acting${cv.side==='a'?' · '+cv.owner:''}${mv?h`<span class="bmtmv ${over?'over':''}">${mv}</span>`:''}</p>`:h`<span class="sub">${ord.length?(b.on?'':(gm?'Set initiative to start: type the rolls, or roll them on the Turn order page.':'The GM is setting up the battle.')):'No battle is running.'}</span>`}${gm?h`<span class="row">${iniBtn()}${b.on?h`<button class="btn sm" data-act="b_next">Next turn</button>`:''}</span>`:''}</div>${gm&&b.on&&cv&&cv.tr&&!S.mapWin&&ntTrCid(String(S.ui.bm.sel||'').slice(3))!==cur?ntTrFeats(cur):''}${!gm&&!S.mapWin&&b.on&&mine&&cv.side==='a'&&S.ui.bm.sel!==cur?btAllyMoves(cv.uid,cv.pid):''}`;
 }
 function bmGridSvg(cfg){
   if(!cfg.grid)return '';
@@ -732,6 +814,33 @@ function bmWinOpen(){
   if(!w)toast('Your browser blocked the new window. Allow pop-ups for this site, or open this address in a new window: '+url);
   else{try{w.focus();}catch(e){}}
 }
+/* ----- the tracker beside the map in its own window (Update 106): the turn order with everyone's health, as the view may see it:
+   in the player view a foe's health, name and types stay hidden until the GM shows them. */
+const bmTrkOn=()=>lsGet('stl.bmtrk')!=='0';
+let bmTrkTop=0,bmTrkTurn='';
+document.addEventListener('scroll',e=>{if(e.target&&e.target.id==='bmwtrk')bmTrkTop=e.target.scrollTop;},true);
+/* a redraw keeps its place in the list, and a new turn brings whoever acts into view */
+function bmTrkAfter(){
+  const el=document.getElementById('bmwtrk');
+  if(!el)return;
+  el.scrollTop=bmTrkTop;
+  const k=(BT().round||0)+'|'+(BT().turn||'');
+  if(k===bmTrkTurn)return;
+  bmTrkTurn=k;
+  const li=el.querySelector('.turn');
+  if(li){const a=el.getBoundingClientRect(),r=li.getBoundingClientRect();if(r.top<a.top+44||r.bottom>a.bottom)el.scrollTop+=r.top-a.top-a.height/3;}
+}
+function bmTrkHtml(gm){
+  const b=BT(),ord=btOrder(),cur=b.on?b.turn:'';
+  return h`<aside class="bmwtrk" id="bmwtrk" aria-label="Turn order and health"><div class="bmwth"><b>${b.on?'Round '+(num(b.round)||1):'Turn order'}</b>${gm&&b.on?h`<button class="btn sm" data-act="b_next">Next turn</button>`:''}</div>
+    ${ord.length?h`<ol>${ord.map(cid=>{
+      const v=btInfo(cid,gm);
+      if(!v)return '';
+      const pic=v.side==='a'?monPic(v.m):v.side==='t'?pimg((v.tr&&v.tr.img)||'',v.name,'thumb'):foePic(v);
+      return h`<li class="${v.side==='f'&&!v.al?'foe':'ally'} ${cur===cid?'turn':''} ${v.down?'down':''}" data-cid="${cid}" ${cur===cid?raw('aria-current="true"'):''}><span class="spr bs ${v.side==='f'&&!v.pic?'unk':''}" ${v.side==='a'?typeVars(v.m):typeVars({types:v.types||[]})}>${pic}</span>
+        <div class="bmwx"><b>${v.name}</b>${cur===cid?h` <span class="pill good">Acting</span>`:''}${v.down?h` <span class="pill">Down</span>`:''}
+          ${v.hp||v.side!=='t'?btHpView(v):''}${v.status||v.stages?h`<div class="types">${v.status?h`<span class="pill status">${v.status}</span>`:''}${v.stages?stgPills({stages:v.stages}):''}</div>`:''}</div></li>`;})}</ol>`:h`<p class="sub">Nobody is in the battle yet.</p>`}</aside>`;
+}
 function bmWinHtml(){
   const gmView=S.mapWin==='g'&&S.me.admin,was=S.me.admin;
   if(!gmView)S.me.admin=false;
@@ -739,16 +848,18 @@ function bmWinHtml(){
     const cfg=bmCfg();
     const bar=h`<div class="bmwbar"><span class="pill">${gmView?'GM view':'Player view'}</span>
       ${was?h`<button class="btn sm" data-act="bmw_view">${gmView?'Switch to player view':'Switch to GM view'}</button>`:''}
-      <button class="btn sm" data-act="bmw_fs">${document.fullscreenElement?'Exit full screen':'Full screen'}</button></div>`;
+      <button class="btn sm" data-act="bmw_trk" aria-pressed="${String(bmTrkOn())}">${bmTrkOn()?'Hide tracker':'Show tracker'}</button>
+      <button class="btn sm" data-act="bmw_fs">${document.fullscreenElement?'Exit full screen':'Full screen'}</button>${cfg?bmZoomCtl():''}</div>`;
     if(!cfg)return h`<div class="bmwin empty">${bar}<p>${was&&!gmView?'The map is hidden from the players. Show it from the battle window, or switch to the GM view.':'No battle map is being shown yet.'}</p></div>`;
     const toks=bmTokens(cfg),placed=toks.filter(t=>t.placed&&!t.riding&&(t.vis||gmView));
     const bg=bmBgHtml(cfg);
-    return h`<div class="bmwin ${gmView?'gmv':'plv'}">${bar}<div class="bmwturn">${bmTurnBar()}</div>
-      <div class="bmwstage"><div class="bmmap bmwmap" id="bmmap" ${gmView?raw('data-act="bm_map"'):''} style="width:min(100vw,calc(100dvh * ${(cfg.w/cfg.h).toFixed(4)}))">${bg}${bmTerSvg(cfg)}${bmHzSvg(cfg)}${bmFcSvg(cfg)}${bmGridSvg(cfg)}${bmLightSvg(cfg,toks)}${bmFogSvg(cfg)}${bmMarkSvg(cfg)}${bmMkList(cfg).map(m=>bmMkEl(cfg,m))}${placed.map(t=>bmTok(cfg,t))}${bmRiderEls(cfg,toks,gmView)}</div></div></div>`;
+    return h`<div class="bmwin ${gmView?'gmv':'plv'}"><div class="bmwleft">${bar}${bmTrkOn()?'':h`<div class="bmwturn">${bmTurnBar()}</div>`}
+      <div class="bmwstage ${bmZ()>1?'zoomed':''}" id="bmview" tabindex="0" role="region" aria-label="Battle map, scrollable"><div class="bmmap bmwmap" id="bmmap" ${gmView?raw('data-act="bm_map"'):''} style="width:${bmMapW(cfg)}">${bg}${bmTerSvg(cfg)}${bmHzSvg(cfg)}${bmFcSvg(cfg)}${bmGridSvg(cfg)}${bmLightSvg(cfg,toks)}${bmFogSvg(cfg)}${bmMarkSvg(cfg)}${bmMkList(cfg).map(m=>bmMkEl(cfg,m))}${placed.map(t=>bmTok(cfg,t))}${bmRiderEls(cfg,toks,gmView)}</div></div></div>${bmTrkOn()?bmTrkHtml(gmView):''}</div>`;
   }finally{S.me.admin=was;}
 }
 function bmWinAct(d){
   if(d.act==='bmw_view'){location.hash=S.mapWin==='g'?'mapwin':'mapwin-gm';return;}
+  if(d.act==='bmw_trk'){lsSet('stl.bmtrk',bmTrkOn()?'0':'1');render();return;}
   if(d.act==='bmw_fs'){
     try{if(document.fullscreenElement)document.exitFullscreen();else document.documentElement.requestFullscreen({navigationUI:'hide'});}catch(e){}
     setTimeout(render,300);
@@ -844,14 +955,13 @@ function bmapPanel(){
   }
   const toks=bmTokens(cfg);
   const placed=toks.filter(t=>t.placed&&(t.vis||gm));
-  const z=clamp(num(u.zoom)||1,1,4);
   const tool=!!(u.ruler||u.tool==='tpl'||u.tool==='paint'||u.tool==='fog'||u.tool==='hz');
   const mks=bmMkList(cfg);
   const tpl=bmTpAll(cfg);
   const bg=bmBgHtml(cfg);
   const flat=placed.filter(t=>!t.riding);
   return h`<section class="panel bmp ${u.full?'bmfs':''}"><div class="ph"><h2>Battle map</h2>${gm?(cfg.live?h`<span class="pill good">Shown to players</span>`:h`<span class="pill gm">Hidden from players</span>`):''}
-      <div class="acts"><span class="seg" role="group" aria-label="Zoom">${[1,2,3,4].map(n=>h`<button data-act="bm_zoom" data-z="${n}" aria-pressed="${String(z===n)}">${n===1?'Fit':n+'×'}</button>`)}</span>
+      <div class="acts">${bmZoomCtl()}
         <button class="btn sm ${u.ruler?'primary':''}" data-act="bm_ruler" aria-pressed="${String(!!u.ruler)}">Ruler</button>
         ${bmUndoBtn()}
         <button class="btn sm" data-act="bmw_open" title="Open just the map in its own window, for a second screen or a TV">Map window</button>
@@ -861,8 +971,8 @@ function bmapPanel(){
     ${bmTools(cfg)}
     ${bmOpts(cfg,toks)}
     ${u.ruler?h`<p class="sub" id="bmrlnote" aria-live="polite">${bmRulerText(u.rl)||'Drag across the map to measure.'}</p>`:''}
-    <div class="bmview ${tool?'tool':''} ${u.cal?'cal':''}" id="bmview" role="region" aria-label="Battle map, scrollable" tabindex="0">
-      <div class="bmmap" id="bmmap" data-act="bm_map" style="width:${z===1?(u.full?'min(100%,calc((100dvh - 160px) * '+(cfg.w/cfg.h).toFixed(4)+'))':'min(100%,'+(72*cfg.w/cfg.h).toFixed(3)+'vh)'):z*100+'%'}">${bg}${bmTerSvg(cfg)}${bmHzSvg(cfg)}${bmFcSvg(cfg)}${bmGridSvg(cfg)}${bmLightSvg(cfg,toks)}${bmFogSvg(cfg)}${bmReachSvg(cfg,toks)}${bmMarkSvg(cfg)}${mks.map(m=>bmMkEl(cfg,m))}${flat.map(t=>bmTok(cfg,t))}${bmRiderEls(cfg,toks,gm)}</div></div>
+    <div class="bmview ${tool?'tool':''} ${u.cal?'cal':''} ${bmZ()>1?'zoomed':''}" id="bmview" role="region" aria-label="Battle map, scrollable" tabindex="0">
+      <div class="bmmap" id="bmmap" data-act="bm_map" style="width:${bmMapW(cfg)}">${bg}${bmTerSvg(cfg)}${bmHzSvg(cfg)}${bmFcSvg(cfg)}${bmGridSvg(cfg)}${bmLightSvg(cfg,toks)}${bmFogSvg(cfg)}${bmReachSvg(cfg,toks)}${bmMarkSvg(cfg)}${mks.map(m=>bmMkEl(cfg,m))}${flat.map(t=>bmTok(cfg,t))}${bmRiderEls(cfg,toks,gm)}</div></div>
     ${bmLegend(cfg)}
     ${gm&&cfg.fg?h`<p class="sub bmfogkey">Fog of war is on. Hatched squares are hidden from the players; lighter ones were seen earlier but are out of sight now.</p>`:''}
     ${bmInfoBar(cfg,toks)}
@@ -875,10 +985,7 @@ function bmAct(b,e){
   const d=b.dataset,u=S.ui.bm,gm=!!S.me.admin;
   switch(d.act){
     case 'bm_view':S.ui.bt.view=d.v==='map'?'map':'order';render();break;
-    case 'bm_zoom':{
-      const mv=document.getElementById('bmview');
-      if(mv&&mv.scrollWidth)u.zc=[(mv.scrollLeft+mv.clientWidth/2)/mv.scrollWidth,(mv.scrollTop+mv.clientHeight/2)/mv.scrollHeight];
-      u.zoom=clamp(+d.z||1,1,4);render();break;}
+    case 'bm_zoom':if(d.dz)bmZoomStep(+d.dz);else bmSetZoom(+d.z||1);break;
     case 'bm_sel':{
       if(bmMoved)break;
       u.sel=u.sel===d.cid?'':d.cid;u.msel='';u.rmv='';u.dash=false;
