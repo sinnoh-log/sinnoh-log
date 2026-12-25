@@ -65,6 +65,7 @@ const SIG_PRESETS=[
   {k:'zazu',n:'Zazu (Rookidee): Midnight Luxury',h:'amaranth',perk:'crowd',tpl:'zazu',d:'The Luxury Ball in midnight navy: red stripe lined in silver, black band, white bottom'},
   {k:'golett',n:'Golett: the ancient seal',h:'wren',perk:'steady',tpl:'moon',fc:['#8FB4AE','#E09A30','#5E8C8C','#2E4448'],d:'Moon Ball in pale weathered clay with an amber crescent, like the seal that holds Golett\u2019s power in'},
   {k:'elekid',n:'Elekid: plug and socket',h:'wren',perk:'quick',tpl:'net',fc:['#F6D23A','#2A2A30','#E0B020'],d:'Net Ball with yellow wiring over a black shell and a yellow band, like the plugs on Elekid\u2019s head'},
+  {k:'buneary',n:'Buneary: ear tufts',h:'wren',perk:'settled',tpl:'great',fc:['#9A6A44','#F2E2C0'],d:'Great Ball in warm Buneary brown with two cream sweeps, like its rolled-up ears'},
   {k:'growlithe',n:'Iris\u2019s Growlithe',h:'wren',perk:'quick',pat:'plaid',c:'#E8782A',a:'#F6E7C8',a2:'#2A2A30',bot:'c',d:'Growlithe-orange Apricorn shell in cream farm plaid with black threads'}
 ];
 S.ui.sig=Object.assign({uid:'',pid:'',what:'ball',h:'wren',d:'',perk:'',sh:'amaranth',sd:'',how:'invite',from:'',edit:'',q:'',c:'',pat:'',a:'',a2:'',bd:'',bt:'',br:'',bot:''},S.ui.sig||{});
