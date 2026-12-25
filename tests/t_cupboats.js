@@ -24,6 +24,10 @@ let fails=0;const ok=(c,m)=>{console.log((c?'PASS ':'FAIL ')+m);if(!c)fails++;};
   ok(roll.done&&/Arrived at Battle Resort Fight Area/.test(roll.prog),'rolling the day takes the party to the Fight Area');
   const html=await p.evaluate(()=>{S.cond=Object.assign({},S.cond,{date:'2026-12-20'});return trPanel().s;});
   ok(/next sails 28 December 2026/.test(html)&&/8 days waiting for a boat/.test(html),'the planner says when the boat next sails');
+  await p.evaluate(()=>{S.cond=Object.assign({},S.cond,{date:'2026-07-12',trip:null});render();});await p.waitForTimeout(500);
+  const bp=await p.evaluate(()=>document.getElementById('calboats').innerText);
+  ok(/Winter boats to the Halfway Cup/i.test(bp)&&/Icebreaker Winter Bell/.test(bp)&&/Amaranth Queen/.test(bp)&&(bp.match(/Next sails Mon 28 December/g)||[]).length===2,'the calendar page lists both winter boats with their next sailing, even in July');
+  ok(/Halcyon/.test(bp)&&/Sails today/.test(bp),'and the year-round boats');
   ok(!errs.length,'no page errors: '+errs.join(' | '));
   await b.close();
   if(fails){console.log(fails+' FAILED');process.exit(1);}
