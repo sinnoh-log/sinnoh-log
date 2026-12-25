@@ -229,22 +229,14 @@ progress.hp.bad::-moz-progress-bar{background:var(--bad)}
 .slot.on small{color:#C9D3F5}
 .slot.on .medal{color:#fff;background:radial-gradient(circle at 34% 28%,color-mix(in srgb,var(--bc) 50%,#fff),var(--bc) 52%,color-mix(in srgb,var(--bc) 60%,#000));border-color:#F0CF67;box-shadow:0 0 0 2px #7A5D12,0 3px 8px rgba(0,0,0,.6),0 0 18px color-mix(in srgb,var(--bc) 65%,transparent)}
 .slot.on .medal::before{content:'';position:absolute;inset:0;border-radius:50%;background:linear-gradient(140deg,rgba(255,255,255,.55) 0,rgba(255,255,255,0) 42%)}
-.case.pz{display:block;padding:14px 14px 12px}
-.pzwrap{position:relative;width:100%;max-width:400px;margin:0 auto;aspect-ratio:1}
-.pzbase,.pzp,.pzp svg{position:absolute;inset:0;width:100%;height:100%;display:block}
-.pzp{appearance:none;background:none;border:0;padding:0;margin:0;pointer-events:none;color:inherit}
-.pzp svg *{pointer-events:none}.pzp svg path.hit{pointer-events:auto;cursor:pointer}
-.pzp:disabled svg path.hit{cursor:default}
-.pzp svg{overflow:visible;transition:filter .15s}
-.pzp:not(:disabled):hover svg{filter:brightness(1.18)}
-.pzp:focus-visible{outline:none}.pzp:focus-visible svg path.hit{stroke:#fff;stroke-width:3}
-.pzp.on svg{filter:drop-shadow(0 0 3px rgba(255,235,160,.35))}
-@media (prefers-reduced-motion:no-preference){.pzp.pop svg{animation:pzFlash .95s ease-out both}}
-@keyframes pzFlash{0%{filter:brightness(3) drop-shadow(0 0 8px #FFF3B0)}100%{filter:drop-shadow(0 0 3px rgba(255,235,160,.35))}}
-.case.full .pzbase{filter:drop-shadow(0 0 10px rgba(240,200,80,.55))}
-.pzkey{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px 8px;list-style:none;margin:12px 0 0;padding:0;font-size:12px;line-height:1.25;text-align:center;color:#6E7EB0}
-.pzkey li.on{color:#C9D3F5}.pzkey b{display:block;font-size:12.5px;letter-spacing:.03em}
-@media (max-width:470px){.pzkey{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.case.pins{grid-template-columns:repeat(4,minmax(0,1fr))}
+.case.pins .slot b{font-size:14px;line-height:1.2}
+@media (max-width:470px){.case.pins{padding:10px;gap:7px}.case.pins .slot{padding:8px 2px 7px}.case.pins .slot b{font-size:13px}}
+.bpin{display:block;width:100%;height:auto;aspect-ratio:1}
+.case.pins .bpin{width:min(100%,104px);margin-bottom:4px;transition:transform .15s,filter .15s}
+.case.pins .slot.on .bpin{filter:drop-shadow(0 3px 4px rgba(0,0,0,.6))}
+.case.pins .slot:not(:disabled):hover .bpin{transform:translateY(-2px);filter:brightness(1.15)}
+@media (prefers-reduced-motion:no-preference){.case.pins .slot.pop .bpin{animation:medalPop .85s cubic-bezier(.2,1.4,.4,1) both}}
 .slot.on .medal .gl{opacity:1;filter:drop-shadow(0 1px 1px rgba(0,0,0,.5))}
 @media (prefers-reduced-motion:no-preference){
   .slot.pop .medal{animation:medalPop .85s cubic-bezier(.2,1.4,.4,1) both}
@@ -253,8 +245,7 @@ progress.hp.bad::-moz-progress-bar{background:var(--bad)}
 @keyframes medalPop{0%{transform:scale(.5) rotate(-30deg);filter:brightness(2.2)}60%{transform:scale(1.2) rotate(6deg)}100%{transform:none;filter:none}}
 @keyframes medalRing{from{opacity:.95;transform:scale(1)}to{opacity:0;transform:scale(2)}}
 .dots{display:flex;gap:4px;align-items:center}
-.dot{--bc:var(--gold);width:13px;height:13px;border-radius:50%;border:2px solid var(--line);display:inline-block}
-.dot.on{background:var(--bc);border-color:var(--frame)}
+.dot{width:24px;height:24px;display:inline-block}
 
 /* lists inside panels */
 .item{border:2px solid var(--line-soft);border-radius:12px;padding:10px;display:flex;flex-direction:column;gap:8px;background:var(--panel)}
@@ -657,8 +648,8 @@ input[type=search]{appearance:none}
 .lcboxes b{font:700 19px var(--f-pix)}
 .lcsec{display:flex;flex-direction:column;gap:5px}
 .lcband{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:5px}
-.lcband i{aspect-ratio:1;border-radius:50%;border:2px dashed #B5BDD3}
-.lcband i.on{border:2px solid #0B1430;background:var(--bc)}
+.lcband i{display:block}
+.dot .bpin:not(.on),.lcband .bpin:not(.on){opacity:.25}
 .lcteam{display:flex;flex-wrap:wrap;gap:5px}
 .lcteam span{font-size:13px;font-weight:600;padding:3px 9px;border-radius:999px;background:#EEF1F8}
 .lcteam .lcempty{background:none;color:#4A5578;font-weight:400}
@@ -1942,7 +1933,8 @@ input,select,textarea{border-radius:9px}
 <script src="js/07b-quick-npc.js?v=2026-11-30-bmap2"></script>
 <script src="js/08-battlemap.js?v=2026-11-30-bmap2"></script>
 <script src="js/08b-battlemap-more.js?v=2026-11-30-bmap2"></script>
-<script src="js/09-sheets.js?v=2026-12-25-ownboats"></script>
+<script src="js/09a0-badgeart.js?v=2026-12-25-pins"></script>
+<script src="js/09-sheets.js?v=2026-12-25-pinboats"></script>
 <script src="js/09b-road.js?v=2026-12-25-boats"></script>
 <script src="js/09c-growth.js?v=2026-11-30-bmap2"></script>
 <script src="js/09d-dash.js?v=2026-11-30-bmap2"></script>

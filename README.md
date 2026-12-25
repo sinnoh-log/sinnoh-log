@@ -866,7 +866,7 @@ Cards used to be forms: every value sat in an input box all the time. Now a card
 
 `app.js` (one 1.2 MB file) is gone. The same code now lives in the `js/` folder as eleven files, loaded in order by `index.html`:
 
-`01-core` · `02-species` · `03-rolls` · `04-battle` · `04b-battle-helper` · `05-pokedex-contests` · `06-world` · `07-npc` · `08-battlemap` · `08b-battlemap-more` · `09-sheets` · `10-calendar-main`
+`01-core` · `02-species` · `03-rolls` · `04-battle` · `04b-battle-helper` · `05-pokedex-contests` · `06-world` · `07-npc` · `08-battlemap` · `08b-battlemap-more` · `09a0-badgeart` · `09-sheets` · `10-calendar-main`
 
 - **Uploading.** Upload `index.html` and the whole `js/` folder, and **delete the old `app.js`** from the repository. Nothing loads it any more.
 - The files share one scope and must load in the order `index.html` lists them. There is no build step.
@@ -1401,6 +1401,14 @@ An in-world social network the GM runs. It is called **Chatter** to start (renam
 - Saved design (Marquise chose 2026-12-25): Impala's Elekid = "plug and socket", a Wrenworks Net Ball, yellow wiring and band on a black shell, perk Quick Hinge.
 - Saved design (Marquise chose 2026-12-25): Iris's Buneary = "ear tufts", a Wrenworks Great Ball in brown with cream sweeps, perk Settled In.
 - Fix: on black-band balls, coloured pixels of the top next to the button now belong to the top's part, not the button, so they take the new colour.
+
+## Enamel pin badges (Update 101)
+
+- The eight Gym badges are now gold-rimmed enamel pins (Marquise chose this style, 2026-12-25), each with its own shape: Coal = split coal with a glowing fossil spiral, Forest = oak leaves and an acorn, Cobble = stacked stones with a red belt, Relic = a theatre mask with ghost flame, Ring = a toadstool circle, Mine = an anchor with pick arms and a gear, Icicle = icicles under a snowbank, Gull = a gull crossing the sun.
+- The badge case shows the eight pins in a tray, replacing the round puzzle medal of Update 47. A badge not won yet is its dark shape. Tapping a pin marks it won or takes it back, as before.
+- The badge band on the League Card and the badge row on the trainer card use small versions of the same pins.
+- Nothing saved changed: the badges and their dates stay under the same internal names.
+- The art is in `js/09a0-badgeart.js`; `tests/t_badge.js` checks it.
 
 ## The contest cruise, and your own boats (Update 102)
 
