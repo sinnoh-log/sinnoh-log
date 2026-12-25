@@ -1434,3 +1434,8 @@ An in-world social network the GM runs. It is called **Chatter** to start (renam
 - On that Pokémon's turn its player sees the moves straight away; at other times they are under **Details**. On the **Map** they show on its turn, or when its token is selected.
 - Only the Pokémon's own player and the GM see and use them. Hits go to the GM to apply, as before.
 - `tests/t_btmoves.js` checks it.
+
+## NPC pictures on the battle map (Update 105)
+
+- An NPC trainer's token, riding or not, shows their picture in the frame set on their sheet (it always drew a letter before). The GM always sees it. The table sees it only when the NPC is shown and **Picture** is ticked.
+- `tests/t_nttoken.js` checks it.
