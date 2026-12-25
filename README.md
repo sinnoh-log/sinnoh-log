@@ -1427,3 +1427,10 @@ An in-world social network the GM runs. It is called **Chatter** to start (renam
 - **Allies** works for them too.
 - Data: a foe sheet with `tr: true` in `gm/battle`, and `tr: 1` on the public row in `meta/battle`. No new database rules.
 - `tests/t_npctrainer.js` checks it.
+
+## Players attack from the battle screen (Update 104)
+
+- A player's Pokémon has its **moves on the Battle page**: use dots, dice, effect text, and a **Use** button with the same roll form as its card (target, type advantage, bonuses, advantage, typed dice). Its passives fold away underneath, and its Mega panel is there too.
+- On that Pokémon's turn its player sees the moves straight away; at other times they are under **Details**. On the **Map** they show on its turn, or when its token is selected.
+- Only the Pokémon's own player and the GM see and use them. Hits go to the GM to apply, as before.
+- `tests/t_btmoves.js` checks it.

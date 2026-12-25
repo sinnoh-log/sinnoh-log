@@ -1,0 +1,53 @@
+/* Players attack from the battle screen (Update 104): moves on their Pokémon's row and on the map, nobody else's; moving their own token. */
+const {open}=require('./lib');
+const seedB=require('./bmseed');
+let fails=0;const ok=(c,m)=>{console.log((c?'PASS ':'FAIL ')+m);if(!c)fails++;};
+const click=(p,a)=>p.evaluate(a=>{const b=document.createElement('button');Object.entries(a).forEach(([k,v])=>b.dataset[k]=v);b.hidden=true;document.body.appendChild(b);b.click();setTimeout(()=>b.remove(),50);},a);
+const get=(p,path)=>p.evaluate(a=>window.__store.get(a),path);
+const W=(p,n)=>p.waitForTimeout(n||700);
+const seedFn=S=>{
+  seedB(S);
+  S['trainers/u1/pokemon/p1'].die='d10';
+  S['trainers/u1/pokemon/p1'].moves=[{name:'Bite',freq:'At-Will',kind:'Physical',range:'Melee',type:'Dark',dice:'2d6',text:'May daze.',used:0},{name:'Surf',freq:'3/day',kind:'Special',range:'20 ft',type:'Water',dice:'3d8',text:'',used:0}];
+  Object.assign(S['trainers/u2/pokemon/q1'],{die:'d6',moves:[{name:'Quick Attack',freq:'At-Will',kind:'Physical',range:'Melee',type:'Normal',dice:'2d6',text:'',used:0}]});
+  const b=S['meta/battle'];b.c.cB1={s:'a',r:'u2/q1',ini:1};b.order.push('cB1');
+  S['meta/bmap']={on:true,v:5,w:1000,h:750,blank:true,n:0,gx:50,ox:0,oy:0,grid:true,th:'grass',f:{cF1:{x:12,y:4,s:1}}};
+  return S;};
+(async()=>{
+  let {b,p,errs}=await open({admin:false,uid:'u1',tab:'battle',seedFn});
+  const row=c=>p.locator('.brow[data-cid="'+c+'"]');
+  ok(/Tide’s moves/i.test(await row('cA1').innerText())&&/Use Surf/.test(await row('cA1').innerText()),'on their turn the player sees their Pokémon’s moves straight away');
+  ok(!/Use /.test(await row('cA2').innerText()),'their other Pokémon keeps its moves under Details');
+  ok(await row('cB1').locator('button').count()===0,'another player’s Pokémon has no controls');
+  await row('cA1').getByRole('button',{name:'Use Surf'}).click();await W(p);
+  await row('cA1').locator('[data-u="mr.tgt"]').selectOption('cF1');await W(p,400);
+  await row('cA1').screenshot({path:__dirname+'/out/btmoves.png'});
+  await row('cA1').getByRole('button',{name:'Roll attack'}).click();await W(p,900);
+  const r=((await get(p,'trainers/u1')).rolls||[])[0]||{};
+  ok(r.label==='Surf'&&r.tgt==='cF1'&&r.dm>0,'the attack is rolled against the chosen foe and shared ('+[r.label,r.tn,r.ac,r.dm]+')');
+  ok((await get(p,'trainers/u1/pokemon/p1')).moves[1].used===1,'a daily use is spent');
+  await row('cA2').getByRole('button',{name:'Details'}).click();await W(p);
+  ok(/Flop’s moves/i.test(await row('cA2').innerText()),'Details shows the moves out of turn');
+  ok(!await p.evaluate(()=>String(btAllyMoves('u2','q1').s||'')),'the moves of someone else’s Pokémon are not drawn');
+  // the map
+  await click(p,{act:'bm_view',v:'map'});await W(p,900);
+  ok(await p.locator('.bmp .btmoves').count()===1,'the map shows the moves on their turn');
+  await p.locator('[data-bmt="cA1"]').click();await W(p);
+  ok(await p.locator('.bmp .btmoves').count()===1&&await p.locator('.bminfo .btmoves').count()===1,'selecting its token moves them under the token, not twice');
+  const x0=(await get(p,'trainers/u1/pokemon/p1')).bpos;
+  await p.locator('[data-act="bm_nudge"][data-dy="1"]').click();await W(p,900);
+  const x1=(await get(p,'trainers/u1/pokemon/p1')).bpos;
+  ok(x1.y===x0.y+1&&x1.x===x0.x,'the player moves their own Pokémon ('+[x0.x,x0.y,x1.x,x1.y]+')');
+  ok(await p.evaluate(()=>bmTokens(bmCfg()).filter(t=>t.mine).every(t=>t.v.uid==='u1')),'they can move only their own');
+  await p.setViewportSize({width:390,height:800});await W(p);
+  ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'fits a phone');
+  ok(!errs.length,'no page errors '+JSON.stringify(errs.slice(0,2)));
+  await b.close();
+  ({b,p,errs}=await open({admin:true,uid:'u1',tab:'battle',seedFn}));
+  ok(!/Use Surf/.test(await p.locator('.brow[data-cid="cA1"]').innerText()),'the GM’s turn order stays short');
+  await click(p,{act:'b_open',cid:'cA1'});await W(p);
+  ok(/Use Surf/.test(await p.locator('.brow[data-cid="cA1"]').innerText()),'the GM can use a player’s moves under Details');
+  ok(!errs.length,'no GM page errors '+JSON.stringify(errs.slice(0,2)));
+  await b.close();
+  console.log(fails?'FAILURES '+fails:'ALL PASSED');process.exit(fails?1:0);
+})();

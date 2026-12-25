@@ -609,7 +609,7 @@ function bmTurnBar(){
       over=bmUsed(t)>bmAllow(t,cfg);
     }
   }
-  return h`<div class="row sp bmturn">${b.on&&cv?h`<p class="bnow ${mine?'mine':''}"><b>Round ${num(b.round)||1}</b> · ${mine?'Your turn: ':''}<b>${cv.name}</b> is acting${cv.side==='a'?' · '+cv.owner:''}${mv?h`<span class="bmtmv ${over?'over':''}">${mv}</span>`:''}</p>`:h`<span class="sub">${ord.length?(b.on?'':(gm?'Set initiative to start: type the rolls, or roll them on the Turn order page.':'The GM is setting up the battle.')):'No battle is running.'}</span>`}${gm?h`<span class="row">${iniBtn()}${b.on?h`<button class="btn sm" data-act="b_next">Next turn</button>`:''}</span>`:''}</div>${gm&&b.on&&cv&&cv.tr&&ntTrCid(String(S.ui.bm.sel||'').slice(3))!==cur?ntTrFeats(cur):''}`;
+  return h`<div class="row sp bmturn">${b.on&&cv?h`<p class="bnow ${mine?'mine':''}"><b>Round ${num(b.round)||1}</b> · ${mine?'Your turn: ':''}<b>${cv.name}</b> is acting${cv.side==='a'?' · '+cv.owner:''}${mv?h`<span class="bmtmv ${over?'over':''}">${mv}</span>`:''}</p>`:h`<span class="sub">${ord.length?(b.on?'':(gm?'Set initiative to start: type the rolls, or roll them on the Turn order page.':'The GM is setting up the battle.')):'No battle is running.'}</span>`}${gm?h`<span class="row">${iniBtn()}${b.on?h`<button class="btn sm" data-act="b_next">Next turn</button>`:''}</span>`:''}</div>${gm&&b.on&&cv&&cv.tr&&ntTrCid(String(S.ui.bm.sel||'').slice(3))!==cur?ntTrFeats(cur):''}${!gm&&b.on&&mine&&cv.side==='a'&&S.ui.bm.sel!==cur?btAllyMoves(cv.uid,cv.pid):''}`;
 }
 function bmGridSvg(cfg){
   if(!cfg.grid)return '';
@@ -643,6 +643,7 @@ function bmInfoBar(cfg,toks){
     ${riders.length?h`<p class="bmride"><span class="pill">Carrying ${riders.map(r=>r.v.name).join(', ')}</span> <span class="sub">${riders.length} of ${bmCap(t.fp)} ${bmCap(t.fp)===1?'rider':'riders'}</span></p>`:''}
     ${canRide.length?h`<div class="row bmride">${canRide.map(m=>h`<button type="button" class="btn sm" data-act="bm_ride" data-cid="${t.cid}" data-m="${m.cid}">Ride ${m.v.name}</button>`)}</div>`:big&&!gm?h`<p class="sub">Stand next to a Large or bigger Pokémon of the party to ride it.</p>`:''}
     ${bmReachBar(cfg,t,toks)}
+    ${t.side==='a'?btAllyMoves(v.uid,v.pid):''}
     <div class="row bmbtns">${t.mine&&t.placed&&!t.riding?h`<span class="bmnudge" role="group" aria-label="Move one square"><button class="btn sm" data-act="bm_nudge" data-dx="0" data-dy="-1" aria-label="Up one square">↑</button><button class="btn sm" data-act="bm_nudge" data-dx="-1" data-dy="0" aria-label="Left one square">←</button><button class="btn sm" data-act="bm_nudge" data-dx="1" data-dy="0" aria-label="Right one square">→</button><button class="btn sm" data-act="bm_nudge" data-dx="0" data-dy="1" aria-label="Down one square">↓</button></span><button class="btn sm" data-act="bm_off" data-cid="${t.cid}">Take off the map</button>`:''}
       ${gm&&(t.side==='f'||t.side==='n')&&t.placed?h`<button class="btn sm ${t.vis?'':'primary'}" data-act="bm_vis" data-cid="${t.cid}" data-on="${t.vis?0:1}">${t.vis?'Hide from players':'Show to players'}</button>`:''}
       ${open?h`<button class="btn sm ghost" data-act="bm_open" data-cid="${t.cid}">Open details</button>`:''}
