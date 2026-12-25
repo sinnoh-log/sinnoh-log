@@ -1364,5 +1364,6 @@ An in-world social network the GM runs. It is called **Chatter** to start (renam
 
 - `js/09k0-ballart.js` holds Marquise's Poké Ball pixel art (two sheets, 2026-12-25), each ball on a 56 x 56 grid (`SIG_SPR`).
 - Shop balls with a picture (28 of them, from Poké Ball to Beast and Strange) are drawn straight from it on the Pokémon tab (`sigStock` adds `spr`). A ball with no picture is drawn on the plain ball.
-- Custom balls are now drawn on the plain Poké Ball from the art: its shading, marbling, sparkles, band and button, recoloured to the ball's colours, with the patterns laid over the shell as before.
+- Custom balls are drawn in layers on the art. The top half is the design: the plain Poké Ball's shell recoloured with a pattern over it, the new **Dragon scales** pattern, or any art ball's own top recoloured (patterns "… Ball (from the art)": its shell takes the shell colour, its pattern the pattern colour, its second colour the tips). The band and button are the art's own. A charcoal bottom uses the Poké Ball's band; a light bottom (white, cream, violet, same as the shell) uses the Heal Ball's, so the band runs clearly round to the right edge.
+- Saved designs (Marquise, 2026-12-25): Tessa = dragon scales, sage with red edges, cream bottom (after she evolves: black scales edged in gold). Zazu = the Luxury Ball from the art in midnight navy, red stripe lined in silver, white bottom.
 - `tests/t_sig.js` checks it.

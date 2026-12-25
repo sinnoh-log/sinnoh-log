@@ -126,7 +126,7 @@ const mv=i=>({name:phb[i],freq:'At-Will',kind:'Physical',range:'Melee',type:'Wat
     const pl=sigPixels({...base,pat:'plaid'}),wi=sigPixels({...base,pat:'wings'}),tu=sigPixels({...base,pat:'tusks'}),tu2=sigPixels({...base,pat:'tusks',a2:'#00FF00'});
     S.ui.sig=S.ui.sig||{};S.ui.sig.pre='growlithe';{const bt=document.createElement('button');bt.dataset.act='sig_pre';sigAct(bt);};
     return {uniq:!others.includes(pl)&&!others.includes(tu)&&!others.includes(wi)&&new Set([pl,tu,wi]).size===3,tips:tu!==tu2,
-      n:SIG_PRESETS.length,zz:SIG_PRESETS.filter(x=>x.pat==='luxury'&&x.perk==='crowd'&&x.h==='amaranth').length,load:S.ui.sig.pat==='plaid'&&S.ui.sig.perk==='quick'&&S.ui.sig.h==='wren'};});
+      n:SIG_PRESETS.length,zz:SIG_PRESETS.filter(x=>x.pat==='art_luxury'&&x.perk==='crowd'&&x.h==='amaranth').length+SIG_PRESETS.filter(x=>x.pat==='scales'&&x.bot==='c').length-1,load:S.ui.sig.pat==='plaid'&&S.ui.sig.perk==='quick'&&S.ui.sig.h==='wren'};});
   ok(pc.uniq,'the tusk, plaid and wing patterns look like no other pattern');
   const bdx=await p.evaluate(()=>({diff:sigPixels({h:'wren',bd:'#E8B830'})!==sigPixels({h:'wren'}),gold:sigPixels({h:'wren',bd:'#E8B830'}).includes('#E8B830'),
     same:sigPixels({h:'wren',bd:'#1E1E22'})===sigPixels({h:'wren'}),fld:!!document.querySelector('[data-u="sig.bd"]')||!!document.querySelector('[data-u="sige.bd"]'),cl:sigClean({n:'X',bd:'#E8B830'}).bd,bt:sigPixels({h:'wren',bt:'#F2C230'}).includes('#F2C230')&&sigPixels({h:'wren',bt:'#AEB3BC'})===sigPixels({h:'wren'})&&sigClean({n:'X',bt:'#F2C230'}).bt==='#F2C230'&&sigPixels({h:'wren',br:'#D84A30'}).includes('#D84A30')&&sigClean({n:'X',br:'#D84A30'}).br==='#D84A30'}));
@@ -135,7 +135,7 @@ const mv=i=>({name:phb[i],freq:'At-Will',kind:'Physical',range:'Melee',type:'Wat
   const flat=await p.evaluate(()=>{const b={h:'wren',c:'#3A7BD8',a:'#E03A30',a2:'#F2C230'},pl=sigPixels({...b,pat:'plain'});return SIG_PATS.filter(x=>x[0]!=='plain'&&x[0]!=='caps'&&sigPixels({...b,pat:x[0]})===pl).map(x=>x[0]);});
   ok(!flat.length,'every pattern draws something '+JSON.stringify(flat));
   ok(pc.tips,'the second colour paints the tusk tips');
-  ok(pc.n===4&&pc.zz===1&&pc.load,'the Growlithe saved design loads its house, pattern and perk');
+  ok(pc.n===4&&pc.zz===2&&pc.load,'Zazu is the Luxury Ball from the art, Tessa has dragon scales on cream, and the Growlithe saved design loads its house, pattern and perk');
   ok(!errs.length,'no page errors (GM) '+JSON.stringify(errs.slice(0,2)));
   await b.close();
 
