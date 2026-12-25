@@ -194,7 +194,7 @@ function bmDismount(rcid){
 function bmRiderEl(cfg,r,i){
   const u=S.ui.bm,sel=u.sel===r.cid,s=0.9;
   const cls=['bmt','rider',r.side==='t'?'ally tr':'foe tr',r.vis?'':'hid',sel?'sel':'',r.mine?'mine':''].filter(Boolean).join(' ');
-  const pic=r.side==='t'?pimg((r.v.tr&&r.v.tr.img)||'',r.v.name,'thumb'):pimg('',r.v.name,'thumb');
+  const pic=r.side==='t'?pimg((r.v.tr&&r.v.tr.img)||'',r.v.name,'thumb'):ntPicFor(r.cid.slice(3),r.v.name);
   const x=cfg.ox+(r.x+i*0.72)*cfg.gx-cfg.gx*0.2,y=cfg.oy+r.y*cfg.gx-cfg.gx*0.25;
   return h`<button type="button" class="${cls}" data-bmt="${r.cid}" data-act="bm_sel" data-cid="${r.cid}" aria-pressed="${String(sel)}" aria-label="${r.v.name}, riding${r.vis?'':', hidden from players'}" title="${r.v.name} (riding)" style="left:${bmPct(x,cfg.w)};top:${bmPct(y,cfg.h)};width:${bmPct(s*cfg.gx,cfg.w)};height:${bmPct(s*cfg.gx,cfg.h)};--c:${(cfg.gx/cfg.w*100).toFixed(4)}cqw"><span class="bmt-pic">${pic}</span><span class="bmt-nm">${bmShort(r.v.name)}</span></button>`;
 }

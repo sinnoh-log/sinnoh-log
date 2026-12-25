@@ -765,10 +765,10 @@ function ntTrPub(f){
     st:num(sh.st)?String(f.st||''):null,sg:num(sh.st)?stgObj(f):null,down:num(hp.cur)<=0};
 }
 /* the GM sees the NPC's own portrait; the table only the copy published with the NPC */
-function ntTrPic(v){
-  const id=String((btC(v.cid)||{}).g||'').replace(/^(n|al):/,'');
+function ntTrPic(v){return ntPicFor(String((btC(v.cid)||{}).g||'').replace(/^(n|al):/,''),v.name);}
+function ntPicFor(id,name){
   const nt=S.me.admin?NTS()[id]:null;
-  return nt&&ntImgOk(nt.img)?pimg(nt.img,v.name,'thumb',nt.imgc):pimg(ntPicOf(id),v.name,'thumb',ntPicCrop(id));
+  return nt&&ntImgOk(nt.img)?pimg(nt.img,name,'thumb',nt.imgc):pimg(ntPicOf(id),name,'thumb',ntPicCrop(id));
 }
 function ntTrainerToBattle(id,quiet){
   if(!S.me.admin)return false;
