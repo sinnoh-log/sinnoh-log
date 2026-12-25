@@ -1391,3 +1391,8 @@ An in-world social network the GM runs. It is called **Chatter** to start (renam
 - **Template balls** (Marquise, 2026-12-25): on the GM Desk and in the gallery editor, a custom ball starts from a **Template ball**, any ball in the art or Tessa's or Zazu's. Each of its parts (`SIG_FACET`: the top's colours, band, bottom, button) has its own colour picker. A part keeps the art's light and shade in its new colour, and **Back to the art's colours** undoes the changes. A ball saves `tpl` and `fc` (one colour per part, blank = as drawn). This replaces the old pattern and colour fields. Balls made before keep their look until the GM picks a template for them.
 - Saved designs: Tessa = her dragon-scales ball (sage, red edges, cream bottom; after she evolves: black scales edged in gold). Zazu = Midnight Luxury (navy, red stripe lined in silver, white bottom). Both were approved by Marquise.
 - `tests/t_sig.js` checks it.
+
+## Famous balls on template balls (Update 100)
+
+- Every famous ball in the gallery is now a template ball from Marquise's art, in its old colours: Cynthia = Ultra (black, gold), Fantina = Master (plum), Simone = Premier (white, gold band), Aaron = Heavy (amber), Volkner = Fast (storm grey, yellow bolt), Flint = Lure (red, orange), Lucian = Moon (grey, parchment), Klevin = Love (pink, gold), Marina = Net (sky blue, white), Gardenia = Friend (greens), Ilya = Ultra (black, silver: a replica of Cynthia's), Saffi = Sport (orange, yellow), Cap = Safari (khaki, red). Madame Delphine has only a seal.
+- A table that saved its gallery before this gets the new looks too (`sigRestyle`), unless the GM had changed that ball's colours.

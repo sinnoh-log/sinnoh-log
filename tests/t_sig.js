@@ -28,6 +28,9 @@ const mv=i=>({name:phb[i],freq:'At-Will',kind:'Physical',range:'Melee',type:'Wat
   ok(/Cynthia/.test(t)&&/Fantina/.test(t)&&/Simone Terano/.test(t)&&/Klevin/.test(t)&&/Marina/.test(t)&&!/Crasher Wake/.test(t)&&/14 in the gallery/.test(t),'fourteen famous trainers to start');
   ok(/Steady Shell:/.test(t)&&/Showpiece:/.test(t),'each card shows its perk');
   ok(await p.evaluate(()=>new Set(SIG_SEED.filter(x=>x.h).map(x=>sigPixels(x))).size===SIG_SEED.filter(x=>x.h).length),'every famous ball is drawn differently');
+  ok(await p.evaluate(()=>SIG_SEED.filter(x=>x.h).every(x=>sigTpl(x.tpl)&&sigLook(x).tpl===x.tpl)),'every famous ball is built on a template from the art');
+  ok(await p.evaluate(()=>{const old=SIG_SEED.map(x=>{const y=Object.assign({},x);delete y.tpl;delete y.fc;return y;});old[1].c='#123456';
+    const r=old.map(sigRestyle);return r[0].tpl==='ultra'&&r[0].fc[0]==='#E8C14A'&&!r[1].tpl;}),'a saved gallery takes the new looks, but keeps a ball the GM recoloured');
   await p.fill('input[data-u="sig.q"]','amaranth');await W(p,300);
   const vis=await p.evaluate(()=>[...document.querySelectorAll('.sigcard')].filter(x=>!x.hidden).map(x=>x.querySelector('h3').textContent));
   ok(vis.includes('Fantina')&&vis.includes('Volkner')&&!vis.includes('Flint'),'search finds the Amaranth clients ('+vis.join(', ')+')');
