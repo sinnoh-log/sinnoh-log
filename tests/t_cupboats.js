@@ -28,6 +28,10 @@ let fails=0;const ok=(c,m)=>{console.log((c?'PASS ':'FAIL ')+m);if(!c)fails++;};
   const bp=await p.evaluate(()=>document.getElementById('calboats').innerText);
   ok(/Winter boats to the Halfway Cup/i.test(bp)&&/Icebreaker Winter Bell/.test(bp)&&/Amaranth Queen/.test(bp)&&(bp.match(/Next sails Mon 28 December/g)||[]).length===2,'the calendar page lists both winter boats with their next sailing, even in July');
   ok(/Halcyon/.test(bp)&&/Sails today/.test(bp),'and the year-round boats');
+  const pick=async d=>{await p.evaluate(d=>{const c=document.createElement('button');c.dataset.act='cl_sel';c.dataset.v=d;c.hidden=true;document.body.appendChild(c);c.click();c.remove();},d);await p.waitForTimeout(300);
+    return p.evaluate(()=>[...document.querySelectorAll('#calboats li')].filter(x=>/Badge Ferry/.test(x.innerText)).map(x=>x.querySelector('.pill').innerText).join('|')+' # '+document.querySelector('#calboats .ph').innerText);};
+  const alt=[];for(const d of ['2026-07-12','2026-07-13','2026-07-14','2026-07-15'])alt.push(await pick(d));
+  ok(/^Sails today\|Sails today/.test(alt[0])&&/^Next sails Tue 14 July\|Next sails Tue 14 July/.test(alt[1])&&/^Sails this day/.test(alt[2])&&/^Next sails Thu 16 July/.test(alt[3])&&/Picked day, Mon 13 July/.test(alt[1]),'the panel follows the picked day: the alternate-day ferry sails every other day');
   ok(!errs.length,'no page errors: '+errs.join(' | '));
   await b.close();
   if(fails){console.log(fails+' FAILED');process.exit(1);}
