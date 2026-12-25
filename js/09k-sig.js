@@ -42,20 +42,20 @@ const sigHowName=k=>(SIG_HOW.find(x=>x[0]===k)||['',''])[1];
 
 /* the famous trainers the gallery starts with (drafts, from the doc) */
 const SIG_SEED=[
-  {k:'cynthia',n:'Cynthia',who:'Champion, stepping down',sp:'Garchomp',h:'wren',ball:'Black Apricorn with gold Spear Pillar columns. Last year she asked Wren to engrave her team’s names inside the lid.',sh:'',seal:'',perk:'steady',c:'#26222B',pat:'columns',a:'#E8C14A',bot:'k'},
-  {k:'fantina',n:'Fantina',who:'Hearthome Gym Leader, leads the contest resistance',sp:'Mismagius',h:'amaranth',ball:'Plum lacquer shell',sh:'amaranth',seal:'Violet ribbons that unfurl into a curtain call',perk:'show',c:'#6B2A7A',pat:'curtain',a:'#C9A0E8'},
-  {k:'simone',n:'Simone Terano',who:'Retired coordinator, Impala’s mother',sp:'',h:'wren',ball:'Wren’s white Apricorn, hinge shaped like a stage door: the last joint piece',sh:'amaranth',seal:'Amaranth’s falling-petal spiral, never worn since the Festival final',perk:'show',c:'#EDE6DA',pat:'door',a:'#C79A3A',bot:'c'},
-  {k:'aaron',n:'Aaron',who:'Elite Four',sp:'Vespiquen',h:'wren',ball:'Amber Apricorn with honeycomb engraving',sh:'wren',seal:'Plain engraved capsule',perk:'settled',c:'#D99A2B',pat:'honeycomb',a:'#7A4A12'},
-  {k:'volkner',n:'Volkner',who:'Elite Four',sp:'Luxray',h:'amaranth',ball:'Storm-grey lacquer',sh:'amaranth',seal:'Sparks that trace the Sunyshore lighthouse beam',perk:'crowd',c:'#5C6573',pat:'bolt',a:'#FFE14A'},
-  {k:'flint',n:'Flint',who:'Elite Four',sp:'Infernape',h:'wren',ball:'Red Apricorn, scorched on purpose',sh:'',seal:'',perk:'quick',c:'#C8321E',pat:'flames',a:'#FFB02E'},
-  {k:'lucian',n:'Lucian',who:'Elite Four',sp:'Bronzong',h:'wren',ball:'Grey Apricorn engraved like a bookplate',sh:'',seal:'',perk:'steady',c:'#8A8F99',pat:'book',a:'#E9DFC4'},
-  {k:'klevin',n:'Klevin',who:'Pastoria Gym Leader (Fairy)',sp:'',h:'wren',ball:'Rose-pink Apricorn ringed in gold, like the Ring Badge',sh:'',seal:'',perk:'crowd',c:'#E89AC0',pat:'timer',a:'#F2D27A'},
-  {k:'marina',n:'Marina',who:'Sunyshore Gym Leader (Flying)',sp:'',h:'wren',ball:'Sky-blue Apricorn with white folded gull wings',sh:'',seal:'',perk:'quick',c:'#5AA8E0',pat:'wings',a:'#F4F6F8',a2:'#2A3A5A'},
-  {k:'gardenia',n:'Gardenia',who:'Eterna Gym Leader',sp:'Roserade',h:'folk',ball:'Green Apricorn carved by the Eterna rangers',sh:'',seal:'',perk:'',c:'#4E8A3C',pat:'leaf',a:'#B8E07A'},
+  {k:'cynthia',n:'Cynthia',who:'Champion, stepping down',sp:'Garchomp',h:'wren',ball:'Black Apricorn with gold Spear Pillar columns. Last year she asked Wren to engrave her team’s names inside the lid.',sh:'',seal:'',perk:'steady',c:'#26222B',pat:'columns',a:'#E8C14A',bot:'k',tpl:'ultra',fc:['#E8C14A','#26222B']},
+  {k:'fantina',n:'Fantina',who:'Hearthome Gym Leader, leads the contest resistance',sp:'Mismagius',h:'amaranth',ball:'Plum lacquer shell',sh:'amaranth',seal:'Violet ribbons that unfurl into a curtain call',perk:'show',c:'#6B2A7A',pat:'curtain',a:'#C9A0E8',tpl:'master',fc:['#6B2A7A','#C9A0E8','#2A1030']},
+  {k:'simone',n:'Simone Terano',who:'Retired coordinator, Impala’s mother',sp:'',h:'wren',ball:'Wren’s white Apricorn, hinge shaped like a stage door: the last joint piece',sh:'amaranth',seal:'Amaranth’s falling-petal spiral, never worn since the Festival final',perk:'show',c:'#EDE6DA',pat:'door',a:'#C79A3A',bot:'c',tpl:'premier',fc:['#EDE6DA','','#C79A3A','#C79A3A']},
+  {k:'aaron',n:'Aaron',who:'Elite Four',sp:'Vespiquen',h:'wren',ball:'Amber Apricorn with honeycomb engraving',sh:'wren',seal:'Plain engraved capsule',perk:'settled',c:'#D99A2B',pat:'honeycomb',a:'#7A4A12',tpl:'heavy',fc:['#D99A2B','#7A4A12','#B87A20','#5A3410']},
+  {k:'volkner',n:'Volkner',who:'Elite Four',sp:'Luxray',h:'amaranth',ball:'Storm-grey lacquer',sh:'amaranth',seal:'Sparks that trace the Sunyshore lighthouse beam',perk:'crowd',c:'#5C6573',pat:'bolt',a:'#FFE14A',tpl:'fast',fc:['#5C6573','#FFE14A']},
+  {k:'flint',n:'Flint',who:'Elite Four',sp:'Infernape',h:'wren',ball:'Red Apricorn, scorched on purpose',sh:'',seal:'',perk:'quick',c:'#C8321E',pat:'flames',a:'#FFB02E',tpl:'lure',fc:['#C8321E','#FFB02E']},
+  {k:'lucian',n:'Lucian',who:'Elite Four',sp:'Bronzong',h:'wren',ball:'Grey Apricorn engraved like a bookplate',sh:'',seal:'',perk:'steady',c:'#8A8F99',pat:'book',a:'#E9DFC4',tpl:'moon',fc:['#8A8F99','#E9DFC4','#5A5F69','#3A3F49']},
+  {k:'klevin',n:'Klevin',who:'Pastoria Gym Leader (Fairy)',sp:'',h:'wren',ball:'Rose-pink Apricorn ringed in gold, like the Ring Badge',sh:'',seal:'',perk:'crowd',c:'#E89AC0',pat:'timer',a:'#F2D27A',tpl:'love',fc:['#E89AC0','#F2D27A']},
+  {k:'marina',n:'Marina',who:'Sunyshore Gym Leader (Flying)',sp:'',h:'wren',ball:'Sky-blue Apricorn with white folded gull wings',sh:'',seal:'',perk:'quick',c:'#5AA8E0',pat:'wings',a:'#F4F6F8',a2:'#2A3A5A',tpl:'net',fc:['#5AA8E0','#F4F6F8']},
+  {k:'gardenia',n:'Gardenia',who:'Eterna Gym Leader',sp:'Roserade',h:'folk',ball:'Green Apricorn carved by the Eterna rangers',sh:'',seal:'',perk:'',c:'#4E8A3C',pat:'leaf',a:'#B8E07A',tpl:'friend',fc:['#4E8A3C','#B8E07A']},
   {k:'delphine',n:'Madame Delphine',who:'Solaceon shopkeeper, Impala’s teacher',sp:'',h:'',ball:'',sh:'amaranth',seal:'Made for the Hearthome contest she froze in. Never used.',perk:''},
-  {k:'ilya',n:'Ilya Moreau',who:'Poketch’s Champion candidate',sp:'Garchomp',h:'poketch',ball:'Lacquered replica of Cynthia’s Garchomp ball',sh:'poketch',seal:'Replica of Volkner’s spark seal (logs every send-out)',perk:'',c:'#2E2C36',pat:'columns',a:'#B8BEC8'},
-  {k:'saffi',n:'Saffi Delacroix',who:'Rival, Poketch “Rising Stars”; Amaranth is courting her',sp:'Ponyta',h:'poketch',ball:'Replica shell',sh:'poketch',seal:'Cherrim petal burst, Poketch-made',perk:'',c:'#E85A2A',pat:'flames',a:'#FFD04A'},
-  {k:'cap',n:'Rue “Cap” Calloway',who:'Bottle Cap leader',sp:'',h:'self',ball:'A shell covered in flattened bottle caps',sh:'',seal:'',perk:'',c:'#A9A390',pat:'caps'}
+  {k:'ilya',n:'Ilya Moreau',who:'Poketch’s Champion candidate',sp:'Garchomp',h:'poketch',ball:'Lacquered replica of Cynthia’s Garchomp ball',sh:'poketch',seal:'Replica of Volkner’s spark seal (logs every send-out)',perk:'',c:'#2E2C36',pat:'columns',a:'#B8BEC8',tpl:'ultra',fc:['#B8BEC8','#2E2C36']},
+  {k:'saffi',n:'Saffi Delacroix',who:'Rival, Poketch “Rising Stars”; Amaranth is courting her',sp:'Ponyta',h:'poketch',ball:'Replica shell',sh:'poketch',seal:'Cherrim petal burst, Poketch-made',perk:'',c:'#E85A2A',pat:'flames',a:'#FFD04A',tpl:'sport',fc:['#E85A2A','#FFD04A']},
+  {k:'cap',n:'Rue “Cap” Calloway',who:'Bottle Cap leader',sp:'',h:'self',ball:'A shell covered in flattened bottle caps',sh:'',seal:'',perk:'',c:'#A9A390',pat:'caps',tpl:'safari',fc:['#A9A390','#C04A30']}
 ];
 
 /* designs worked out with Marquise for the PCs' Pokémon, ready to load in the GM Desk */
@@ -78,10 +78,15 @@ function sigClean(x){
     pat:sigPat(x.pat)?x.pat:'',a:sigHex(x.a),a2:sigHex(x.a2),bd:sigHex(x.bd),bt:sigHex(x.bt),br:sigHex(x.br),bot:SIG_BOTS.some(b=>b[0]===x.bot)?x.bot:'',
     tpl:sigTpl(x.tpl)?x.tpl:'',fc:sigTpl(x.tpl)?sigFc(x):[]};
 }
+/* a famous ball the table saved before template balls (Update 100) takes its new template look, unless the GM changed its colours */
+function sigRestyle(x){
+  const sd=x&&!x.tpl&&SIG_SEED.find(y=>y.k===x.k&&y.tpl);
+  return sd&&(x.c||'')===(sd.c||'')&&(x.pat||'')===(sd.pat||'')?Object.assign({},x,{tpl:sd.tpl,fc:sd.fc.slice()}):x;
+}
 /* the gallery as the table has it: the GM's saved list, or the starting list */
 function sigList(){
   const L=S.dashGm&&S.dashGm.sig;
-  return (Array.isArray(L)?L:SIG_SEED).map(sigClean);
+  return (Array.isArray(L)?L.map(sigRestyle):SIG_SEED).map(sigClean);
 }
 function sigSave(list){edit('gd','dash','sig',list.map(sigClean));}
 
