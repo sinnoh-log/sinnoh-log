@@ -153,11 +153,11 @@ const mv=i=>({name:phb[i],freq:'At-Will',kind:'Physical',range:'Melee',type:'Wat
     fb:String(sigBallMini({ball:'Not A Ball'}))===String(itemMini('Not A Ball'))}));
   ok(mini.n>=1,'the Pokémon tab draws the ball beside the ball name in the custom-ball style');
   ok(mini.st&&mini.fb,'shop balls are drawn by name; anything else keeps its item icon');
-  const art=await p.evaluate(()=>({g:sigStock('Great Ball').spr==='great'&&sigStock('Poké Ball').spr==='poke'&&sigStock('Heal Ball').spr==='heal'&&sigStock('Strange Ball').spr==='strange'&&!sigStock('Dusk Ball').spr,
+  const art=await p.evaluate(()=>({g:sigStock('Great Ball').spr==='great'&&sigStock('Poké Ball').spr==='poke'&&sigStock('Heal Ball').spr==='heal'&&sigStock('Strange Ball').spr==='strange'&&sigStock('Dusk Ball').spr==='dusk'&&sigStock('Nest Ball').spr==='nest'&&!sigStock('Iron Ball'),
     grid:sigSprGrid('poke').length===56&&sigSprGrid('poke').every(r=>r.length===56),
     own:sigSvgStr(sigStock('Great Ball')).includes('#f56e4c')===false&&sigSvgStr(sigStock('Great Ball'))!==sigSvgStr(sigStock('Ultra Ball')),
     base:sigPixels({h:'self',c:'#3A7BD8'}).includes('#000000')&&!sigPixels({h:'self',c:'#3A7BD8'}).includes('#f23b0d')}));
-  ok(art.g&&art.grid,'shop balls with a picture in the pixel art use it (Dusk, with none, is drawn on the plain ball)');
+  ok(art.g&&art.grid,'shop balls with a picture in the pixel art use it ');
   ok(art.own&&art.base,'each pictured ball is its own art, and a custom ball recolours the plain ball (none of its red left)');
   ok(!errs.length,'no page errors (player) '+JSON.stringify(errs.slice(0,2)));
   await b.close();

@@ -1363,6 +1363,6 @@ An in-world social network the GM runs. It is called **Chatter** to start (renam
 ## Poké Balls in Marquise's pixel art (Update 95)
 
 - `js/09k0-ballart.js` holds Marquise's Poké Ball pixel art (two sheets, 2026-12-25), each ball on a 56 x 56 grid (`SIG_SPR`).
-- Shop balls with a picture (27 of them, from Poké Ball to Beast and Strange) are drawn straight from it on the Pokémon tab (`sigStock` adds `spr`). Dusk Ball, which has no picture yet, is drawn on the plain ball.
+- Shop balls with a picture (28 of them, from Poké Ball to Beast and Strange) are drawn straight from it on the Pokémon tab (`sigStock` adds `spr`). A ball with no picture is drawn on the plain ball.
 - Custom balls are now drawn on the plain Poké Ball from the art: its shading, marbling, sparkles, band and button, recoloured to the ball's colours, with the patterns laid over the shell as before.
 - `tests/t_sig.js` checks it.
