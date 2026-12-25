@@ -1359,3 +1359,10 @@ An in-world social network the GM runs. It is called **Chatter** to start (renam
 - Cause: the GM's page republishes the players' copy of the eggs (`meta/eggs`) whenever it looks different. The database hands a record back with its keys in sorted order, so a plain text compare always saw a difference: each window answered the other's save with one of its own, back and forth.
 - The eggs and the Chatter feed's table copies are now compared with the keys sorted (`shCanon`, as the shops already were), so a copy that only differs in key order is left alone.
 - The test database (`tests/fake.js`) now returns keys sorted, like Firestore. `tests/t_publoop.js` checks it.
+
+## Poké Balls in Marquise's pixel art (Update 95)
+
+- `js/09k0-ballart.js` holds Marquise's Poké Ball pixel art (two sheets, 2026-12-25), each ball on a 56 x 56 grid (`SIG_SPR`).
+- Shop balls with a picture (27 of them, from Poké Ball to Beast and Strange) are drawn straight from it on the Pokémon tab (`sigStock` adds `spr`). Dusk Ball, which has no picture yet, is drawn on the plain ball.
+- Custom balls are now drawn on the plain Poké Ball from the art: its shading, marbling, sparkles, band and button, recoloured to the ball's colours, with the patterns laid over the shell as before.
+- `tests/t_sig.js` checks it.

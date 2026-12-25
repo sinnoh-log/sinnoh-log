@@ -109,10 +109,30 @@ function sigLook(o){
 /* the ball in the 3/4 marbled style Marquise chose (2026-12-14): seen from a little above, lit from the upper right, the
    shell marbled with soft veins and sparkles, the band curving round, a charcoal bottom with a rim light and a grey button
    on the right; the pattern is laid on the shell's own surface, so it wraps round the ball */
+/* the ball drawn on Marquise's pixel-art Poké Ball (SIG_SPR.poke, a 56 x 56 sprite): its own shading, marbling, sparkles,
+   band and button, recoloured to the look; patterns are laid over the shell from the ball's shape (lon/lat as before) */
+const SIG_GW=56,SIG_GH=56;
+const SIG_SPR_PX={};
+/* a sprite as rows of hex colours ('' = clear) */
+function sigSprGrid(k){
+  if(SIG_SPR_PX[k])return SIG_SPR_PX[k];
+  const s=typeof SIG_SPR!=='undefined'&&SIG_SPR[k];if(!s)return null;
+  const CH='abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789!#$%&()*+,-/:;<=>?@[]^_{|}~';
+  return SIG_SPR_PX[k]=s.d.map(r=>[...r].map(c=>c==='.'?'':s.p[CH.indexOf(c)]||''));
+}
+const sigRects=P=>{let out='';P.forEach((row,y)=>{let x=0;while(x<row.length){const c=row[x];let n=1;while(x+n<row.length&&row[x+n]===c)n++;
+  if(c)out+=`<rect x="${x}" y="${y}" width="${n}" height="1" fill="${c}"/>`;x+=n;}});return out;};
+/* a shop ball straight from the art, when there is a picture for it */
+function sigSprPixels(k){const key='spr:'+k;if(SIG_PX[key])return SIG_PX[key];const g=sigSprGrid(k);return g?(SIG_PX[key]=sigRects(g)):'';}
+/* what each colour of the plain ball is: top shell shades 0-5, band, bottom shades, button parts, rim */
+const SIG_BASE_ROLE={'#6b1200':'t0','#ba2a06':'t2','#f23b0d':'t3','#f56e4c':'t4','#f7a48f':'t5','#f7b09e':'t5',
+  '#000000':'band','#121212':'k1','#2b2b2b':'k2','#474747':'k3','#cccccc':'k5','#808080':'n1','#212121':'n2'};
+const SIG_BASE={CX:27.5,CY:28,R:22,BX:38.5,BY:38.5};   /* the plain ball's centre, radius and button centre on the grid */
 function sigPixels(o){
   const lk=sigLook(o),key=JSON.stringify(lk);if(SIG_PX[key])return SIG_PX[key];
+  const base=sigSprGrid('poke');
   const top=lk.c,ac=lk.a,mx=sigMix;
-  const W=38,H=36,CX=18.5,CY=18,R=17;
+  const {CX,CY,R,BX,BY}=SIG_BASE;
   const nrm=v=>{const n=Math.hypot(...v);return v.map(a=>a/n);};
   const dot=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2];
   const cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]];
@@ -120,28 +140,29 @@ function sigPixels(o){
   const V=[0,0,1];
   const E1=nrm(V.map((v,i)=>v-dot(V,Pz)*Pz[i]));  // facing us on the band
   const E2=cross(E1,Pz);
-  const L=nrm([0.55,-0.62,0.56]);               // light from the upper right
   const BT=nrm([E1[0]*0.82+E2[0]*0.57-Pz[0]*.02,E1[1]*0.82+E2[1]*0.57-Pz[1]*.02,E1[2]*0.82+E2[2]*0.57-Pz[2]*.02]); // button, right of front
-  const T=[mx(top,'#1A0508',.42),mx(top,'#2A0A10',.26),mx(top,'#3A0A14',.12),top,mx(mx(top,'#FFFFFF',.2),'#FFD0A0',.12),mx(mx(top,'#FFFFFF',.45),'#FFE0C0',.15)];
-  const K=lk.bot==='v'?['#4A3478','#5E4290','#7254A8','#8A6AC0','#A488D4','#C0A8E4']:lk.bot==='s'?[mx(top,'#000000',.5),mx(top,'#000000',.36),mx(top,'#000000',.22),mx(top,'#000000',.08),mx(top,'#FFFFFF',.15),mx(top,'#FFFFFF',.4)]:lk.bot==='w'?['#8C9CAA','#AEBECA','#CCDAE3','#E4EEF3','#F6FAFC','#FFFFFF']:lk.bot==='c'?['#8E7C62','#AE9C7E','#CBB998','#E2D3B6','#F3E9D4','#FFF8EA']:['#2A2A30','#3A3A42','#4C4C55','#62626C','#86868F','#D0D0D6'];
-  const BD=lk.bd===SIG_BAND?['#111114','#1E1E22','#2E2E34']:[mx(lk.bd,'#000000',.45),lk.bd,mx(lk.bd,'#FFFFFF',.28)];   /* band: shadow, colour, lit */
-  const BTN=lk.bt===SIG_BTN?['#D4D8DE','#AEB3BC','#7A7E88','#8A8E98']:[mx(lk.bt,'#FFFFFF',.45),lk.bt,mx(lk.bt,'#000000',.35),mx(lk.bt,'#000000',.2)];   /* button: centre, face, ring, seam */
-  const a2=lk.a2,A2=[mx(a2,'#1A0508',.4),mx(a2,'#2A0A10',.22),mx(a2,'#3A0A14',.12),a2,mx(a2,'#FFFFFF',.3),mx(a2,'#FFFFFF',.55)];
-  const A=[mx(ac,'#1A0508',.4),mx(ac,'#2A0A10',.22),mx(ac,'#3A0A14',.12),ac,mx(ac,'#FFFFFF',.3),mx(ac,'#FFFFFF',.55)];
+  const T=[mx(top,'#1A0508',.55),mx(top,'#2A0A10',.4),mx(top,'#3A0A14',.24),top,mx(mx(top,'#FFFFFF',.2),'#FFD0A0',.1),mx(mx(top,'#FFFFFF',.55),'#FFE0C0',.12)];
+  const K=lk.bot==='v'?['#3A2868','#4A3478','#5E4290','#7254A8','#8A6AC0','#C0A8E4']:lk.bot==='s'?[mx(top,'#000000',.62),mx(top,'#000000',.5),mx(top,'#000000',.36),mx(top,'#000000',.2),mx(top,'#FFFFFF',.15),mx(top,'#FFFFFF',.45)]
+    :lk.bot==='w'?['#7C8C9A','#9EAEBA','#C4D2DC','#E2ECF2','#F6FAFC','#FFFFFF']:lk.bot==='c'?['#8E7C62','#A8957A','#C8B798','#E2D4B8','#F2E8D2','#FFF8EA']
+    :['#0A0A0A','#121212','#2B2B2B','#474747','#808080','#CCCCCC'];   /* k: the art's own charcoal */
+  const bandC=lk.bd===SIG_BAND?'#000000':lk.bd;
+  const BTN=lk.bt===SIG_BTN?{n1:'#808080',n2:'#212121',k3:'#474747'}:{n1:lk.bt,n2:lk.br,k3:mx(lk.bt,'#000000',.4)};
+  if(lk.br!==SIG_RING)BTN.n2=lk.br;
+  const a2=lk.a2,A2=[mx(a2,'#1A0508',.5),mx(a2,'#2A0A10',.3),mx(a2,'#3A0A14',.15),a2,mx(a2,'#FFFFFF',.3),mx(a2,'#FFFFFF',.55)];
+  const A=[mx(ac,'#1A0508',.5),mx(ac,'#2A0A10',.3),mx(ac,'#3A0A14',.15),ac,mx(ac,'#FFFFFF',.3),mx(ac,'#FFFFFF',.55)];
   const P=[];
-  for(let y=0;y<H;y++){const row=[];for(let x=0;x<W;x++){
-    const dx=(x+.5-CX)/R,dy=(y+.5-CY)/R,d2=dx*dx+dy*dy;let c='';
-    if(d2<=1){
-      const n=[dx,dy,Math.sqrt(1-d2)],lat=dot(n,Pz),dif=dot(n,L);
-      let t=dif>.9?5:dif>.62?4:dif>.2?3:dif>-.15?2:dif>-.45?1:0;
-      const lon=Math.atan2(dot(n,E2),dot(n,E1));
-      if(lat>.07){
-        /* marbling: wavy streaks across the shell */
-        const sd=(parseInt(top.slice(1),16)%997)/97;
-        const w=.78*Math.sin(lon*2.2+lat*7+sd+2.6*Math.sin(lat*5.1-lon*2.4+sd*1.7))+.22*Math.sin(lon*4.3-lat*9+2*Math.sin(lon*1.3+sd));
-        if(Math.abs(w)<.07&&t>0)t--; else if(w>.55&&w<.72&&t<5)t++;
-        let col=T[t];
-        const k=sigPatAt(lk.pat,lon,lat,x,y);
+  for(let y=0;y<SIG_GH;y++){const row=[];for(let x=0;x<SIG_GW;x++){
+    const src=base?base[y][x]:'';let c='';
+    if(src){
+      const role=SIG_BASE_ROLE[src]||'';
+      const dx=Math.max(-1,Math.min(1,(x+.5-CX)/R)),dy=Math.max(-1,Math.min(1,(y+.5-CY)/R)),d2=Math.min(1,dx*dx+dy*dy);
+      const n=[dx,dy,Math.sqrt(1-d2)],lat=dot(n,Pz),lon=Math.atan2(dot(n,E2),dot(n,E1));
+      const inBtn=Math.hypot(x+.5-BX,y+.5-BY)<6.2;
+      /* the old 38 x 36 picture's coordinates, which some patterns are laid out in */
+      const ox=Math.floor((x+.5-CX)/R*17+18.5),oy=Math.floor((y+.5-CY)/R*17+18);
+      if(role[0]==='t'){
+        const t=+role[1];let col=T[t];
+        const k=sigPatAt(lk.pat,lon,Math.max(lat,.08),ox,oy);
         if(k==='t')col=T[t];
         else if(k==='w')col=mx(ac,'#FFFFFF',.7);
         else if(k==='W')col=t>=4?'#FFFFFF':t>=2?'#E4E6EA':'#B8BCC4';
@@ -149,25 +170,18 @@ function sigPixels(o){
         else if(k)col=A[Math.max(0,Math.min(5,t+(k==='l'?1:k==='d'?-1:0)))];
         if(lk.pat==='caps'){const cs=[[.0,.55,'#D9473B'],[.6,.35,'#3B7BD9'],[-.6,.42,'#E8C43A'],[.3,.75,'#3BBF6A'],[-.3,.25,'#D9473B'],[.9,.6,'#E8C43A']];cs.forEach(q=>{if(Math.hypot(lon-q[0],(lat-q[1])*2.2)<.15)col=t>=3?q[2]:mx(q[2],'#000000',.35);});}
         c=col;
-      }else if(lat>-.07)c=t>=4?BD[2]:t>=3?BD[1]:BD[0];
-      else{
-        let tb=t;const w=Math.sin(lon*2.3-lat*9);if(w>.9&&tb<5)tb++;
-        c=K[tb>=5?4:tb];
-        if(dx>.6&&d2>.9&&dy>-.3)c=K[5];
-        if(lk.pat==='beast'&&sigPatAt('beast',lon,-lat,x,y)==='a')c=A[Math.min(5,t+1)];   /* the Beast Ball's V repeats on the bottom half */
-      }
-      const bd=dot(n,BT);
-      if(lk.pat==='luxball'){const wl=t>=4?'#FFFFFF':t>=2?'#E4E6EA':'#B8BCC4';if(lat<=-.07&&lat>-.13&&bd<=.91)c=wl;if(bd>.91&&bd<=.94)c=wl;}   /* Luxury: white line under the band, and round the button */
-      if(bd>.94){c=bd>.975?(bd>.99?BTN[0]:BTN[1]):lk.br;if(bd>.975&&bd<.98)c=BTN[2];const gl=dot(n,cross(BT,Pz));if(bd>.982&&Math.abs(gl)<.03)c=BTN[3];}
-      /* sparkles near the highlight */
-      const sp=[[25,7],[28,11],[21,11]];
-      sp.forEach((q,i)=>{if(lat>.07&&((x===q[0]&&Math.abs(y-q[1])<=(i?1:2))||(y===q[1]&&Math.abs(x-q[0])<=(i?1:2))))c=mx(T[5],'#FFFFFF',.45);});
+      }else if(role==='band')c=bandC;
+      else if(inBtn&&(role==='n1'||role==='n2'||role==='k3'))c=BTN[role];
+      else if(role[0]==='k'){
+        const t=+role[1];
+        const isTopRim=y+.5<CY+3&&x+.5>CX+12;   /* the grey rim down the shell's right edge stays as drawn */
+        c=isTopRim?src:K[t];
+        if(!isTopRim&&lk.pat==='beast'&&sigPatAt('beast',lon,-lat,ox,oy)==='a')c=A[Math.min(5,t+1)];   /* the Beast Ball's V repeats on the bottom half */
+      }else c=src;
+      if(lk.pat==='luxball'&&!inBtn){const bd=dot(n,BT);if(role[0]==='k'&&lat<=-.05&&lat>-.12)c='#E4E6EA';if(bd>.9&&bd<=.93)c='#E4E6EA';}   /* Luxury: white line under the band, and round the button */
     }
     row.push(c);}P.push(row);}
-  let out='';
-  P.forEach((row,y)=>{let x=0;while(x<row.length){const c=row[x];let n=1;while(x+n<row.length&&row[x+n]===c)n++;
-    if(c)out+=`<rect x="${x}" y="${y}" width="${n}" height="1" fill="${c}"/>`;x+=n;}});
-  return SIG_PX[key]=out;
+  return SIG_PX[key]=sigRects(P);
 }
 /* patterns on the shell, in its own longitude (0 = facing us) and latitude (0 = band, 1 = pole) */
 const SIG_BTN_X=27.03;   /* the button's centre across the picture (CX + R × BT.x in sigPixels) */
@@ -322,7 +336,7 @@ function sigPatAt(pat,lon,lat,x,y){
     default:return '';
   }
 }
-const sigSvgStr=(o,lbl,cls)=>`<svg class="${cls||'sigball'}" viewBox="0 0 38 36" shape-rendering="crispEdges" role="img" aria-label="${esc(lbl||'Custom ball')}">${sigPixels(o)}</svg>`;
+const sigSvgStr=(o,lbl,cls)=>`<svg class="${cls||'sigball'}" viewBox="0 0 56 56" shape-rendering="crispEdges" role="img" aria-label="${esc(lbl||'Custom ball')}">${o&&o.spr&&sigSprGrid(o.spr)?sigSprPixels(o.spr):sigPixels(o)}</svg>`;   /* a shop ball with its own picture (spr) is drawn from the art */
 function sigBallSvg(o,lbl){return raw(sigSvgStr(o,lbl));}
 /* the live preview beside a ball's design fields (GM Desk and the gallery editor) */
 function sigPrevDom(){
@@ -372,12 +386,15 @@ const SIG_STOCK={
   sport:{c:'#F0802A',pat:'sport',a:'#F6E8C8'},
   park:{c:'#F2C838',bd:'#2A6AD8',bt:'#F0802A'},
   dream:{c:'#F6AACB',pat:'dream',a:'#F0609E',bot:'v'},
+  strange:{c:'#3AB8A0',a:'#E8F6EE'},
   beast:{c:'#2A48C8',pat:'beast',a:'#F2C230',a2:'#4A8AF0',bd:'#1E2A6A',bot:'s'}
 };
 function sigStock(name){
   const k=String(name||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z]/g,'').replace(/ball$/,'');
   const x=SIG_STOCK[k];
-  return x?Object.assign({h:'self',pat:'plain',bot:'w'},x):null;
+  if(!x)return null;
+  const spr=k==='basic'?'poke':k;   /* the shop balls in Marquise's pixel art (js/09k0-ballart.js); the rest are drawn on the plain ball */
+  return Object.assign({h:'self',pat:'plain',bot:'w'},x,sigSprGrid(spr)?{spr}:{});
 }
 /* the little ball beside a Pokémon's ball name: its custom ball if it has one, else the shop ball, else the item icon */
 function sigBallMini(m){
