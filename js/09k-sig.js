@@ -60,9 +60,9 @@ const SIG_SEED=[
 
 /* designs worked out with Marquise for the PCs' Pokémon, ready to load in the GM Desk */
 const SIG_PRESETS=[
-  {k:'tessa',n:'Tessa (Axew): now',h:'amaranth',perk:'show',pat:'tusks',c:'#8FA67A',a:'#F2E8D0',a2:'#D8402E',bot:'w',d:'Sage lacquer shell with cream tusk crescents tipped in red'},
-  {k:'tessa2',n:'Tessa: after she evolves',h:'amaranth',perk:'show',pat:'tusks',c:'#2A2A30',a:'#E8B830',a2:'#C8301E',bot:'w',d:'Black lacquer shell with gold blade crescents edged in red'},
-  {k:'zazu',n:'Zazu (Rookidee): Midnight Luxury',h:'amaranth',perk:'crowd',pat:'luxury',c:'#283456',a:'#C8CED8',a2:'#C8301E',bot:'w',d:'Midnight-navy Luxury-style shell, red stripe round the top half lined in silver'},
+  {k:'tessa',n:'Tessa (Axew): dragon scales',h:'amaranth',perk:'show',tpl:'tessa',d:'Sage shell in rows of dragon scales, each edged in red, on a cream bottom'},
+  {k:'tessa2',n:'Tessa: after she evolves',h:'amaranth',perk:'show',tpl:'tessa',fc:['#3A3A42','#2A2A30','#E8B830'],d:'Black dragon scales edged in gold, on a cream bottom'},
+  {k:'zazu',n:'Zazu (Rookidee): Midnight Luxury',h:'amaranth',perk:'crowd',tpl:'zazu',d:'The Luxury Ball in midnight navy: red stripe lined in silver, black band, white bottom'},
   {k:'growlithe',n:'Iris\u2019s Growlithe',h:'wren',perk:'quick',pat:'plaid',c:'#E8782A',a:'#F6E7C8',a2:'#2A2A30',bot:'c',d:'Growlithe-orange Apricorn shell in cream farm plaid with black threads'}
 ];
 S.ui.sig=Object.assign({uid:'',pid:'',what:'ball',h:'wren',d:'',perk:'',sh:'amaranth',sd:'',how:'invite',from:'',edit:'',q:'',c:'',pat:'',a:'',a2:'',bd:'',bt:'',br:'',bot:''},S.ui.sig||{});
@@ -75,7 +75,8 @@ function sigClean(x){
   const h=sigHouse(x.h)?x.h:'',sh=sigHouse(x.sh)?x.sh:'';
   const perk=h&&sigPerk(x.perk)&&sigPerk(x.perk)[3].includes(h)?x.perk:'';
   return {k:sigTxt(x.k,40)||rkKey(),n:sigTxt(x.n,60),who:sigTxt(x.who,120),sp:sigTxt(x.sp,40),h,ball:sigTxt(x.ball,240),sh,seal:sigTxt(x.seal,240),perk,c:sigHex(x.c),
-    pat:sigPat(x.pat)?x.pat:'',a:sigHex(x.a),a2:sigHex(x.a2),bd:sigHex(x.bd),bt:sigHex(x.bt),br:sigHex(x.br),bot:SIG_BOTS.some(b=>b[0]===x.bot)?x.bot:''};
+    pat:sigPat(x.pat)?x.pat:'',a:sigHex(x.a),a2:sigHex(x.a2),bd:sigHex(x.bd),bt:sigHex(x.bt),br:sigHex(x.br),bot:SIG_BOTS.some(b=>b[0]===x.bot)?x.bot:'',
+    tpl:sigTpl(x.tpl)?x.tpl:'',fc:sigTpl(x.tpl)?sigFc(x):[]};
 }
 /* the gallery as the table has it: the GM's saved list, or the starting list */
 function sigList(){
@@ -90,10 +91,13 @@ const sigRgb=x=>[1,3,5].map(i=>parseInt(x.slice(i,i+2),16));
 const sigMix=(x,to,t)=>{const a=sigRgb(x),b=sigRgb(to);return '#'+a.map((v,i)=>Math.round(v+(b[i]-v)*t).toString(16).padStart(2,'0')).join('');};
 const SIG_PX={};
 /* patterns on the top half (Update 90): [key, name, default accent]. Each house has a default pattern. */
-const SIG_PATS=[['plain','Plain',''],['band','Engraved band','#F3D9A4'],['columns','Columns','#E8C14A'],['honeycomb','Honeycomb','#7A4A12'],
+const SIG_PATS=[['plain','Plain',''],['scales','Dragon scales','#7C9C66'],['band','Engraved band','#F3D9A4'],['columns','Columns','#E8C14A'],['honeycomb','Honeycomb','#7A4A12'],
   ['flames','Flames','#FFB02E'],['bolt','Lightning bolt','#FFE14A'],['waves','Waves','#E8F6FF'],['mask','Mask band','#F5D23C'],['book','Bookplate','#E9DFC4'],
   ['curtain','Stage curtain','#C9A0E8'],['door','Stage door','#C79A3A'],['stars','Stars','#FFF2A8'],['leaf','Leaf','#B8E07A'],
-  ['petals','Petals','#FFB3D9'],['tusks','Tusk crescents','#F2E8D0'],['plaid','Farm plaid','#F6E7C8'],['wings','Folded wings','#B8C0CC'],['luxury','Luxury stripe','#E8B830'],['great','Great Ball flaps','#E8402E'],['ultra','Ultra Ball bars','#F2C230'],['timer','Rings','#D8402E'],['master','Master Ball','#E060B8'],['dusk','Dusk windows','#3FAF3F'],['clock','Timer Ball','#E0502A'],['heal','Heal swirl','#F6E8C8'],['cherish','Cherish ornament','#8A1E1E'],['net','Net cords','#1E2A30'],['nest','Nest leaves','#C8E070'],['repeat','Repeat loop','#F2D030'],['quick','Quick lines','#F2D030'],['camo','Camouflage','#4A6A2A'],['friend','Friend leaves','#C8402E'],['moon','Moon crescent','#F2D030'],['level','Level crown','#D8402E'],['heavy','Heavy studs','#3A6AD8'],['lure','Lure fringe','#D8402E'],['heart','Heart','#FFC8E6'],['sport','Sport S','#F6E8C8'],['dream','Dream crown','#F8C8E0'],['beast','Beast trim','#F2C230'],['jewel','Jewel','#F09BD9'],['chrome','Chrome stripe','#E4E8F0'],['caps','Bottle caps','']];
+  ['petals','Petals','#FFB3D9'],['tusks','Tusk crescents','#F2E8D0'],['plaid','Farm plaid','#F6E7C8'],['wings','Folded wings','#B8C0CC'],['luxury','Luxury stripe','#E8B830'],['luxball','Luxury Ball (shop)','#F2C230'],['great','Great Ball flaps','#E8402E'],['ultra','Ultra Ball bars','#F2C230'],['timer','Rings','#D8402E'],['master','Master Ball','#E060B8'],['dusk','Dusk windows','#3FAF3F'],['clock','Timer Ball','#E0502A'],['heal','Heal swirl','#F6E8C8'],['cherish','Cherish ornament','#8A1E1E'],['net','Net cords','#1E2A30'],['nest','Nest leaves','#C8E070'],['repeat','Repeat loop','#F2D030'],['quick','Quick lines','#F2D030'],['camo','Camouflage','#4A6A2A'],['friend','Friend leaves','#C8402E'],['moon','Moon crescent','#F2D030'],['level','Level crown','#D8402E'],['heavy','Heavy studs','#3A6AD8'],['lure','Lure fringe','#D8402E'],['heart','Heart','#FFC8E6'],['sport','Sport S','#F6E8C8'],['dream','Dream crown','#F8C8E0'],['beast','Beast trim','#F2C230'],['jewel','Jewel','#F09BD9'],['chrome','Chrome stripe','#E4E8F0'],['caps','Bottle caps','']];
+/* any ball from Marquise's pixel art, recoloured: its shell takes the shell colour, its pattern the pattern colour, its second colour the tips (Update 99) */
+const SIG_ART_NAMES={poke:'Poké',great:'Great',ultra:'Ultra',master:'Master',premier:'Premier',luxury:'Luxury',cherish:'Cherish',heal:'Heal',strange:'Strange',dusk:'Dusk',dive:'Dive',net:'Net',nest:'Nest',timer:'Timer',repeat:'Repeat',quick:'Quick',friend:'Friend',moon:'Moon',level:'Level',heavy:'Heavy',fast:'Fast',lure:'Lure',love:'Love',safari:'Safari',sport:'Sport',park:'Park',dream:'Dream',beast:'Beast'};
+if(typeof SIG_SPR_ROLE!=='undefined')Object.keys(SIG_ART_NAMES).forEach(k=>{if(SIG_SPR_ROLE[k])SIG_PATS.push(['art_'+k,SIG_ART_NAMES[k]+' Ball (from the art)','']);});
 const SIG_BOTS=[['w','White'],['c','Cream'],['k','Charcoal'],['s','Same as the shell'],['v','Violet']];
 const SIG_HDEF={wren:'band',amaranth:'jewel',poketch:'chrome',folk:'leaf',self:'caps'};
 const sigPat=k=>SIG_PATS.find(x=>x[0]===k)||null;
@@ -101,18 +105,84 @@ const sigPat=k=>SIG_PATS.find(x=>x[0]===k)||null;
 const SIG_BAND='#1E1E22';   /* the usual black band */
 const SIG_BTN='#AEB3BC';
 const SIG_RING='#2E2E36';   /* the usual dark ring round the button */   /* the usual silver button */   /* the usual black band */
+/* ----- template balls (Update 99, Marquise 2026-12-25): any ball from the art, each of its parts (facets) recoloured ----- */
+const SIG_TPL_NAME=k=>k==='tessa'?'Tessa\u2019s dragon scales':k==='zazu'?'Zazu\u2019s Midnight Luxury':(typeof SIG_ART_NAMES!=='undefined'&&SIG_ART_NAMES[k]?SIG_ART_NAMES[k]+' Ball':k);
+const sigTpl=k=>!!k&&typeof SIG_FACET!=='undefined'&&!!SIG_FACET[k]&&!!sigSprGrid(k);
+const sigFacets=k=>sigTpl(k)?SIG_FACET[k].f:[];
+/* the colours chosen for each part: from fields f0, f1, ... (the editor) or the saved list fc; '' keeps the art's own */
+function sigFc(o){const fc=Array.isArray(o.fc)?o.fc:[];return sigFacets(o.tpl).map((f,i)=>{const v=sigHex(o['f'+i])||sigHex(fc[i])||'';return v&&v.toLowerCase()!==f[1].toLowerCase()?v:'';});}
+const SIG_FG={};
+function sigFacetGrid(k){
+  if(SIG_FG[k])return SIG_FG[k];
+  return SIG_FG[k]=SIG_FACET[k].g.map(r=>{let o='';r.replace(/([^0-9])([0-9]*)/g,(m,c,n)=>{o+=c.repeat(n?+n:1);return m;});return [...o].map(c=>c==='.'?-1:c.charCodeAt(0)-65);});
+}
+const sigHsl=hex=>{const [r,g,b]=sigRgb(hex).map(v=>v/255),mx=Math.max(r,g,b),mn=Math.min(r,g,b),l=(mx+mn)/2;let h=0,s=0;
+  if(mx!==mn){const d=mx-mn;s=l>.5?d/(2-mx-mn):d/(mx+mn);h=mx===r?(g-b)/d+(g<b?6:0):mx===g?(b-r)/d+2:(r-g)/d+4;h/=6;}return [h,s,l];};
+const sigHex6=(h,s,l)=>{const f=n=>{const k=(n+h*12)%12,a=s*Math.min(l,1-l);return Math.round(255*(l-a*Math.max(-1,Math.min(k-3,9-k,1))));};return '#'+[f(0),f(8),f(4)].map(v=>v.toString(16).padStart(2,'0')).join('');};
+/* a pixel of a part, moved to the part's new colour: the same light and shade relative to the part's main colour */
+function sigShift(px,base,to){
+  const [h0,s0,l0]=sigHsl(px),[hb,sb,lb]=sigHsl(base),[ht,st,lt]=sigHsl(to);
+  const l=l0>=lb?lt+(l0-lb)/Math.max(1e-3,1-lb)*(1-lt):lt*l0/Math.max(1e-3,lb);
+  const s=sb>.08?Math.min(1,st*s0/sb):st;
+  let dh=sb>.08&&s0>.08?h0-hb:0;if(dh>.5)dh-=1;if(dh<-.5)dh+=1;
+  return sigHex6(((ht+dh*.5)%1+1)%1,Math.max(0,Math.min(1,s)),Math.max(0,Math.min(1,l)));
+}
+function sigTplPixels(lk){
+  const key='tpl:'+lk.tpl+':'+lk.fc.join(',');if(SIG_PX[key])return SIG_PX[key];
+  const g=sigSprGrid(lk.tpl),fg=sigFacetGrid(lk.tpl),F=sigFacets(lk.tpl),memo={};
+  const P=g.map((row,y)=>row.map((c,x)=>{
+    const i=fg[y][x];if(!c||i<0||!lk.fc[i])return c;
+    const k=i+c;return memo[k]||(memo[k]=sigShift(c,F[i][1],lk.fc[i]));
+  }));
+  return SIG_PX[key]=sigRects(P);
+}
 function sigLook(o){
   o=o||{};const h=sigHouse(o.h)?o.h:'';
   const pat=sigPat(o.pat)?o.pat:(SIG_HDEF[h]||'plain');
-  return {h,c:sigHex(o.c)||(sigHouse(h)||[0,0,0,'#C9CED8'])[3],pat,a:sigHex(o.a)||(sigPat(pat)[2]||'#FFFFFF'),a2:sigHex(o.a2)||'#D8402E',bd:sigHex(o.bd)||SIG_BAND,bt:sigHex(o.bt)||SIG_BTN,br:sigHex(o.br)||SIG_RING,bot:SIG_BOTS.some(x=>x[0]===o.bot)?o.bot:'w'};
+  const tpl=sigTpl(o.tpl)?o.tpl:'';
+  return {h,c:sigHex(o.c)||(sigHouse(h)||[0,0,0,'#C9CED8'])[3],pat,a:sigHex(o.a)||(sigPat(pat)[2]||'#FFFFFF'),a2:sigHex(o.a2)||'#D8402E',bd:sigHex(o.bd)||SIG_BAND,bt:sigHex(o.bt)||SIG_BTN,br:sigHex(o.br)||SIG_RING,bot:SIG_BOTS.some(x=>x[0]===o.bot)?o.bot:'w',
+    tpl,fc:tpl?sigFc(o):[]};
 }
 /* the ball in the 3/4 marbled style Marquise chose (2026-12-14): seen from a little above, lit from the upper right, the
    shell marbled with soft veins and sparkles, the band curving round, a charcoal bottom with a rim light and a grey button
    on the right; the pattern is laid on the shell's own surface, so it wraps round the ball */
+/* the ball drawn on Marquise's pixel art (Update 99). The top half is the design: the plain Poké Ball's shell recoloured
+   with a pattern laid over it, Tessa's dragon scales, or one of the art balls' own tops recoloured (patterns "art_<ball>").
+   The band, button and bottom come from the art as drawn: the Poké Ball's for a charcoal bottom, the Heal Ball's (a band
+   that runs clearly round to the right edge) for a light one. */
+const SIG_GW=56,SIG_GH=56;
+const SIG_SPR_PX={},SIG_ROLE_PX={};
+const SIG_CH='abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789!#$%&()*+,-/:;<=>?@[]^_{|}~';
+/* a sprite as rows of hex colours ('' = clear) */
+function sigSprGrid(k){
+  if(SIG_SPR_PX[k])return SIG_SPR_PX[k];
+  const s=typeof SIG_SPR!=='undefined'&&SIG_SPR[k];if(!s)return null;
+  return SIG_SPR_PX[k]=s.d.map(r=>[...r].map(c=>c==='.'?'':s.p[SIG_CH.indexOf(c)]||''));
+}
+/* an art ball's top-half roles as rows of letters */
+function sigRoleGrid(k){
+  if(SIG_ROLE_PX[k])return SIG_ROLE_PX[k];
+  const s=typeof SIG_SPR_ROLE!=='undefined'&&SIG_SPR_ROLE[k];if(!s)return null;
+  return SIG_ROLE_PX[k]=s.map(r=>{let o='';r.replace(/([^0-9])([0-9]*)/g,(m,c,n)=>{o+=c.repeat(n?+n:1);return m;});return [...o];});
+}
+const sigRects=P=>{let out='';P.forEach((row,y)=>{let x=0;while(x<row.length){const c=row[x];let n=1;while(x+n<row.length&&row[x+n]===c)n++;
+  if(c)out+=`<rect x="${x}" y="${y}" width="${n}" height="1" fill="${c}"/>`;x+=n;}});return out;};
+/* a shop ball straight from the art, when there is a picture for it */
+function sigSprPixels(k){const key='spr:'+k;if(SIG_PX[key])return SIG_PX[key];const g=sigSprGrid(k);return g?(SIG_PX[key]=sigRects(g)):'';}
+/* what each colour of the plain ball is: top shell shades 0-5, band, bottom shades, button parts */
+const SIG_BASE_ROLE={'#6b1200':'t0','#ba2a06':'t2','#f23b0d':'t3','#f56e4c':'t4','#f7a48f':'t5','#f7b09e':'t5',
+  '#000000':'band','#121212':'k1','#2b2b2b':'k2','#474747':'k3','#cccccc':'k5','#808080':'n1','#212121':'n2'};
+/* the Heal Ball's band (b1 main, b2 shade), button and bottom shades, for light bottoms */
+const SIG_HEAL_ROLE={'#12273d':'b1','#5a728a':'b2','#7ba5db':'b2','#716eb3':'n1','#393770':'n2','#633262':'k1','#80715d':'k2','#bfa98a':'k3','#e0c6a2':'k3','#edd6b7':'k4','#f6ebcb':'k5','#fce4c2':'k5'};
+const SIG_BASE={CX:27.5,CY:28,R:22,BX:38.5,BY:38.5};   /* the plain ball's centre, radius and button centre on the grid */
+const sigArtPat=p=>/^art_/.test(p||'')&&sigRoleGrid(p.slice(4))?p.slice(4):'';
+let SIG_HEAL_TOPY=null;   /* per column: the first row of the Heal Ball's band, below which its pixels are band, button or bottom */
 function sigPixels(o){
-  const lk=sigLook(o),key=JSON.stringify(lk);if(SIG_PX[key])return SIG_PX[key];
+  const lk=sigLook(o);if(lk.tpl)return sigTplPixels(lk);
+  const key=JSON.stringify(lk);if(SIG_PX[key])return SIG_PX[key];
+  const base=sigSprGrid('poke'),heal=sigSprGrid('heal');
   const top=lk.c,ac=lk.a,mx=sigMix;
-  const W=38,H=36,CX=18.5,CY=18,R=17;
+  const {CX,CY,R,BX,BY}=SIG_BASE;
   const nrm=v=>{const n=Math.hypot(...v);return v.map(a=>a/n);};
   const dot=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2];
   const cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]];
@@ -122,52 +192,109 @@ function sigPixels(o){
   const E2=cross(E1,Pz);
   const L=nrm([0.55,-0.62,0.56]);               // light from the upper right
   const BT=nrm([E1[0]*0.82+E2[0]*0.57-Pz[0]*.02,E1[1]*0.82+E2[1]*0.57-Pz[1]*.02,E1[2]*0.82+E2[2]*0.57-Pz[2]*.02]); // button, right of front
-  const T=[mx(top,'#1A0508',.42),mx(top,'#2A0A10',.26),mx(top,'#3A0A14',.12),top,mx(mx(top,'#FFFFFF',.2),'#FFD0A0',.12),mx(mx(top,'#FFFFFF',.45),'#FFE0C0',.15)];
-  const K=lk.bot==='v'?['#4A3478','#5E4290','#7254A8','#8A6AC0','#A488D4','#C0A8E4']:lk.bot==='s'?[mx(top,'#000000',.5),mx(top,'#000000',.36),mx(top,'#000000',.22),mx(top,'#000000',.08),mx(top,'#FFFFFF',.15),mx(top,'#FFFFFF',.4)]:lk.bot==='w'?['#8C9CAA','#AEBECA','#CCDAE3','#E4EEF3','#F6FAFC','#FFFFFF']:lk.bot==='c'?['#8E7C62','#AE9C7E','#CBB998','#E2D3B6','#F3E9D4','#FFF8EA']:['#2A2A30','#3A3A42','#4C4C55','#62626C','#86868F','#D0D0D6'];
-  const BD=lk.bd===SIG_BAND?['#111114','#1E1E22','#2E2E34']:[mx(lk.bd,'#000000',.45),lk.bd,mx(lk.bd,'#FFFFFF',.28)];   /* band: shadow, colour, lit */
-  const BTN=lk.bt===SIG_BTN?['#D4D8DE','#AEB3BC','#7A7E88','#8A8E98']:[mx(lk.bt,'#FFFFFF',.45),lk.bt,mx(lk.bt,'#000000',.35),mx(lk.bt,'#000000',.2)];   /* button: centre, face, ring, seam */
-  const a2=lk.a2,A2=[mx(a2,'#1A0508',.4),mx(a2,'#2A0A10',.22),mx(a2,'#3A0A14',.12),a2,mx(a2,'#FFFFFF',.3),mx(a2,'#FFFFFF',.55)];
-  const A=[mx(ac,'#1A0508',.4),mx(ac,'#2A0A10',.22),mx(ac,'#3A0A14',.12),ac,mx(ac,'#FFFFFF',.3),mx(ac,'#FFFFFF',.55)];
-  const P=[];
-  for(let y=0;y<H;y++){const row=[];for(let x=0;x<W;x++){
-    const dx=(x+.5-CX)/R,dy=(y+.5-CY)/R,d2=dx*dx+dy*dy;let c='';
-    if(d2<=1){
-      const n=[dx,dy,Math.sqrt(1-d2)],lat=dot(n,Pz),dif=dot(n,L);
-      let t=dif>.9?5:dif>.62?4:dif>.2?3:dif>-.15?2:dif>-.45?1:0;
-      const lon=Math.atan2(dot(n,E2),dot(n,E1));
-      if(lat>.07){
-        /* marbling: wavy streaks across the shell */
-        const sd=(parseInt(top.slice(1),16)%997)/97;
-        const w=.78*Math.sin(lon*2.2+lat*7+sd+2.6*Math.sin(lat*5.1-lon*2.4+sd*1.7))+.22*Math.sin(lon*4.3-lat*9+2*Math.sin(lon*1.3+sd));
-        if(Math.abs(w)<.07&&t>0)t--; else if(w>.55&&w<.72&&t<5)t++;
-        let col=T[t];
-        const k=sigPatAt(lk.pat,lon,lat,x,y);
-        if(k==='t')col=T[t];
-        else if(k==='w')col=mx(ac,'#FFFFFF',.7);
-        else if(k==='W')col=t>=4?'#FFFFFF':t>=2?'#E4E6EA':'#B8BCC4';
-        else if(k==='r')col=A2[t];
-        else if(k)col=A[Math.max(0,Math.min(5,t+(k==='l'?1:k==='d'?-1:0)))];
-        if(lk.pat==='caps'){const cs=[[.0,.55,'#D9473B'],[.6,.35,'#3B7BD9'],[-.6,.42,'#E8C43A'],[.3,.75,'#3BBF6A'],[-.3,.25,'#D9473B'],[.9,.6,'#E8C43A']];cs.forEach(q=>{if(Math.hypot(lon-q[0],(lat-q[1])*2.2)<.15)col=t>=3?q[2]:mx(q[2],'#000000',.35);});}
-        c=col;
-      }else if(lat>-.07)c=t>=4?BD[2]:t>=3?BD[1]:BD[0];
-      else{
-        let tb=t;const w=Math.sin(lon*2.3-lat*9);if(w>.9&&tb<5)tb++;
-        c=K[tb>=5?4:tb];
-        if(dx>.6&&d2>.9&&dy>-.3)c=K[5];
-        if(lk.pat==='beast'&&sigPatAt('beast',lon,-lat,x,y)==='a')c=A[Math.min(5,t+1)];   /* the Beast Ball's V repeats on the bottom half */
-      }
-      const bd=dot(n,BT);
-      if(lk.pat==='luxury'){const wl=t>=4?'#FFFFFF':t>=2?'#E4E6EA':'#B8BCC4';if(lat<=-.07&&lat>-.13&&bd<=.91)c=wl;if(bd>.91&&bd<=.94)c=wl;}   /* Luxury: white line under the band, and round the button */
-      if(bd>.94){c=bd>.975?(bd>.99?BTN[0]:BTN[1]):lk.br;if(bd>.975&&bd<.98)c=BTN[2];const gl=dot(n,cross(BT,Pz));if(bd>.982&&Math.abs(gl)<.03)c=BTN[3];}
-      /* sparkles near the highlight */
-      const sp=[[25,7],[28,11],[21,11]];
-      sp.forEach((q,i)=>{if(lat>.07&&((x===q[0]&&Math.abs(y-q[1])<=(i?1:2))||(y===q[1]&&Math.abs(x-q[0])<=(i?1:2))))c=mx(T[5],'#FFFFFF',.45);});
+  const rampOf=(c,dk)=>[mx(c,dk,.55),mx(c,dk,.38),mx(c,dk,.2),c,mx(mx(c,'#FFFFFF',.22),'#FFE8D0',.06),mx(c,'#FFFFFF',.55)];
+  const T=rampOf(top,'#0A0812'),A=rampOf(ac,'#0A0812'),A2=rampOf(lk.a2,'#0A0812');
+  const light=lk.bot!=='k';
+  const K=lk.bot==='v'?['#3A2868','#4A3478','#5E4290','#7254A8','#8A6AC0','#C0A8E4']:lk.bot==='s'?[mx(top,'#000000',.62),mx(top,'#000000',.45),mx(top,'#000000',.28),mx(top,'#000000',.12),mx(top,'#FFFFFF',.15),mx(top,'#FFFFFF',.45)]
+    :lk.bot==='w'?['#7C8C9A','#9EAEBA','#C4D2DC','#E2ECF2','#F6FAFC','#FFFFFF']:lk.bot==='c'?['#7A6A50','#9C8A6C','#C2B090','#DDD0B2','#EFE6D0','#FBF6EA']
+    :['#0A0A0A','#121212','#2B2B2B','#474747','#808080','#CCCCCC'];   /* k: the art's own charcoal */
+  const dflt=lk.bd===SIG_BAND;
+  const B=dflt?['#000000','#1C1C1E','#606068']:[lk.bd,mx(lk.bd,'#000000',.3),mx(lk.bd,'#FFFFFF',.4)];   /* band: main, shade, lit edge */
+  const N={n1:lk.bt===SIG_BTN?'#808080':lk.bt,n2:lk.br===SIG_RING?'#212121':lk.br,k3:lk.bt===SIG_BTN?'#474747':mx(lk.bt,'#000000',.4)};
+  /* ----- the top half ----- */
+  const topC=[];   /* colour of the design at each pixel of the plain ball's shell, '' elsewhere */
+  const geo=(x,y)=>{const dx=Math.max(-1,Math.min(1,(x+.5-CX)/R)),dy=Math.max(-1,Math.min(1,(y+.5-CY)/R)),d2=Math.min(1,dx*dx+dy*dy);
+    const n=[dx,dy,Math.sqrt(1-d2)];return {n,lat:dot(n,Pz),lon:Math.atan2(dot(n,E2),dot(n,E1))};};
+  const isTop=(x,y)=>{const s=base&&base[y][x];return !!s&&(SIG_BASE_ROLE[s]||'')[0]==='t';};
+  const art=sigArtPat(lk.pat);
+  if(art){
+    const rg=sigRoleGrid(art),og=sigSprGrid(art);
+    for(let y=0;y<SIG_GH;y++){const row=[];for(let x=0;x<SIG_GW;x++){
+      const r=rg[y][x];let c='';
+      if(r==='*')c=og[y][x];
+      else if(r!=='.'&&r){const i=SIG_CH.indexOf(r);c=i<6?T[i]:i<12?A[i-6]:A2[i-12];}
+      row.push(c);}topC.push(row);}
+  }else if(lk.pat==='scales'){
+    /* Tessa's dragon scales: rows of round scales hanging from lines round the shell, each edged at the bottom in the second colour */
+    const rows=2,cells=6,rh=.34,BTLON=SIG_BTN_LON,ids={},tone={};
+    for(let y=0;y<SIG_GH;y++)for(let x=0;x<SIG_GW;x++){
+      if(!isTop(x,y))continue;
+      const {n,lon}=geo(x,y);const lat=Math.max(0,dot(n,Pz)),dl=lon-BTLON,dif=dot(n,L);
+      let hit=null;
+      for(let i=rows;i>=0;i--){const tp=.08+(i+1)*rh,off=(i%2)*.5,w=2*Math.PI/cells,k=Math.round(dl/w-off),cl=(k+off)*w;
+        const u=(dl-cl)*Math.sqrt(Math.max(0,1-lat*lat)),v=tp-lat;
+        if(v>0&&Math.hypot(u/(w*.55),v/(rh*1.15))<1){hit=i+':'+(((k%cells)+cells)%cells);break;}}
+      ids[x+','+y]=hit;tone[x+','+y]=dif>.92?5:dif>.6?4:dif>.15?3:dif>-.25?2:1;
     }
+    const id=(x,y)=>(x+','+y) in ids?ids[x+','+y]:'none';
+    const row0=h=>h==null||h==='none'?-1:+h.split(':')[0];
+    for(let y=0;y<SIG_GH;y++){const row=[];for(let x=0;x<SIG_GW;x++){
+      if(!isTop(x,y)){row.push('');continue;}
+      const t=tone[x+','+y],h=id(x,y);let c=T[t];
+      if(h!=null){
+        c=A[Math.max(1,Math.min(4,t))];
+        if(id(x,y+3)!==h||id(x,y+4)!==h)c=A[Math.max(0,Math.min(3,t-1))];
+        if(id(x,y+2)!==h)c=A2[Math.max(1,Math.min(3,t-1))];
+        const lower=q=>row0(q)<row0(h);
+        if(id(x,y+1)!==h||(id(x-1,y)!==h&&lower(id(x-1,y)))||(id(x+1,y)!==h&&lower(id(x+1,y))))c=A2[Math.max(2,Math.min(4,t))];
+      }
+      if((SIG_BASE_ROLE[base[y][x]]||'')==='t5')c=mx(T[5],'#FFFFFF',.5);   /* the art's sparkles */
+      row.push(c);}topC.push(row);}
+  }else{
+    for(let y=0;y<SIG_GH;y++){const row=[];for(let x=0;x<SIG_GW;x++){
+      if(!isTop(x,y)){row.push('');continue;}
+      const t=+SIG_BASE_ROLE[base[y][x]][1];
+      const {n,lat,lon}=geo(x,y);
+      const ox=Math.floor((x+.5-CX)/R*17+18.5),oy=Math.floor((y+.5-CY)/R*17+18);   /* the old 38 x 36 picture's grid, some patterns use it */
+      let col=T[t];
+      const k=sigPatAt(lk.pat,lon,Math.max(lat,.08),ox,oy);
+      if(k==='t')col=T[t];
+      else if(k==='w')col=mx(ac,'#FFFFFF',.7);
+      else if(k==='W')col=t>=4?'#FFFFFF':t>=2?'#E4E6EA':'#B8BCC4';
+      else if(k==='r')col=A2[t];
+      else if(k)col=A[Math.max(0,Math.min(5,t+(k==='l'?1:k==='d'?-1:0)))];
+      if(lk.pat==='caps'){const cs=[[.0,.55,'#D9473B'],[.6,.35,'#3B7BD9'],[-.6,.42,'#E8C43A'],[.3,.75,'#3BBF6A'],[-.3,.25,'#D9473B'],[.9,.6,'#E8C43A']];cs.forEach(q=>{if(Math.hypot(lon-q[0],(lat-q[1])*2.2)<.15)col=t>=3?q[2]:mx(q[2],'#000000',.35);});}
+      if(lk.pat==='luxball'){const bd=dot(n,BT);if(bd>.9&&bd<=.93)col='#E4E6EA';}
+      row.push(col);}topC.push(row);}
+  }
+  /* the design's colour here, or the nearest one straight up or down (the two layouts' edges differ by a pixel or two) */
+  const topAt=(x,y)=>{for(let d=0;d<8;d++){const a=topC[y+d]&&topC[y+d][x],b=topC[y-d]&&topC[y-d][x];if(a)return a;if(b)return b;}return T[3];};
+  /* ----- band, button and bottom ----- */
+  if(light&&heal&&!SIG_HEAL_TOPY){SIG_HEAL_TOPY=[];for(let x=0;x<SIG_GW;x++){let m=36;for(let y=0;y<SIG_GH;y++){const r=SIG_HEAL_ROLE[heal[y][x]]||'';if(r[0]==='b'||r[0]==='n'){m=y;break;}}SIG_HEAL_TOPY.push(m);}}
+  const P=[];
+  for(let y=0;y<SIG_GH;y++){const row=[];for(let x=0;x<SIG_GW;x++){
+    let c='';
+    if(light&&heal){
+      const s=heal[y][x];
+      if(s){
+        const r=SIG_HEAL_ROLE[s];
+        if(r&&y>=SIG_HEAL_TOPY[x]){
+          if(r==='b1')c=B[0];
+          else if(r==='b2')c=(x+1>=SIG_GW||SIG_HEAL_ROLE[heal[y][x+1]]!=='b2')&&s==='#7ba5db'?B[2]:B[1];   /* the band's lit edge on the far right */
+          else if(r[0]==='n')c=N[r];
+          else c=K[+r[1]];
+        }else{
+          c=topAt(x,y);
+          const g=topC[y]&&topC[y][x];
+          if(y+.5<31&&x+.5>40.5&&(!g||/^#(..)\1\1$/i.test(g)))c=(x+1>=SIG_GW||!heal[y][x+1])?B[2]:B[1];   /* the shell's grey rim on the right joins the band */
+        }
+      }
+    }else{
+      const s=base&&base[y][x];
+      if(s){
+        const r=SIG_BASE_ROLE[s]||'';
+        const inBtn=Math.hypot(x+.5-BX,y+.5-BY)<6.2;
+        if(r[0]==='t')c=topAt(x,y);
+        else if(r==='band')c=B[0];
+        else if(inBtn&&(r==='n1'||r==='n2'||r==='k3'))c=N[r];
+        else if(y+.5<CY+3&&x+.5>CX+12)c=s;   /* the grey rim down the shell's right edge stays as drawn */
+        else if(r[0]==='k')c=K[+r[1]];
+        else c=s;
+      }
+    }
+    if(c&&lk.pat==='beast'&&!light&&(SIG_BASE_ROLE[base[y][x]]||'')[0]==='k'){const {lon,lat}=geo(x,y);if(sigPatAt('beast',lon,-lat,0,0)==='a')c=A[4];}
     row.push(c);}P.push(row);}
-  let out='';
-  P.forEach((row,y)=>{let x=0;while(x<row.length){const c=row[x];let n=1;while(x+n<row.length&&row[x+n]===c)n++;
-    if(c)out+=`<rect x="${x}" y="${y}" width="${n}" height="1" fill="${c}"/>`;x+=n;}});
-  return SIG_PX[key]=out;
+  return SIG_PX[key]=sigRects(P);
 }
 /* patterns on the shell, in its own longitude (0 = facing us) and latitude (0 = band, 1 = pole) */
 const SIG_BTN_X=27.03;   /* the button's centre across the picture (CX + R × BT.x in sigPixels) */
@@ -215,7 +342,10 @@ function sigPatAt(pat,lon,lat,x,y){
         return t>.7?'r':'a';
       };
       return wing(1)||wing(-1);}
-    case 'luxury':{   /* a Luxury Ball: a stripe in the second colour round the crown, lined in the pattern colour, and a white line above the band */
+    case 'luxury':{   /* a wide stripe in the second colour running round the top half, lined in the pattern colour (Zazu's Midnight Luxury, as approved) */
+      const m=Math.abs(lat-.5);
+      return m<.09?'r':m<.13?'a':'';}
+    case 'luxball':{   /* the shop Luxury Ball: a thin stripe round the crown, a white line above the band (and under it, and round the button: see sigPixels) */
       if(lat<.15)return 'W';
       const m=Math.abs(lat-.7);
       return m<.06?'r':m<.1?'a':'';}
@@ -319,24 +449,20 @@ function sigPatAt(pat,lon,lat,x,y){
     default:return '';
   }
 }
-const sigSvgStr=(o,lbl,cls)=>`<svg class="${cls||'sigball'}" viewBox="0 0 38 36" shape-rendering="crispEdges" role="img" aria-label="${esc(lbl||'Custom ball')}">${sigPixels(o)}</svg>`;
+const sigSvgStr=(o,lbl,cls)=>`<svg class="${cls||'sigball'}" viewBox="0 0 56 56" shape-rendering="crispEdges" role="img" aria-label="${esc(lbl||'Custom ball')}">${o&&o.spr&&sigSprGrid(o.spr)?sigSprPixels(o.spr):sigPixels(o)}</svg>`;   /* a shop ball with its own picture (spr) is drawn from the art */
 function sigBallSvg(o,lbl){return raw(sigSvgStr(o,lbl));}
 /* the live preview beside a ball's design fields (GM Desk and the gallery editor) */
 function sigPrevDom(){
-  const a=document.getElementById('sigprev-desk');if(a){const u=S.ui.sig;a.innerHTML=sigSvgStr({h:u.h,c:u.c,pat:u.pat,a:u.a,a2:u.a2,bd:u.bd,bt:u.bt,br:u.br,bot:u.bot},'Preview');}
+  const a=document.getElementById('sigprev-desk');if(a){a.innerHTML=sigSvgStr(sigDeskLook(),'Preview');}
   const b=document.getElementById('sigprev-ed');if(b){const e=S.ui.sige;b.innerHTML=sigSvgStr(e,'Preview');}
 }
 /* the pattern, accent, shell and bottom fields; pre = 'sig' or 'sige' */
 function sigLookFields(pre,o){
-  const lk=sigLook(o);
-  return h`<label class="fld"><span class="fl">Pattern</span><select data-u="${pre+'.pat'}" data-nr>${SIG_PATS.map(p=>h`<option value="${p[0]}" ${lk.pat===p[0]?raw('selected'):''}>${p[1]}</option>`)}</select></label>
-    <label class="fld"><span class="fl">Shell colour</span><input type="color" data-u="${pre+'.c'}" data-nr value="${lk.c}"></label>
-    <label class="fld"><span class="fl">Pattern colour</span><input type="color" data-u="${pre+'.a'}" data-nr value="${lk.a}"></label>
-    <label class="fld"><span class="fl">Second colour (tips)</span><input type="color" data-u="${pre+'.a2'}" data-nr value="${lk.a2}"></label>
-    <label class="fld"><span class="fl">Middle band</span><input type="color" data-u="${pre+'.bd'}" data-nr value="${lk.bd}"></label>
-    <label class="fld"><span class="fl">Button</span><input type="color" data-u="${pre+'.bt'}" data-nr value="${lk.bt}"></label>
-    <label class="fld"><span class="fl">Button ring</span><input type="color" data-u="${pre+'.br'}" data-nr value="${lk.br}"></label>
-    <label class="fld"><span class="fl">Bottom half</span><select data-u="${pre+'.bot'}" data-nr>${SIG_BOTS.map(b=>h`<option value="${b[0]}" ${lk.bot===b[0]?raw('selected'):''}>${b[1]}</option>`)}</select></label>
+  const lk=sigLook(o),tpls=Object.keys(SIG_ART_NAMES).concat(['tessa','zazu']).filter(sigTpl);
+  const F=sigFacets(lk.tpl);
+  return h`<label class="fld"><span class="fl">Template ball</span><select data-u="${pre+'.tpl'}">${lk.tpl?'':h`<option value="" selected>Older design (pick a template to restyle it)</option>`}${tpls.map(k=>h`<option value="${k}" ${lk.tpl===k?raw('selected'):''}>${SIG_TPL_NAME(k)}</option>`)}</select></label>
+    ${F.map((f,i)=>h`<label class="fld"><span class="fl">${f[0]}</span><input type="color" data-u="${pre+'.f'+i}" data-nr value="${lk.fc[i]||f[1]}"></label>`)}
+    ${lk.tpl?h`<div class="row"><button class="btn sm ghost" data-act="sig_fcreset" data-pre="${pre}">Back to the art's colours</button></div>`:''}
     <div class="sigprev" id="${pre==='sig'?'sigprev-desk':'sigprev-ed'}" aria-live="polite">${sigBallSvg(o,'Preview')}</div>`;
 }
 
@@ -348,7 +474,7 @@ const SIG_STOCK={
   ultra:{c:'#2A2A30',pat:'ultra',a:'#F2C230'},
   master:{c:'#7A3AA8',pat:'master',a:'#E83AA8'},
   premier:{c:'#F6F6F6',bd:'#B0402A',bt:'#F4F4F6',br:'#D84A30'},
-  luxury:{c:'#3A3A42',pat:'luxury',a:'#F2C230',a2:'#D0402A',bd:'#D8782A',bt:'#F2C230',bot:'k'},
+  luxury:{c:'#3A3A42',pat:'luxball',a:'#F2C230',a2:'#D0402A',bd:'#D8782A',bt:'#F2C230',bot:'k'},
   cherish:{c:'#E8402E',pat:'cherish',a:'#A82A22',bd:'#8A1E1E',bt:'#D8402E',bot:'s'},
   heal:{c:'#E8609E',pat:'heal',a:'#F8DCC0',bd:'#6A9AD8',bt:'#B8B4E0',bot:'s'},
   dive:{c:'#3A8AD8',pat:'waves',a:'#E8F6FF'},
@@ -369,12 +495,15 @@ const SIG_STOCK={
   sport:{c:'#F0802A',pat:'sport',a:'#F6E8C8'},
   park:{c:'#F2C838',bd:'#2A6AD8',bt:'#F0802A'},
   dream:{c:'#F6AACB',pat:'dream',a:'#F0609E',bot:'v'},
+  strange:{c:'#3AB8A0',a:'#E8F6EE'},
   beast:{c:'#2A48C8',pat:'beast',a:'#F2C230',a2:'#4A8AF0',bd:'#1E2A6A',bot:'s'}
 };
 function sigStock(name){
   const k=String(name||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z]/g,'').replace(/ball$/,'');
   const x=SIG_STOCK[k];
-  return x?Object.assign({h:'self',pat:'plain',bot:'w'},x):null;
+  if(!x)return null;
+  const spr=k==='basic'?'poke':k;   /* the shop balls in Marquise's pixel art (js/09k0-ballart.js); the rest are drawn on the plain ball */
+  return Object.assign({h:'self',pat:'plain',bot:'w'},x,sigSprGrid(spr)?{spr}:{});
 }
 /* the little ball beside a Pokémon's ball name: its custom ball if it has one, else the shop ball, else the item icon */
 function sigBallMini(m){
@@ -422,7 +551,7 @@ function sigDesk(){
       ${ball?h`${hsel('sig.h',u.h,'Ball made by')}
       <label class="fld"><span class="fl">Perk</span><select data-u="sig.perk" data-nr ${perks.length?'':raw('disabled')}>${perks.length?perks.map(p=>h`<option value="${p[0]}" ${u.perk===p[0]?raw('selected'):''}>${p[1]}</option>`):h`<option value="">None (no house perk)</option>`}</select></label>
       <label class="fld wide"><span class="fl">Ball design (everyone sees it)</span><input type="text" data-u="sig.d" data-nr value="${u.d}" maxlength="200" placeholder="e.g. Amber Apricorn with a honeycomb band"></label>
-      ${sigLookFields('sig',{h:u.h,c:u.c,pat:u.pat,a:u.a,a2:u.a2,bd:u.bd,bt:u.bt,br:u.br,bot:u.bot})}`:''}
+      ${sigLookFields('sig',sigDeskLook())}`:''}
       ${seal?h`${hsel('sig.sh',u.sh,'Seal made by')}
       <label class="fld wide"><span class="fl">Seal design (everyone sees it)</span><input type="text" data-u="sig.sd" data-nr value="${u.sd}" maxlength="200" placeholder="e.g. Petals that spiral up into a crown"></label>`:''}
       <label class="fld"><span class="fl">How they got it</span><select data-u="sig.how" data-nr>${SIG_HOW.map(([v,l])=>h`<option value="${v}" ${u.how===v?raw('selected'):''}>${l}</option>`)}</select></label>
@@ -446,6 +575,10 @@ function sigTableList(){
   return h`<ul class="mini-list sigtl">${rows.map(([uid,m])=>{const b=sigBall(m),s=sigSeal(m),p=b&&sigPerk(b.perk);
     return h`<li><span><b>${tName(S.trainers[uid])}</b>’s ${mName(m)}: ${[b?sigHouseName(b.h)+' ball'+(p?' ('+p[1]+')':''):'',s?sigHouseName(s.h)+' seal':''].filter(Boolean).join(' and ')}</span></li>`;})}</ul>`;
 }
+/* clear the part colours (a new template starts from the art's own) */
+function sigFcClear(o){for(let i=0;i<26;i++)delete o['f'+i];}
+/* the ball being built on the GM Desk */
+function sigDeskLook(){const u=S.ui.sig,o={h:u.h,c:u.c,pat:u.pat,a:u.a,a2:u.a2,bd:u.bd,bt:u.bt,br:u.br,bot:u.bot,tpl:u.tpl};sigFacets(u.tpl).forEach((f,i)=>{o['f'+i]=u['f'+i];});return o;}
 function sigGive(){
   if(!S.me.admin)return;
   const u=S.ui.sig,ids=tids();
@@ -457,8 +590,8 @@ function sigGive(){
   if(u.what!=='seal'){
     const h=sigHouse(u.h)?u.h:'wren',perks=sigPerksFor(h);
     const perk=perks.some(p=>p[0]===u.perk)?u.perk:(perks[0]||[''])[0];
-    const lk=sigLook({h,c:u.c,pat:u.pat,a:u.a,a2:u.a2,bd:u.bd,bt:u.bt,br:u.br,bot:u.bot});
-    edit('p',id,'cball',{h,d:sigTxt(u.d),perk,how,from,at,ts:Date.now(),c:lk.c,pat:lk.pat,a:lk.a,a2:lk.a2,bd:lk.bd,bt:lk.bt,br:lk.br,bot:lk.bot});
+    const lk=sigLook(Object.assign(sigDeskLook(),{h}));
+    edit('p',id,'cball',Object.assign({h,d:sigTxt(u.d),perk,how,from,at,ts:Date.now(),c:lk.c,pat:lk.pat,a:lk.a,a2:lk.a2,bd:lk.bd,bt:lk.bt,br:lk.br,bot:lk.bot},lk.tpl?{tpl:lk.tpl,fc:lk.fc}:{}));
     got.push(sigHouseName(h)+' ball'+(perk?' ('+sigPerk(perk)[1]+')':''));
   }
   if(u.what!=='ball'){
@@ -584,8 +717,11 @@ function sigAct(b){
   if(!S.me.admin)return;
   switch(d.act){
     case 'sig_give':sigGive();break;
+    case 'sig_fcreset':{const o=d.pre==='sige'?S.ui.sige:S.ui.sig;sigFcClear(o);delete o.fc;render();break;}
     case 'sig_pre':{const x=SIG_PRESETS.find(y=>y.k===S.ui.sig.pre);if(!x){toast('Choose a saved design first.');break;}
-      Object.assign(S.ui.sig,{what:S.ui.sig.what==='seal'?'ball':S.ui.sig.what,h:x.h,perk:x.perk,pat:x.pat,c:x.c,a:x.a,a2:x.a2,bd:x.bd||'',bt:x.bt||'',br:x.br||'',bot:x.bot,d:x.d});toast('Loaded '+x.n+'. Pick the trainer and Pokémon, then Give it.',true);render();break;}
+      sigFcClear(S.ui.sig);
+      Object.assign(S.ui.sig,{what:S.ui.sig.what==='seal'?'ball':S.ui.sig.what,h:x.h,perk:x.perk,pat:x.pat||'',c:x.c||'',a:x.a||'',a2:x.a2||'',bd:x.bd||'',bt:x.bt||'',br:x.br||'',bot:x.bot||'',d:x.d,tpl:x.tpl||''});
+      (x.fc||[]).forEach((v,i)=>{S.ui.sig['f'+i]=v||'';});toast('Loaded '+x.n+'. Pick the trainer and Pokémon, then Give it.',true);render();break;}
     case 'sig_del':{
       const id=d.uid+'/'+d.p,key=(d.w==='cseal'?'sigs|':'sigb|')+id;
       if(S.ui.confirm===key){S.ui.confirm=null;edit('p',id,d.w==='cseal'?'cseal':'cball',null);toast(d.w==='cseal'?'The seal is taken back.':'The ball is taken back.',true);render();}

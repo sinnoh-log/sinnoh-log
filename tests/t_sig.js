@@ -75,15 +75,20 @@ const mv=i=>({name:phb[i],freq:'At-Will',kind:'Physical',range:'Melee',type:'Wat
   await p.evaluate(()=>{Object.assign(S.ui.sig,{h:'wren'});render();});await W(p);
   ok((await p.evaluate(()=>document.querySelectorAll('select[data-u="sig.perk"] option').length))===6,'a Wrenworks ball offers all six perks');
   await p.evaluate(()=>Object.assign(S.ui.sig,{perk:'home',d:'Sea-blue Apricorn',sh:'amaranth',sd:'Spray that rises into a wave',how:'prize',from:'Lake Verity Summer Open'}));
-  ok(await p.locator('#sigprev-desk svg').count()===1&&await p.locator('select[data-u="sig.pat"]').count()===1,'the GM Desk has a pattern picker with a live preview');
+  ok(await p.locator('#sigprev-desk svg').count()===1&&await p.locator('select[data-u="sig.tpl"]').count()===1&&await p.locator('select[data-u="sig.pat"]').count()===0,'the GM Desk builds a ball from a template ball, with a live preview (no pattern fields)');
   const pv0=await p.evaluate(()=>document.getElementById('sigprev-desk').innerHTML);
-  await p.selectOption('select[data-u="sig.pat"]','flames');await W(p,300);
-  ok(await p.evaluate(()=>document.getElementById('sigprev-desk').innerHTML)!==pv0,'picking Flames redraws the preview at once');
-  await p.evaluate(()=>Object.assign(S.ui.sig,{c:'#2F5FA8',a:'#FFB02E',bot:'c'}));
+  await p.selectOption('select[data-u="sig.tpl"]','timer');await W(p,400);
+  const parts=await p.evaluate(()=>[...document.querySelectorAll('input[data-u^="sig.f"]')].filter(x=>/^sig\.f\d+$/.test(x.dataset.u)).map(x=>x.closest('label').innerText.trim()));
+  ok(parts.length===6&&parts.includes('Band')&&parts.includes('Button')&&parts.some(x=>/Top: red/.test(x)),'picking the Timer Ball lists a colour for each of its parts ('+parts.join(', ')+')');
+  const pv1=await p.evaluate(()=>document.getElementById('sigprev-desk').innerHTML);
+  ok(pv1!==pv0,'and the preview shows the Timer Ball');
+  const ri=parts.findIndex(x=>/Top: red/.test(x));
+  await p.fill('input[data-u="sig.f'+ri+'"]','#2f5fa8');await W(p,300);
+  ok(await p.evaluate(()=>document.getElementById('sigprev-desk').innerHTML)!==pv1,'changing a part’s colour redraws the preview at once');
   await click(p,{act:'sig_give'});await W(p,900);
   const gy=await get(p,'trainers/u1/pokemon/p1');
   ok(gy.cball&&gy.cball.h==='wren'&&gy.cball.perk==='home'&&gy.cball.d==='Sea-blue Apricorn'&&gy.cball.how==='prize'&&gy.cball.at==='2026-07-14','the Gyarados has a Wrenworks ball with Homecoming, from a prize, dated by the calendar');
-  ok(gy.cball.pat==='flames'&&gy.cball.c==='#2F5FA8'&&gy.cball.a==='#FFB02E'&&gy.cball.bot==='c','the ball keeps its pattern, colours and cream bottom');
+  ok(gy.cball.tpl==='timer'&&gy.cball.fc.length===6&&gy.cball.fc[ri].toLowerCase()==='#2f5fa8'&&gy.cball.fc.filter(Boolean).length===1,'the ball keeps its template and the one part recoloured');
   ok(gy.cseal&&gy.cseal.h==='amaranth'&&gy.cseal.d==='Spray that rises into a wave','and an Amaranth seal');
   t=await txt(p);
   ok(/Mira’s Gyarados: Wrenworks ball \(Homecoming\) and Atelier Amaranth seal/.test(t),'the panel lists it '+(t.match(/Mira’s.{0,80}/)||[''])[0]);
@@ -122,11 +127,11 @@ const mv=i=>({name:phb[i],freq:'At-Will',kind:'Physical',range:'Melee',type:'Wat
   ok(!gy2.cball&&gy2.cseal,'taking the ball back leaves the seal');
   // saved PC designs: Tessa's tusks and Iris's Growlithe plaid draw differently from every pattern, and load into the desk
   const pc=await p.evaluate(()=>{const base={h:'wren',c:'#E8782A',a:'#F6E7C8',a2:'#2A2A30',bot:'w'};
-    const others=SIG_PATS.map(x=>x[0]).filter(k=>!['cherish','plaid','tusks','wings','luxury','great','ultra','timer','master','dusk','clock','heal','net','nest','repeat','quick','camo','friend','moon','level','heavy','lure','heart','sport','dream','beast'].includes(k)).map(k=>sigPixels({...base,pat:k}));
+    const others=SIG_PATS.map(x=>x[0]).filter(k=>!['cherish','plaid','tusks','wings','luxury','luxball','great','ultra','timer','master','dusk','clock','heal','net','nest','repeat','quick','camo','friend','moon','level','heavy','lure','heart','sport','dream','beast'].includes(k)).map(k=>sigPixels({...base,pat:k}));
     const pl=sigPixels({...base,pat:'plaid'}),wi=sigPixels({...base,pat:'wings'}),tu=sigPixels({...base,pat:'tusks'}),tu2=sigPixels({...base,pat:'tusks',a2:'#00FF00'});
     S.ui.sig=S.ui.sig||{};S.ui.sig.pre='growlithe';{const bt=document.createElement('button');bt.dataset.act='sig_pre';sigAct(bt);};
     return {uniq:!others.includes(pl)&&!others.includes(tu)&&!others.includes(wi)&&new Set([pl,tu,wi]).size===3,tips:tu!==tu2,
-      n:SIG_PRESETS.length,zz:SIG_PRESETS.filter(x=>x.pat==='luxury'&&x.perk==='crowd'&&x.h==='amaranth').length,load:S.ui.sig.pat==='plaid'&&S.ui.sig.perk==='quick'&&S.ui.sig.h==='wren'};});
+      n:SIG_PRESETS.length,zz:SIG_PRESETS.filter(x=>x.tpl==='zazu'&&x.perk==='crowd'&&x.h==='amaranth').length+SIG_PRESETS.filter(x=>x.tpl==='tessa').length,load:S.ui.sig.pat==='plaid'&&S.ui.sig.perk==='quick'&&S.ui.sig.h==='wren'};});
   ok(pc.uniq,'the tusk, plaid and wing patterns look like no other pattern');
   const bdx=await p.evaluate(()=>({diff:sigPixels({h:'wren',bd:'#E8B830'})!==sigPixels({h:'wren'}),gold:sigPixels({h:'wren',bd:'#E8B830'}).includes('#E8B830'),
     same:sigPixels({h:'wren',bd:'#1E1E22'})===sigPixels({h:'wren'}),fld:!!document.querySelector('[data-u="sig.bd"]')||!!document.querySelector('[data-u="sige.bd"]'),cl:sigClean({n:'X',bd:'#E8B830'}).bd,bt:sigPixels({h:'wren',bt:'#F2C230'}).includes('#F2C230')&&sigPixels({h:'wren',bt:'#AEB3BC'})===sigPixels({h:'wren'})&&sigClean({n:'X',bt:'#F2C230'}).bt==='#F2C230'&&sigPixels({h:'wren',br:'#D84A30'}).includes('#D84A30')&&sigClean({n:'X',br:'#D84A30'}).br==='#D84A30'}));
@@ -135,7 +140,7 @@ const mv=i=>({name:phb[i],freq:'At-Will',kind:'Physical',range:'Melee',type:'Wat
   const flat=await p.evaluate(()=>{const b={h:'wren',c:'#3A7BD8',a:'#E03A30',a2:'#F2C230'},pl=sigPixels({...b,pat:'plain'});return SIG_PATS.filter(x=>x[0]!=='plain'&&x[0]!=='caps'&&sigPixels({...b,pat:x[0]})===pl).map(x=>x[0]);});
   ok(!flat.length,'every pattern draws something '+JSON.stringify(flat));
   ok(pc.tips,'the second colour paints the tusk tips');
-  ok(pc.n===4&&pc.zz===1&&pc.load,'the Growlithe saved design loads its house, pattern and perk');
+  ok(pc.n===4&&pc.zz===3&&pc.load,'Zazu and both Tessa designs are template balls, and the Growlithe saved design loads its house, pattern and perk');
   ok(!errs.length,'no page errors (GM) '+JSON.stringify(errs.slice(0,2)));
   await b.close();
 
@@ -153,6 +158,12 @@ const mv=i=>({name:phb[i],freq:'At-Will',kind:'Physical',range:'Melee',type:'Wat
     fb:String(sigBallMini({ball:'Not A Ball'}))===String(itemMini('Not A Ball'))}));
   ok(mini.n>=1,'the Pokémon tab draws the ball beside the ball name in the custom-ball style');
   ok(mini.st&&mini.fb,'shop balls are drawn by name; anything else keeps its item icon');
+  const art=await p.evaluate(()=>({g:sigStock('Great Ball').spr==='great'&&sigStock('Poké Ball').spr==='poke'&&sigStock('Heal Ball').spr==='heal'&&sigStock('Strange Ball').spr==='strange'&&sigStock('Dusk Ball').spr==='dusk'&&sigStock('Nest Ball').spr==='nest'&&!sigStock('Iron Ball'),
+    grid:sigSprGrid('poke').length===56&&sigSprGrid('poke').every(r=>r.length===56),
+    own:sigSvgStr(sigStock('Great Ball')).includes('#f56e4c')===false&&sigSvgStr(sigStock('Great Ball'))!==sigSvgStr(sigStock('Ultra Ball')),
+    base:sigPixels({h:'self',c:'#3A7BD8'}).includes('#000000')&&!sigPixels({h:'self',c:'#3A7BD8'}).includes('#f23b0d')}));
+  ok(art.g&&art.grid,'shop balls with a picture in the pixel art use it ');
+  ok(art.own&&art.base,'each pictured ball is its own art, and a custom ball recolours the plain ball (none of its red left)');
   ok(!errs.length,'no page errors (player) '+JSON.stringify(errs.slice(0,2)));
   await b.close();
   if(fails){console.log(fails+' FAILED');process.exit(1);}

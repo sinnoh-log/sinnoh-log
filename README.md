@@ -1383,3 +1383,11 @@ An in-world social network the GM runs. It is called **Chatter** to start (renam
 
 - The panel always described today, so clicking through the calendar made the alternate-day Badge Ferry look as if it sailed daily. It now shows the picked day (named at the top of the panel), or today if none is picked. The schedules themselves did not change.
 - `tests/t_cupboats.js` checks it.
+
+## Poké Balls in Marquise's pixel art, and template balls (Update 99)
+
+- `js/09k0-ballart.js` holds Marquise's Poké Ball pixel art (two sheets, 2026-12-25), each ball on a 56 x 56 grid (`SIG_SPR`), plus Tessa's and Zazu's balls drawn in the same style.
+- Shop balls (all 28 in the art) are drawn straight from it on the Pokémon tab (`sigStock` adds `spr`).
+- **Template balls** (Marquise, 2026-12-25): on the GM Desk and in the gallery editor, a custom ball starts from a **Template ball**, any ball in the art or Tessa's or Zazu's. Each of its parts (`SIG_FACET`: the top's colours, band, bottom, button) has its own colour picker. A part keeps the art's light and shade in its new colour, and **Back to the art's colours** undoes the changes. A ball saves `tpl` and `fc` (one colour per part, blank = as drawn). This replaces the old pattern and colour fields. Balls made before keep their look until the GM picks a template for them.
+- Saved designs: Tessa = her dragon-scales ball (sage, red edges, cream bottom; after she evolves: black scales edged in gold). Zazu = Midnight Luxury (navy, red stripe lined in silver, white bottom). Both were approved by Marquise.
+- `tests/t_sig.js` checks it.
