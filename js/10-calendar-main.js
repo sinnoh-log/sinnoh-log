@@ -72,11 +72,12 @@ const clSails=(sea,s)=>{const d=clParse(s);if(!d)return true;const f=CL_SAIL[sea
 const CL_SEASONAL=/season|December/,CL_WINTER=/December/;
 /* the Boats panel (Update 97): every boat, when it runs and when it next sails; the winter boats to the Halfway Cup come first */
 function clBoatsPanel(){
-  const today=clToday(),up=s=>s.charAt(0).toUpperCase()+s.slice(1);
-  const next=x=>{if(!today)return '';for(let i=0;i<366;i++){const s=clAdd(today,i);if(clSails(x,s))return i?'Next sails '+clNice(s,{y:s.slice(0,4)!==today.slice(0,4)}):'Sails today';}return 'Needs a Conference date';};
-  const row=x=>{const nx=next(x);return h`<li class="clevrow"><span><b>${trName(x[0])} and ${trName(x[1])}</b> <span class="sub">${x[2]} ${x[2]===1?'hour':'hours'} · ${up(x[3].replace(/^the /,''))}</span></span>${nx?h`<span class="pill ${nx==='Sails today'?'open':''}">${nx}</span>`:''}</li>`;};
+  /* it follows the day picked on the calendar, else today */
+  const now=clToday(),day=clParse(S.ui.cl.sel)?S.ui.cl.sel:now,up=s=>s.charAt(0).toUpperCase()+s.slice(1);
+  const next=x=>{if(!day)return '';for(let i=0;i<366;i++){const s=clAdd(day,i);if(clSails(x,s))return i?'Next sails '+clNice(s,{y:s.slice(0,4)!==day.slice(0,4)}):day===now?'Sails today':'Sails this day';}return 'Needs a Conference date';};
+  const row=x=>{const nx=next(x);return h`<li class="clevrow"><span><b>${trName(x[0])} and ${trName(x[1])}</b> <span class="sub">${x[2]} ${x[2]===1?'hour':'hours'} · ${up(x[3].replace(/^the /,''))}</span></span>${nx?h`<span class="pill ${/^Sails /.test(nx)?'open':''}">${nx}</span>`:''}</li>`;};
   const win=TR_SEA.filter(x=>CL_WINTER.test(x[3])),rest=TR_SEA.filter(x=>!CL_WINTER.test(x[3]));
-  return h`<section class="panel" id="calboats"><div class="ph"><h2>Boats</h2><span class="sub">${TR_SEA.length} · all run both ways</span></div>
+  return h`<section class="panel" id="calboats"><div class="ph"><h2>Boats</h2><span class="sub">${day?(day===now?'Today, ':'Picked day, ')+clNice(day,{y:1})+' · ':''}all run both ways</span></div>
     <h3 class="calcat">Winter boats to the Halfway Cup</h3><ul class="calev">${win.map(row)}</ul>
     <h3 class="calcat">Other boats</h3><ul class="calev">${rest.map(row)}</ul></section>`;
 }

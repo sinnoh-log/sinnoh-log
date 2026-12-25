@@ -1378,3 +1378,8 @@ An in-world social network the GM runs. It is called **Chatter** to start (renam
 
 - The boats were only named in a small line under a picked day. The Calendar page now has a Boats panel, just below the calendar, that everyone sees: every boat, the two harbors, the hours, when it runs and when it next sails. The winter boats to the Halfway Cup come first.
 - `tests/t_cupboats.js` checks it.
+
+## The Boats panel follows the day you pick (Update 98)
+
+- The panel always described today, so clicking through the calendar made the alternate-day Badge Ferry look as if it sailed daily. It now shows the picked day (named at the top of the panel), or today if none is picked. The schedules themselves did not change.
+- `tests/t_cupboats.js` checks it.
