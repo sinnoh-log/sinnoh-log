@@ -1398,3 +1398,6 @@ An in-world social network the GM runs. It is called **Chatter** to start (renam
 - A table that saved its gallery before this gets the new looks too (`sigRestyle`), unless the GM had changed that ball's colours.
 - Band fix (Marquise, 2026-12-25): on balls with a black band, the template's **Band** part now runs on past the right of the button, so a new band colour changes both sides (it used to change only the left).
 - Saved design (Marquise chose 2026-12-25): Impala's Golett = "the ancient seal", a Wrenworks Moon Ball in pale weathered clay with an amber crescent, perk Steady Shell.
+- Saved design (Marquise chose 2026-12-25): Impala's Elekid = "plug and socket", a Wrenworks Net Ball, yellow wiring and band on a black shell, perk Quick Hinge.
+- Saved design (Marquise chose 2026-12-25): Iris's Buneary = "ear tufts", a Wrenworks Great Ball in brown with cream sweeps, perk Settled In.
+- Fix: on black-band balls, coloured pixels of the top next to the button now belong to the top's part, not the button, so they take the new colour.
