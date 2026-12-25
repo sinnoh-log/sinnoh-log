@@ -895,7 +895,7 @@ function ccResult(){
 function ccPanel(where){
   if(!S.me.admin)return '';
   const c=ccS();
-  const foes=where==='bat'?Object.keys(foesOf()).map(k=>[k,foesOf()[k]]).filter(x=>x[1]):[];
+  const foes=where==='bat'?Object.keys(foesOf()).map(k=>[k,foesOf()[k]]).filter(x=>x[1]&&!x[1].tr):[];
   const bl=ccBallOf(c.ball);
   return h`<div class="mgd secret cc"><span class="fl">GM only · Catch calculator</span>
     <p class="sub">PTA 3.5 capture rules. Nothing here is shown to or saved for the players.</p>

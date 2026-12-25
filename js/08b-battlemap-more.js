@@ -113,6 +113,7 @@ function bmActing(t){
   if(!b.on||!b.turn||!t)return false;
   if(b.turn===t.cid)return true;
   if(t.side==='t'){const c=btC(b.turn);return !!c&&c.s==='t'&&'tr_'+c.u===t.cid;}
+  if(t.side==='n')return b.turn===ntTrCid(t.cid.slice(3));
   return false;
 }
 const bmTmNow=t=>{const k=bmTurnKey();return t&&t.tm&&k&&t.tm.k===k?t.tm:null;};
