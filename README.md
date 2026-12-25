@@ -1439,3 +1439,13 @@ An in-world social network the GM runs. It is called **Chatter** to start (renam
 
 - An NPC trainer's token, riding or not, shows their picture in the frame set on their sheet (it always drew a letter before). The GM always sees it. The table sees it only when the NPC is shown and **Picture** is ticked.
 - `tests/t_nttoken.js` checks it.
+
+## Battle map zoom, and a tracker in the map window (Update 106)
+
+- **Zoom** on the battle map and in the map window: **−** and **+** from Fit to 600%, a two-finger pinch, or Ctrl/⌘ with the wheel. The spot under the pointer stays put. Tap the number to fit the whole map again. Drag the ground with a mouse to slide a zoomed map. Each window keeps its own zoom.
+- **Map window:** a **tracker** down the side (underneath on a narrow window) with the round, the turn order, who is acting, health bars, status and stages. The player view hides foes' health and names until the GM shows them, as on the Battle page. In the GM view it has **Next turn**. **Hide tracker** gives the map the whole window; the choice is remembered on that device.
+- The tracker also lists the **field conditions**: what each does, where it is and how many rounds are left.
+- **Damage and healing** float over a token on the map and in the window when its health changes ("−12", "+8"). A foe whose health is shown as a bar only gets "Hit" or "Healed"; one whose health is hidden shows nothing.
+- An opposing trainer's token shows the players a health bar once the GM shows their health.
+- Fix: a field condition centred on a hidden foe is now named by what the players call it ("around Foe A"); it used to give the foe's real name away.
+- `tests/t_mapwin.js` and `tests/t_mapfx.js` check it.

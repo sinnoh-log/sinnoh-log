@@ -2517,20 +2517,22 @@ document.addEventListener('pointerdown',e=>{
   const f=e.target.closest&&e.target.closest('.ptr.edit');
   if(f&&(e.button==null||e.button===0))ntFrameStart(f,e);
   if(!e.target.closest||(e.button!=null&&e.button!==0))return;
-  if(e.target.closest('#bmmap')){
+  if(S.mapWin==='p'){if(e.target.closest('#bmview'))bmPanStart(e);return;}
+  if(e.target.closest('#bmview')){
     const u=S.ui.bm;
+    if(!e.target.closest('#bmmap')){bmPanStart(e);return;}
     if(u.ruler)bmRulerStart(e);
     else if(u.tool==='tpl')bmTplStart(e);
     else if(u.tool==='paint')bmPaintStart(e);
     else if(u.tool==='fog')bmFgStart(e);
     else if(u.tool==='hz')bmHzStart(e);
-    else{const k=e.target.closest('.bmt,.bmk');if(k)bmDragStart(k,e);}
+    else{const k=e.target.closest('.bmt,.bmk');if(k)bmDragStart(k,e);else if(!u.cal)bmPanStart(e);}
   }
 });
 /* a picture inside a token must never start the browser's own picture drag, which would cancel ours */
 document.addEventListener('dragstart',e=>{if(e.target&&e.target.closest&&e.target.closest('#bmmap'))e.preventDefault();});
-document.addEventListener('pointermove',e=>{if(ntFrDrag)ntFrameMove(e);if(bmDrag)bmDragMove(e);if(bmRl)bmRulerMove(e);if(bmTp)bmTplMove(e);if(bmPn)bmPaintMove(e);if(bmFp)bmFgMove(e);if(bmHp)bmHzMove(e);});
-const pointerEnd=()=>{if(ntFrDrag)ntFrameEnd();if(bmDrag)bmDragEnd();if(bmRl)bmRulerEnd();if(bmTp)bmTplEnd();if(bmPn)bmPaintEnd();if(bmFp)bmFgEnd();if(bmHp)bmHzEnd();};
+document.addEventListener('pointermove',e=>{if(ntFrDrag)ntFrameMove(e);if(bmPan)bmPanMove(e);if(bmDrag)bmDragMove(e);if(bmRl)bmRulerMove(e);if(bmTp)bmTplMove(e);if(bmPn)bmPaintMove(e);if(bmFp)bmFgMove(e);if(bmHp)bmHzMove(e);});
+const pointerEnd=()=>{if(ntFrDrag)ntFrameEnd();if(bmPan)bmPanEnd();if(bmDrag)bmDragEnd();if(bmRl)bmRulerEnd();if(bmTp)bmTplEnd();if(bmPn)bmPaintEnd();if(bmFp)bmFgEnd();if(bmHp)bmHzEnd();};
 document.addEventListener('pointerup',pointerEnd);
 document.addEventListener('pointercancel',pointerEnd);
 document.addEventListener('lostpointercapture',e=>{if(e.target&&e.target.closest&&(bmDrag||bmRl||bmTp||bmPn||bmFp||bmHp))setTimeout(pointerEnd,0);});
