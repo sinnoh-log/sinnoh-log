@@ -63,6 +63,7 @@ const SIG_PRESETS=[
   {k:'tessa',n:'Tessa (Axew): dragon scales',h:'amaranth',perk:'show',tpl:'tessa',d:'Sage shell in rows of dragon scales, each edged in red, on a cream bottom'},
   {k:'tessa2',n:'Tessa: after she evolves',h:'amaranth',perk:'show',tpl:'tessa',fc:['#3A3A42','#2A2A30','#E8B830'],d:'Black dragon scales edged in gold, on a cream bottom'},
   {k:'zazu',n:'Zazu (Rookidee): Midnight Luxury',h:'amaranth',perk:'crowd',tpl:'zazu',d:'The Luxury Ball in midnight navy: red stripe lined in silver, black band, white bottom'},
+  {k:'golett',n:'Golett: the ancient seal',h:'wren',perk:'steady',tpl:'moon',fc:['#8FB4AE','#E09A30','#5E8C8C','#2E4448'],d:'Moon Ball in pale weathered clay with an amber crescent, like the seal that holds Golett\u2019s power in'},
   {k:'growlithe',n:'Iris\u2019s Growlithe',h:'wren',perk:'quick',pat:'plaid',c:'#E8782A',a:'#F6E7C8',a2:'#2A2A30',bot:'c',d:'Growlithe-orange Apricorn shell in cream farm plaid with black threads'}
 ];
 S.ui.sig=Object.assign({uid:'',pid:'',what:'ball',h:'wren',d:'',perk:'',sh:'amaranth',sd:'',how:'invite',from:'',edit:'',q:'',c:'',pat:'',a:'',a2:'',bd:'',bt:'',br:'',bot:''},S.ui.sig||{});
