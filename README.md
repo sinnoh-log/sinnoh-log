@@ -1359,3 +1359,9 @@ An in-world social network the GM runs. It is called **Chatter** to start (renam
 - Cause: the GM's page republishes the players' copy of the eggs (`meta/eggs`) whenever it looks different. The database hands a record back with its keys in sorted order, so a plain text compare always saw a difference: each window answered the other's save with one of its own, back and forth.
 - The eggs and the Chatter feed's table copies are now compared with the keys sorted (`shCanon`, as the shops already were), so a copy that only differs in key order is left alone.
 - The test database (`tests/fake.js`) now returns keys sorted, like Firestore. `tests/t_publoop.js` checks it.
+
+## The Valor Circuit rule on the calendar (Update 95)
+
+- The four Valor Circuit qualifiers (Millhall, Greenhouse Hall, Crossroads, Sunrise Hall) now say what they are worth: a win earns that hall's normal ribbon, and anyone who wins two gets a Grand Festival spot even if they are short on ribbons.
+- It shows on calendars that already had the qualifiers, with nothing to press. A description the GM has written stays, and Describe can change or clear it.
+- `tests/t_calev.js` checks it.

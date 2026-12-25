@@ -29,7 +29,9 @@ const clIsConf=e=>/conference/i.test(e.n)&&!/registration|closed|gyms/i.test(e.n
 const clIsFest=e=>/grand festival/i.test(e.n);
 /* event descriptions (Update 82): e.ds on the event is for everyone; the GM's own note lives in gm/dash evn {key: text} */
 const clEvNote=k=>{const m=dashG().evn;return m&&typeof m==='object'&&typeof m[k]==='string'?m[k]:'';};
-const clEvDesc=e=>typeof(e&&e.ds)==='string'?e.ds:'';
+const clEvDesc=e=>typeof(e&&e.ds)==='string'?e.ds:clStockDesc(e);
+/* the Valor Circuit qualifiers explain their own prize, also on calendars that added them before they had a description; the GM's own text wins */
+const clStockDesc=e=>{const r=e&&CL_VALOR[String(e.n||'').toLowerCase()];return r?'Winning here earns the '+r+' Ribbon, the hall\'s normal ribbon. Win two Valor Circuit qualifiers and you get a Grand Festival spot, even if you are short on ribbons.':'';};
 const clEvents=()=>{const c=S.cond||{};return Array.isArray(c.ev)?c.ev.filter(e=>e&&e.n&&clParse(e.d)):[];};
 function clNth(y,m,n,wd){
   if(n>0){const f=new Date(Date.UTC(y,m,1)),day=1+((wd-f.getUTCDay()+7)%7)+(n-1)*7;return day>new Date(Date.UTC(y,m+1,0)).getUTCDate()?null:new Date(Date.UTC(y,m,day));}
@@ -314,6 +316,13 @@ const CL_PRESET=[
   ['Celestic Heritage Contest, autumn (Beauty)','09-22','','celestic-town'],
   ['Celestic Heritage Contest, winter (Beauty)','12-21','','celestic-town']
 ];
+/* the four Valor Circuit qualifiers, by event name in lower case: the ribbon each hall gives (see clStockDesc) */
+const CL_VALOR={
+  'millhall qualifier (valor circuit 1)':'Millrace',
+  'greenhouse hall qualifier (valor circuit 2)':'Greenhouse',
+  'crossroads qualifier (valor circuit 3)':'Crossroads',
+  'sunrise hall final qualifier (valor circuit 4)':'Sunrise'
+};
 /* the post-Decuma holy days (Update 82): [name, start, end, place, description everyone sees, GM note] */
 const CL_HOLY=[
   ["Distortion Day", "11-09", "", "jubilife-city", "The anniversary of the day time came loose. At the Still Hour (4 to 5 PM) bells ring once, clocks are stopped, screens go dark and nobody battles; then names are read at every shrine. Families of the time-touched light two candles: one for who the person was, one for who they are now. Gyms and contest halls close. The big memorial is in Jubilife.", "This year is the tenth anniversary. Poketch sponsors the Jubilife memorial. Distortion Registry booths appear here at League d6."],
@@ -1126,7 +1135,7 @@ function clAct(b){
     case 'cl_evsave':{
       if(!gm)break;
       const ds=String(u.xds||'').trim(),gn=String(u.xgn||'').trim();
-      const ev=clEvents().map(e=>{if(e.k!==d.v)return e;const c=Object.assign({},e);if(ds)c.ds=ds;else delete c.ds;return c;});
+      const ev=clEvents().map(e=>{if(e.k!==d.v)return e;const c=Object.assign({},e);if(ds||clStockDesc(e))c.ds=ds;else delete c.ds;return c;});
       edit('cd','conditions','ev',ev);
       if(gn!==clEvNote(d.v))clSetNote(d.v,gn);
       u.xk='';u.xds='';u.xgn='';toast('Saved.',true);render();break;}

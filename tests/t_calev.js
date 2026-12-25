@@ -67,5 +67,21 @@ const seedEv=S=>{S['meta/conditions']={date:'2026-07-10',ev:[{k:'ln1',n:'Lantern
   ok(!/SECRET NOTE/.test(t)&&!/Describe/.test(t),'a player sees no GM note and no Describe button');
   ok(!errs.length,'no page errors (player): '+errs.join(' | '));
   await b.close();
+  // the Valor Circuit qualifiers carry their rule, also on a calendar that already had them
+  const vseed=S=>{S['meta/conditions']={date:'2026-08-01',ev:[
+    {k:'v1',n:'Millhall Qualifier (Valor Circuit 1)',d:'2026-08-15',to:'',y:true,pl:'arrowroot-town'},
+    {k:'v4',n:'Sunrise Hall final qualifier (Valor Circuit 4)',d:'2026-09-12',to:'',y:true,pl:'daybreak-town',ds:'Our own text.'}]};return S;};
+  ({b,p,errs}=await open({admin:true,uid:'u1',tab:'cal',seedFn:vseed}));
+  await W(p,2000);
+  t=await txt(p);
+  ok(/earns the Millrace Ribbon/.test(t)&&/Win two Valor Circuit qualifiers/.test(t),'a qualifier already on the calendar shows the Valor Circuit rule');
+  ok(/Our own text\./.test(t)&&!/earns the Sunrise Ribbon/.test(t),'a description the GM wrote is kept');
+  await click(p,{act:'cl_preset'});await W(p);
+  ok(await p.evaluate(()=>{const v=clEvents().filter(e=>/Valor Circuit \d/.test(e.n));return v.length===4&&['Greenhouse','Crossroads'].every(r=>v.some(e=>clEvDesc(e).includes('earns the '+r+' Ribbon')))&&CL_PRESET.filter(x=>/Valor Circuit \d/.test(x[0])).every(x=>clEvDesc({n:x[0]}));}),'all four qualifiers have the rule after adding the yearly calendar');
+  await click(p,{act:'cl_evedit',v:'v1'});await W(p);
+  await p.fill('[data-u="cl.xds"]','');await click(p,{act:'cl_evsave',v:'v1'});await W(p);
+  ok(await p.evaluate(()=>clEvDesc(clEvents().find(e=>e.k==='v1')))==='','the GM can still clear it');
+  ok(!errs.length,'no page errors (Valor Circuit): '+errs.join(' | '));
+  await b.close();
   if(fails){console.log(fails+' FAILED');process.exit(1);}
 })();
