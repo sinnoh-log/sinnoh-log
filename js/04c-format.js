@@ -28,7 +28,7 @@ function btFoeG(f){
 function btGKey(c){
   if(!c)return '';
   if(c.s==='a')return 'u:'+String(c.r||'').split('/')[0];
-  if(c.s==='f')return c.g||'w';
+  if(c.s==='f')return c.tr?'':c.g||'w';   /* an NPC trainer (Update 103) takes no slot on the field */
   return '';
 }
 const btGSide=g=>g.indexOf('u:')===0||g.indexOf('al:')===0?'a':'f';
@@ -86,7 +86,7 @@ function btMapPut(cid,pos){
 function btRecall(cid,quiet){
   if(!S.me.admin)return;
   const b=BT(),c=btC(cid);
-  if(!c||c.s==='t'||c.bn)return;
+  if(!c||c.s==='t'||c.tr||c.bn)return;
   const ord=(b.order||[]).slice(),i=ord.indexOf(cid);
   if(b.turn===cid){const rest=ord.filter(x=>x!==cid);edit('bt','battle','turn',rest.length?(rest[i]||rest[0]):'');}
   if(i>=0)ord.splice(i,1);

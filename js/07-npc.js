@@ -752,6 +752,68 @@ function ntTeamToBattle(id){
   if(left.length)toast(left.length+' Pokémon from '+ntName(nt)+' added to the battle'+(al?' as allies, shown to the table.':', hidden from the players until you show them.'),true);
   render();
 }
+/* ----- the trainer in person (Update 103) -----
+   An NPC trainer takes a turn of their own, as a player's trainer does. They are kept as a foe sheet with f.tr = true, so their
+   HP, stats and place in the order stay in the GM's document; c.tr = 1 tells the table it is a trainer, not a Pokémon. They take
+   no slot on the field, have no moves and cannot be caught. Damage stays in the battle: the NPC's own sheet is not changed. */
+const ntTrCid=id=>{const c=BT().c||{};return Object.keys(c).find(k=>c[k].tr&&(c[k].g==='n:'+id||c[k].g==='al:'+id))||'';};
+function ntTrPub(f){
+  const sh=f.sh||{},hp=f.hp||{cur:0,max:0},hv=num(sh.hp);
+  const p=Math.round(clamp(num(hp.cur)/Math.max(1,num(hp.max)),0,1)*100)/100;
+  return {n:ntOwnerLabel(f)||(num(sh.name)?f.nick:'')||f.pn||'Opposing trainer',sp:'',ty:[],
+    hp:hv>=2?{p,c:num(hp.cur),m:num(hp.max)}:hv===1?{p}:null,
+    st:num(sh.st)?String(f.st||''):null,sg:num(sh.st)?stgObj(f):null,down:num(hp.cur)<=0};
+}
+/* the GM sees the NPC's own portrait; the table only the copy published with the NPC */
+function ntTrPic(v){
+  const id=String((btC(v.cid)||{}).g||'').replace(/^(n|al):/,'');
+  const nt=S.me.admin?NTS()[id]:null;
+  return nt&&ntImgOk(nt.img)?pimg(nt.img,v.name,'thumb',nt.imgc):pimg(ntPicOf(id),v.name,'thumb',ntPicCrop(id));
+}
+function ntTrainerToBattle(id,quiet){
+  if(!S.me.admin)return false;
+  const nt=NTS()[id];
+  if(!nt||ntTrCid(id))return false;
+  const hp=nt.hp||{cur:20,max:20},mx=Math.max(1,num(hp.max)||20),al=!!S.ui.bt.ntAl;
+  const f={tr:true,nick:ntName(nt),sp:'',ty:[],hp:{cur:clamp(num(hp.cur)>0?num(hp.cur):mx,1,mx),max:mx},
+    base:Object.assign({atk:2,def:2,spa:2,spd:2,spe:2},nt.stats),bonus:zeroStats(),stages:zeroStats(),st:'',notes:'',ps:[],mv:[],
+    sh:Object.assign({},SHOW_NONE),pn:foeLetter('Trainer'),nt:id,ni:'',own:ntName(nt)};
+  if(al)btMakeAlly(f,ntName(nt));
+  const cid=newCid();
+  edit('gb','battle','foes.'+cid,f);
+  btInsert(cid,{s:'f',tr:1,pub:foePub(f)},fSpd(f)+(BT().mode==='d20'?rnd(20):0),rnd(20));
+  if(!quiet){toast(ntName(nt)+' joins the battle'+(al?' as an ally.':ntPub(id)?'.':', shown to the players as “'+f.pn+'”.'),true);render();}
+  return true;
+}
+function ntAllToBattle(id){
+  if(!S.me.admin||!NTS()[id])return;
+  const nt=NTS()[id],al=!!S.ui.bt.ntAl,tr=ntTrainerToBattle(id,true),left=ntTeam(nt).filter(m=>!ntInBattle(id,m.id));
+  left.forEach(m=>ntToBattle(id,m.id,true,al));
+  if(tr||left.length)toast((tr?ntName(nt)+(left.length?' and ':''):'')+(left.length?left.length+' Pokémon':'')+' added to the battle'+(al?' as allies.':'.'),true);
+  render();
+}
+/* the opened row of an NPC trainer in the turn order (GM only) */
+function ntTrBody(cid,v,idx){
+  const f=v.f,P='foes.'+cid+'.',sh=f.sh||{},pub=foePub(f),nt=NTS()[f.nt],q=qnOf(nt);
+  const ek='f'+cid,ed=isEd(ek),known=!!ntOwnerLabel(f);
+  const feats=q?qnFeats(q):[],fr=nt&&!q?featRead(nt.features):'';
+  return h`<div class="bbody fsheet ${ed?'':'rd'}">
+    ${ed?edBar(ek,'Editing '+v.name+' in this battle'):h`<div class="rdtop foe"><div class="rdtx">${nt?rdFacts([['Role or title',nt.role],q?['Quick NPC',(qnRankName(q.r)+' '+((qnCls(q.cls)||{}).n||'')).trim()]:['Level and class',['Level '+(num(nt.level)||1),nt.cls,nt.adv].filter(Boolean).join(' · ')]]):''}</div>${edBtn(ek,'Edit HP and stats')}</div>`}
+    <div class="mgate secret rdsee"><span class="fl">GM only · what the players see</span>
+      <div class="row evchips" role="group" aria-label="Show players">
+        ${known?'':h`<label class="chip chkc"><input type="checkbox" ${bd('gb','battle',P+'sh.name')} ${num(sh.name)?raw('checked'):''}><span>Name</span></label>`}
+        <label class="chip chkc"><input type="checkbox" ${bd('gb','battle',P+'sh.st')} ${num(sh.st)?raw('checked'):''}><span>Status and stages</span></label>
+        <label class="fld inl"><span class="fl">Health</span><select ${bd('gb','battle',P+'sh.hp')}>${[[0,'Hidden'],[1,'Bar only'],[2,'Numbers']].map(([n,l])=>h`<option value="${n}" ${num(sh.hp)===n?raw('selected'):''}>${l}</option>`)}</select></label></div>
+      <p class="sub">Players now see: <b>${pub.n}</b>${pub.hp?(pub.hp.c!=null?' · health '+pub.hp.c+'/'+pub.hp.m:' · health bar'):' · health hidden'}${pub.down?' · Down':''}.${known?' The table already knows this NPC, so their name shows.':''}</p></div>
+    ${btAmt(cid)}
+    ${ed?h`<div class="fgrid">${fNum('HP now','gb','battle',P+'hp.cur',S.battleGm,{min:0})}${fNum('HP max','gb','battle',P+'hp.max',S.battleGm,{min:1})}</div>`:''}
+    <div class="stats">${STATS.map(s=>h`<div class="stat lcd"><span class="sl">${s[2]}</span>${ed?h`<input type="number" inputmode="numeric" aria-label="${s[1]}" ${bd('gb','battle',P+'base.'+s[0])} value="${num(f.base&&f.base[s[0]])}">`:h`<span class="sv">${fStat(f,s[0])}</span>`}<span class="sm"><span>mod ${sgn(mod(fStat(f,s[0])))}</span></span></div>`)}</div>
+    <div class="fl">Status</div>${afflChips('gb','battle',P+'st',f.st,false,cid)}${afflNotes(f.st)}
+    ${feats.length?h`<div class="mgd secret qnbox"><span class="fl">GM only · Features</span>${feats.map(x=>qnFeatHtml(x,qnUsed(nt,x.key),'data-act="nt_qpip" data-id="'+esc(f.nt)+'"'))}${qnChoices(q)}</div>`:fr?h`<div class="mgd secret"><span class="fl">GM only · Features</span>${fr}</div>`:''}
+    ${nt?h`<div class="row"><button class="btn sm" data-act="bm_open" data-cid="${'nt_'+f.nt}">Open the NPC sheet</button></div>`:''}
+    ${btOrderBtns(cid,idx)}
+  </div>`;
+}
 function ntDelete(id){
   if(!S.me.admin||!NTS()[id])return;
   const nt=NTS()[id];
@@ -1129,7 +1191,7 @@ function ntBody(id,nt){
       ${fArea('Secret (only you see this)','gt',id,'secret',nt,{rows:3,cls:'wide'})}
     </div></div>`}
     ${ntSheet(id,nt,ed)}
-    <div class="ph"><h3>Pokémon</h3><span class="row">${ed&&ntSixShort(nt)?h`<button class="btn sm" data-act="nt_sixnpc" data-id="${id}" title="Every Pokémon here and in saved teams keeps its moves and fills the empty slots">Fill all to six moves</button>`:''}<button class="btn sm primary" data-act="nt_team" data-id="${id}" ${left?'':raw('disabled')}>Add the whole team to the battle</button></span></div>
+    <div class="ph"><h3>Pokémon</h3><span class="row">${ed&&ntSixShort(nt)?h`<button class="btn sm" data-act="nt_sixnpc" data-id="${id}" title="Every Pokémon here and in saved teams keeps its moves and fills the empty slots">Fill all to six moves</button>`:''}<button class="btn sm" data-act="nt_trainer" data-id="${id}" ${ntTrCid(id)?raw('disabled'):''}>${ntTrCid(id)?'Trainer is in the battle':'Add the trainer to the battle'}</button><button class="btn sm primary" data-act="nt_team" data-id="${id}" ${left?'':raw('disabled')}>Add the whole team to the battle</button></span></div>
     ${team.length?h`<div class="ntteam">${team.map((m,i)=>ntMonRow(id,nt,m,i,team.length))}</div>`:h`<p class="sub">No Pokémon yet. ${ed?'Add one below':'Use Edit details to add one'}: its stats, passives and moves fill in from the handbook.</p>`}
     ${!ed?'':h`<div class="mgd"><b>Give this NPC a Pokémon</b>
       <div class="fgrid">
@@ -1189,10 +1251,10 @@ function ntBattlePanel(){
   const al=!!S.ui.bt.ntAl;
   return h`<div class="mgd"><b>NPC trainers</b>
     <div class="row"><span class="fl">Join as</span><span class="seg" role="group" aria-label="Which side NPC Pokémon join"><button data-act="b_ntal" data-v="0" aria-pressed="${String(!al)}">Foes</button><button data-act="b_ntal" data-v="1" aria-pressed="${String(al)}">Allies</button></span></div>
-    <p class="sub">${al?'Their Pokémon join the players’ side as allies: only you change or roll for them, and the table sees all of them.':'Their Pokémon join as foes with their own sheets, hidden from the players until you show them.'}</p>
+    <p class="sub">${al?'Their Pokémon join the players’ side as allies: only you change or roll for them, and the table sees all of them.':'Their Pokémon join as foes with their own sheets, hidden from the players until you show them.'} Add the trainer too and they take their own turn, with their own HP and Speed.</p>
     ${ids.map(id=>{const nt=NTS()[id],team=ntTeam(nt),left=team.filter(m=>!ntInBattle(id,m.id)).length;
-      return h`<div class="row sp"><b>${ntName(nt)}${ntCat(nt)?h` <span class="pill cat ${ntCat(nt)==='villain'?'ves':''}">${npcCatName(ntCat(nt))}</span>`:''}</b><button class="btn sm" data-act="nt_team" data-id="${id}" ${left?'':raw('disabled')}>Add whole team</button></div>
-        <div class="row evchips">${team.map(m=>h`<button class="btn sm chk" data-act="nt_foe" data-id="${id}" data-mid="${m.id}" aria-pressed="${String(ntInBattle(id,m.id))}" ${ntInBattle(id,m.id)?raw('disabled'):''}>${monIcon({species:m.sp})}${ntMonName(m)}</button>`)}</div>`;})}
+      return h`<div class="row sp"><b>${ntName(nt)}${ntCat(nt)?h` <span class="pill cat ${ntCat(nt)==='villain'?'ves':''}">${npcCatName(ntCat(nt))}</span>`:''}</b><span class="row"><button class="btn sm" data-act="nt_all" data-id="${id}" ${left||!ntTrCid(id)?'':raw('disabled')}>Add trainer and team</button><button class="btn sm ghost" data-act="nt_team" data-id="${id}" ${left?'':raw('disabled')}>Pokémon only</button></span></div>
+        <div class="row evchips"><button class="btn sm chk" data-act="nt_trainer" data-id="${id}" aria-pressed="${String(!!ntTrCid(id))}" ${ntTrCid(id)?raw('disabled'):''}>${ntName(nt)} (trainer)</button>${team.map(m=>h`<button class="btn sm chk" data-act="nt_foe" data-id="${id}" data-mid="${m.id}" aria-pressed="${String(ntInBattle(id,m.id))}" ${ntInBattle(id,m.id)?raw('disabled'):''}>${monIcon({species:m.sp})}${ntMonName(m)}</button>`)}</div>`;})}
   </div>`;
 }
 
@@ -1223,6 +1285,8 @@ function ntAct(b){
     case 'nt_add':ntAddMon(d.id);break;
     case 'nt_foe':ntToBattle(d.id,d.mid,false,!!S.ui.bt.ntAl);break;
     case 'nt_team':ntTeamToBattle(d.id);break;
+    case 'nt_trainer':ntTrainerToBattle(d.id);break;
+    case 'nt_all':ntAllToBattle(d.id);break;
     case 'nt_see':{
       const nt=NTS()[d.id];
       const i=ntTeam(nt).findIndex(x=>x.id===d.mid);

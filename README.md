@@ -1416,3 +1416,13 @@ An in-world social network the GM runs. It is called **Chatter** to start (renam
 - **Your own boats.** The GM can add, edit and remove boats at the bottom of the Boats panel: name, harbors, hours, how often it sails (every day, every other day, certain weekdays), an optional season, and one way or both. Players see them. The travel planner, trips and the calendar's "Sailing" line use them. They are kept in `meta/conditions` as `boats`; rivals' travel does not use them.
 - The planner now says so when a boat has no sailing in the next year, instead of counting a year's wait.
 - `tests/t_ownboats.js` checks it.
+
+## Opposing trainers in the turn order (Update 103)
+
+- **NPC trainers can join a battle themselves**, as the players' trainers do. On the Battle page, under **NPC trainers**, tap the trainer's own button, or **Add trainer and team** for everyone at once (**Pokémon only** works as before). An NPC's sheet has **Add the trainer to the battle**.
+- They act on their own Speed and have their own HP, status and stats, copied from the NPC's sheet (20 HP and Speed 2 if the sheet was never filled in, as on most Quick NPCs; **Edit HP and stats** in their row changes it for this battle). Damage is not written back to the sheet.
+- An NPC the table has not met shows as "Trainer A" until you tick **Name**. One already shown to the table keeps their name and picture. Health is hidden until you choose the bar or the numbers.
+- They take no slot in Singles, Doubles or Tag, are never benched, and are left out of the catch calculator. On the map their existing trainer token shows their HP to the GM and lights up on their turn.
+- **Allies** works for them too.
+- Data: a foe sheet with `tr: true` in `gm/battle`, and `tr: 1` on the public row in `meta/battle`. No new database rules.
+- `tests/t_npctrainer.js` checks it.

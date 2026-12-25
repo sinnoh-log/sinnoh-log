@@ -29,6 +29,7 @@ const zeroStats=()=>({atk:0,def:0,spa:0,spd:0,spe:0});
 
 /* what the table sees of a foe, worked out from its secret sheet and the GM's choices. No empty values: the database refuses them. */
 function foePub(f){
+  if(f.tr)return ntTrPub(f);
   const sh=f.sh||{};
   const hp=f.hp||{cur:0,max:0};
   const mx=Math.max(1,num(hp.max));
@@ -57,7 +58,7 @@ function foePublish(cid){
   if(!f||!btC(cid))return;
   edit('bt','battle','c.'+cid+'.pub',foePub(f));
   const sh=f.sh||{};
-  if(f.nt&&(num(sh.name)||num(sh.pic)))ntScout(f.nt,f.sp);
+  if(f.nt&&!f.tr&&(num(sh.name)||num(sh.pic)))ntScout(f.nt,f.sp);
 }
 const foeLabel=f=>f.nick||f.sp||'Foe';
 
@@ -84,12 +85,12 @@ function btInfo(cid,full){
   }
   const f=full&&S.me.admin?foeOf(cid):null;
   if(f){
-    return {cid,side:'f',al:!!c.al,f,name:foeLabel(f),pubName:foePub(f).n,types:foeTypes(f),mega:megaOn(f),ms:megaOn(f)?num(f.mega.sid):0,itemTxt:String(f.item||'').trim(),
+    return {cid,side:'f',al:!!c.al,tr:!!f.tr,f,name:foeLabel(f),pubName:foePub(f).n,types:foeTypes(f),mega:megaOn(f),ms:megaOn(f)?num(f.mega.sid):0,itemTxt:String(f.item||'').trim(),
       stat:{def:fStat(f,'def'),spd:fStat(f,'spd'),spe:fSpd(f)},stage:{def:stg(f,'def'),spd:stg(f,'spd')},
       hp:f.hp||{cur:0,max:0},down:num(f.hp&&f.hp.cur)<=0,status:f.st||'',stages:stgObj(f),showHp:2,pic:true,sy:f.shiny===true?1:0};
   }
   const p=c.pub||{};
-  return {cid,side:'f',al:!!c.al,name:p.n||(c.al?'Ally':'Unknown foe'),types:p.ty&&p.ty.length?p.ty:null,stat:null,
+  return {cid,side:'f',al:!!c.al,tr:!!c.tr,name:p.n||(c.al?'Ally':c.tr?'Opposing trainer':'Unknown foe'),types:c.tr?[]:p.ty&&p.ty.length?p.ty:null,stat:null,
     stage:p.sg?{def:num(p.sg.def),spd:num(p.sg.spd)}:null,
     hp:p.hp?{cur:num(p.hp.c!=null?p.hp.c:Math.round(num(p.hp.p)*100)),max:p.hp.m!=null?num(p.hp.m):100,p:num(p.hp.p),exact:p.hp.c!=null}:null,
     down:!!p.down,status:p.st||'',stages:p.sg||null,showHp:p.hp?(p.hp.c!=null?2:1):0,pub:p,pic:!!p.sp,sp:p.sp||'',mg:p.mg||null,ms:num(p.ms),sy:num(p.sy),itemTxt:p.it||''};
@@ -211,7 +212,7 @@ function btInsert(cid,obj,ini,tb){
   const b=BT();
   /* Update 64: a foe or ally knows whose side and trainer it is (public), and a full field puts it on the bench */
   if(obj.s==='f'&&!obj.g){const f=foeOf(cid);obj.g=btFoeG(f);if(f&&f.al){obj.al=1;if(f.own)obj.gn=String(f.own);}}
-  if(obj.s!=='t'&&btSlots()&&btFieldOf(btGKey(obj)).filter(k=>k!==cid).length>=btSlots())obj.bn=true;
+  if(obj.s!=='t'&&!obj.tr&&btSlots()&&btFieldOf(btGKey(obj)).filter(k=>k!==cid).length>=btSlots())obj.bn=true;
   edit('bt','battle','c.'+cid,obj);
   if(obj.bn){btSetIni(cid,ini,tb);return;}
   const ord=(b.order||[]).filter(x=>b.c&&b.c[x]&&x!==cid);
@@ -261,10 +262,11 @@ function foeFromRec(rec,si,sp){
   if(si)return {sp:si.name,ty:si.types.slice(),sz:'Medium',wt:'Medium',hp:{cur:20,max:20},base:Object.assign({},si.base),sk:'',ps:[],mv:[]};
   return {sp,ty:['',''],sz:'Medium',wt:'Medium',hp:{cur:20,max:20},base:{atk:3,def:3,spa:3,spd:3,spe:3},sk:'',ps:[],mv:[]};
 }
-function foeLetter(){
+function foeLetter(w){
+  w=w||'Foe';
   const used=new Set(Object.keys(foesOf()).map(k=>foesOf()[k].pn));
-  for(let i=0;i<26;i++){const n='Foe '+String.fromCharCode(65+i);if(!used.has(n))return n;}
-  return 'Foe '+(used.size+1);
+  for(let i=0;i<26;i++){const n=w+' '+String.fromCharCode(65+i);if(!used.has(n))return n;}
+  return w+' '+(used.size+1);
 }
 async function btAddFoe(){
   if(!S.me.admin)return;
@@ -616,7 +618,7 @@ function foeGive(cid){
   if(!S.me.admin)return;
   const f=foeOf(cid);
   const uid=S.ui.bt.giveTo&&S.trainers[S.ui.bt.giveTo]?S.ui.bt.giveTo:tids()[0];
-  if(!f||!uid)return;
+  if(!f||f.tr||!uid)return;
   const id=S.db.collection('trainers').doc(uid).collection('pokemon').doc().id;
   /* a captured Alpha, Totem or Titan loses what the wild gave it (GM Guide) and gains the small thing it keeps */
   const g=JSON.parse(JSON.stringify(f));
@@ -655,6 +657,7 @@ function foeGive(cid){
 
 /* =================== views =================== */
 function foePic(v){
+  if(v.tr)return ntTrPic(v);
   if(v.pic&&(v.sp||(v.f&&v.f.sp)))return monPic({species:v.sp||(v.f&&v.f.sp),nick:v.name,img:'',mega:v.ms?{sid:v.ms}:null,megaOn:!!v.ms,shiny:num(v.sy)>0});
   return h`<span class="sp-ini unk" aria-hidden="true">?</span>`;
 }
@@ -674,7 +677,7 @@ function btRow(cid,idx,gm,turn){
   const secret=v.side==='f'&&gm&&v.f;
   const ini=v.side==='a'||v.side==='t'?num(btC(cid).ini):(gm?btIni(cid):null);
   const own=secret?ntFoeOwner(v.f):(v.pub&&v.pub.o)||'';
-  const sub=v.side==='a'?v.owner:v.side==='t'?'Trainer':(v.al?'Ally':'Foe')+(v.al&&btC(cid).gn?' · '+btC(cid).gn:own?' · '+own:'')+(secret&&!v.al?' · players see “'+v.pubName+'”':'');
+  const sub=v.side==='a'?v.owner:v.side==='t'?'Trainer':v.tr?(v.al?'Allied trainer':'Opposing trainer')+(secret&&!v.al&&v.pubName!==v.name?' · players see “'+v.pubName+'”':''):(v.al?'Ally':'Foe')+(v.al&&btC(cid).gn?' · '+btC(cid).gn:own?' · '+own:'')+(secret&&!v.al?' · players see “'+v.pubName+'”':'');
   const types=v.types&&v.types.length?chipsOf(v.types):'';
   const hidden=v.side==='f'&&!secret&&!v.types;
   return h`<li class="brow ${v.side==='a'||v.side==='t'||v.al?'ally':'foe'} ${turn?'turn':''} ${v.down?'down':''}" data-cid="${cid}">
@@ -687,7 +690,7 @@ function btRow(cid,idx,gm,turn){
       <div class="bhp">${btHpView(v)}</div>
       ${canOpen?h`<button class="btn sm" data-act="b_open" data-cid="${cid}" aria-expanded="${String(open)}">${open?'Close':'Details'}</button>`:''}
     </div>
-    ${open&&canOpen?(v.side==='a'?btAllyBody(cid,v,gm,idx):v.side==='t'?btTrainerBody(cid,v,gm,idx):btFoeBody(cid,v,idx)):''}
+    ${open&&canOpen?(v.side==='a'?btAllyBody(cid,v,gm,idx):v.side==='t'?btTrainerBody(cid,v,gm,idx):v.f&&v.f.tr?ntTrBody(cid,v,idx):btFoeBody(cid,v,idx)):''}
   </li>`;
 }
 function btAmt(cid,canHeal){
@@ -885,7 +888,7 @@ function iniForm(){
     <div class="row sp"><h2 id="initl">Initiative</h2><button class="btn sm ghost" data-act="b_iniclose">Close</button></div>
     <p class="sub">Type each roll as it is called out: the d20 (Speed is added) or the total. ${b.on?'An empty box keeps its current number.':'Empty boxes are rolled d20 + Speed when you start.'} Ties go to the higher Speed, then a roll.</p>
     ${ids.length?h`<ol class="inilist">${ids.map(cid=>{
-      const v=btInfo(cid,true),x=iniRow(cid),c=iniCalc(cid),sp=btSpeed(cid),side=v.side==='f'?'Foe':v.side==='t'?'Trainer':v.owner;
+      const v=btInfo(cid,true),x=iniRow(cid),c=iniCalc(cid),sp=btSpeed(cid),side=v.tr?(v.al?'Allied trainer':'Opposing trainer'):v.side==='f'?'Foe':v.side==='t'?'Trainer':v.owner;
       return h`<li class="${v.side==='f'?'foe':'ally'}"><span class="ininm"><b>${v.name}</b><span class="sub">${side} · Speed ${sp}${b.on?' · now '+btIni(cid):''}</span></span>
         <span class="seg" role="group" aria-label="${'What you type for '+v.name}"><button data-act="b_initog" data-cid="${cid}" data-v="d20" aria-pressed="${String(x.t!=='tot')}">d20</button><button data-act="b_initog" data-cid="${cid}" data-v="tot" aria-pressed="${String(x.t==='tot')}">Total</button></span>
         <input type="number" inputmode="numeric" data-inib="${cid}" value="${x.n}" placeholder="${b.on?'keep':'roll'}" aria-label="${v.name+(x.t==='tot'?' initiative total':' d20 roll')}">

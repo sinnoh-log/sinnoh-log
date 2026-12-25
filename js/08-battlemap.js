@@ -76,7 +76,7 @@ function bmTokens(cfg){
   btOrder().forEach(cid=>{
     const c=b.c[cid],v=btInfo(cid,gm);
     if(!v)return;
-    if(c.s==='t')return;   /* a trainer's token is made below, from their sheet */
+    if(c.s==='t'||c.tr)return;   /* a trainer's token is made below, from their sheet */
     if(c.s==='a'){
       const m=getLocal('p',c.r)||{},bp=m.bpos;
       const ok=!!bp&&num(bp.v)===cfg.v&&num(bp.x)>=0&&num(bp.y)>=0;
@@ -114,7 +114,8 @@ function bmTrainerToks(cfg,out){
     const tn=bmG().tn||{};
     nts.forEach(id=>{
       const nt=NTS()[id],e=tn[id],ok=!!e&&num(e.x)>=0&&num(e.y)>=0;
-      const v={name:ntName(nt),owner:'NPC trainer',hp:null,showHp:0,down:false,status:'',types:[],nt,side:'n'};
+      const bi=ntTrCid(id)?btInfo(ntTrCid(id),true):null;   /* in the turn order themselves (Update 103) */
+      const v={name:ntName(nt),owner:'NPC trainer',hp:bi?bi.hp:null,showHp:bi?2:0,down:!!bi&&bi.down,status:bi?bi.status:'',types:[],nt,side:'n'};
       out.push({cid:'nt_'+id,side:'n',v,x:ok?num(e.x):-1,y:ok?num(e.y):-1,placed:ok,fp:1,mine:true,vis:ok&&num(e.vis)>0,tm:ok&&e.tm?e.tm:null,ride:e&&e.ride?String(e.ride):''});
     });
   }else{
@@ -134,7 +135,7 @@ function bmTok(cfg,t){
   const ratio=hp?clamp(num(hp.cur)/mx,0,1):null;
   const b=BT(),sel=S.ui.bm.sel===t.cid;
   const bc=b.on?btC(b.turn):null;
-  const turn=!!b.on&&(b.turn===t.cid||(t.side==='t'&&!!bc&&bc.s==='t'&&'tr_'+bc.u===t.cid));
+  const turn=!!b.on&&(b.turn===t.cid||(t.side==='t'&&!!bc&&bc.s==='t'&&'tr_'+bc.u===t.cid)||(t.side==='n'&&!!bc&&b.turn===ntTrCid(t.cid.slice(3))));
   const cls=['bmt',t.side==='a'||t.al?'ally':t.side==='t'?'ally tr':t.side==='n'?'foe tr':'foe',turn?'turn':'',v.down?'down':'',t.vis?'':'hid',sel?'sel':'',t.mine?'mine':''].filter(Boolean).join(' ');
   const pic=t.side==='a'?monPic(v.m):t.side==='t'?pimg((v.tr&&v.tr.img)||'',v.name,'thumb'):t.side==='n'?pimg('',v.name,'thumb'):foePic(v);
   const label=v.name+(t.side==='a'?', '+v.owner:t.side==='t'?', trainer':t.side==='n'?', NPC trainer':t.al?', ally':', foe')+(hp&&v.down?', down':'')+(hp?(v.showHp===1?', about '+Math.round(ratio*100)+' percent health':', '+num(hp.cur)+' of '+mx+' HP'):'')+(t.vis?'':', hidden from players')+', column '+(t.x+1)+', row '+(t.y+1)+(t.mine?'. Drag to move it, or use the arrow keys.':'');
@@ -601,7 +602,7 @@ function bmTurnBar(){
   let mv='',over=false;
   const cfg=b.on&&cv?bmCfg():null;
   if(cfg){
-    const toks=bmTokens(cfg),t=toks.find(k=>k.cid===cur)||(cv.side==='t'?toks.find(k=>k.cid==='tr_'+cv.uid):null);
+    const toks=bmTokens(cfg),t=toks.find(k=>k.cid===cur)||(cv.side==='t'?toks.find(k=>k.cid==='tr_'+cv.uid):cv.tr?toks.find(k=>k.side==='n'&&ntTrCid(k.cid.slice(3))===cur):null);
     if(t&&t.placed&&!t.riding&&(gm||t.side==='a'||t.side==='t')){
       const m=bmTmNow(t),hz=m&&Array.isArray(m.hz)?m.hz.map(x=>(BM_HZK[x.k]||[])[1]).filter((v,i,a)=>v&&a.indexOf(v)===i):[];
       mv=' · '+bmUsedText(t,cfg)+(hz.length?' · set off '+hz.join(' and '):'');
@@ -635,7 +636,7 @@ function bmInfoBar(cfg,toks){
   const canRide=bmMountsFor(cfg,toks,t),big=(t.side==='t'||t.side==='n')&&t.mine&&t.placed&&!t.riding&&toks.some(m=>m.placed&&m.fp>=2&&(gm||m.side==='a'));
   return h`<div class="bminfo sel" aria-live="polite"><div class="row sp"><div class="btx"><b>${v.name}</b> <span class="sub">${t.side==='a'?v.owner:t.side==='t'?'Trainer':t.side==='n'?'NPC trainer':'Foe'}${t.placed?' · column '+(t.x+1)+', row '+(t.y+1):' · not on the map yet'}${under.length?' · on '+under.join(' and '):''}</span>
       <div class="types">${v.types&&v.types.length?chipsOf(v.types):''}${v.status?h`<span class="pill status">${v.status}</span>`:''}${v.down?h`<span class="pill">Down</span>`:''}${(t.side==='f'||t.side==='n')&&gm?h`<span class="pill ${t.vis?'good':'gm'}">${t.vis?'Shown to players':'Hidden from players'}</span>`:''}${t.side==='f'&&gm&&t.vis&&t.placed&&cfg.fg&&!bmRowsSeen(bmFe(cfg),t.x,t.y,t.fp)?h`<span class="pill gm">In the fog: players cannot see it</span>`:''}</div></div>
-      <div class="bhp">${t.side==='n'?'':t.side==='t'?(v.hp?h`<span class="bhpw">${hpBar(v.hp)}<span class="mono">${v.hp.cur}/${v.hp.max}</span></span>`:''):btHpView(v)}</div></div>
+      <div class="bhp">${t.side==='t'||t.side==='n'?(v.hp?h`<span class="bhpw">${hpBar(v.hp)}<span class="mono">${v.hp.cur}/${v.hp.max}</span></span>`:''):btHpView(v)}</div></div>
     ${t.mine&&!t.placed?h`<p class="sub">Tap a square on the map to put it there.</p>`:''}
     ${mount?h`<p class="bmride"><span class="pill good">Riding ${mount.v.name}</span> ${t.mine?h`<button type="button" class="btn sm" data-act="bm_unride" data-cid="${t.cid}">Get off</button>`:''}</p>`:''}
     ${riders.length?h`<p class="bmride"><span class="pill">Carrying ${riders.map(r=>r.v.name).join(', ')}</span> <span class="sub">${riders.length} of ${bmCap(t.fp)} ${bmCap(t.fp)===1?'rider':'riders'}</span></p>`:''}
