@@ -1422,6 +1422,7 @@ An in-world social network the GM runs. It is called **Chatter** to start (renam
 - **NPC trainers can join a battle themselves**, as the players' trainers do. On the Battle page, under **NPC trainers**, tap the trainer's own button, or **Add trainer and team** for everyone at once (**Pokémon only** works as before). An NPC's sheet has **Add the trainer to the battle**.
 - They act on their own Speed and have their own HP, status and stats, copied from the NPC's sheet (20 HP and Speed 2 if the sheet was never filled in, as on most Quick NPCs; **Edit HP and stats** in their row changes it for this battle). Damage is not written back to the sheet.
 - An NPC the table has not met shows as "Trainer A" until you tick **Name**. One already shown to the table keeps their name and picture. Health is hidden until you choose the bar or the numbers.
+- **Abilities** (GM only): their features sit on their row in the turn order, in full and with use dots for a Quick NPC's limited ones, without opening it. **Hide** folds them to their names. On the map they show when it is the trainer's turn or their token is selected.
 - They take no slot in Singles, Doubles or Tag, are never benched, and are left out of the catch calculator. On the map their existing trainer token shows their HP to the GM and lights up on their turn.
 - **Allies** works for them too.
 - Data: a foe sheet with `tr: true` in `gm/battle`, and `tr: 1` on the public row in `meta/battle`. No new database rules.

@@ -792,11 +792,22 @@ function ntAllToBattle(id){
   if(tr||left.length)toast((tr?ntName(nt)+(left.length?' and ':''):'')+(left.length?left.length+' Pokémon':'')+' added to the battle'+(al?' as allies.':'.'),true);
   render();
 }
+/* their abilities, on their row in the turn order and by their token on the map (GM only): the Quick NPC class features with
+   their use dots, or the features written on a full sheet */
+function ntTrFeats(cid){
+  const f=S.me.admin?foeOf(cid):null,nt=f&&f.tr?NTS()[f.nt]:null;
+  if(!nt)return '';
+  const q=qnOf(nt),key='trf'+cid,shut=!!S.ui.open[key];
+  const qs=q?qnFeats(q):[],fs=q?[]:(nt.features||[]).filter(x=>String(x.name||'').trim()||String(x.text||'').trim());
+  const names=qs.map(x=>x.n||x.cn).concat(fs.map(x=>x.name||'Unnamed feature'));
+  if(!names.length)return h`<div class="trfeats"><p class="sub">No abilities on ${ntName(nt)}’s sheet yet.</p></div>`;
+  return h`<div class="trfeats"><div class="row sp"><span class="fl">GM only · Abilities</span><button class="btn sm ghost" data-act="toggle" data-key="${key}" aria-expanded="${String(!shut)}">${shut?'Show':'Hide'}</button></div>
+    ${shut?h`<p class="sub">${names.join(', ')}</p>`:h`${qs.map(x=>qnFeatHtml(x,qnUsed(nt,x.key),'data-act="nt_qpip" data-id="'+esc(f.nt)+'"'))}${fs.map(x=>h`<div class="qnf"><b>${x.name||'Unnamed feature'}</b><p class="qnx">${x.text}</p></div>`)}${qnChoices(q)}`}</div>`;
+}
 /* the opened row of an NPC trainer in the turn order (GM only) */
 function ntTrBody(cid,v,idx){
   const f=v.f,P='foes.'+cid+'.',sh=f.sh||{},pub=foePub(f),nt=NTS()[f.nt],q=qnOf(nt);
   const ek='f'+cid,ed=isEd(ek),known=!!ntOwnerLabel(f);
-  const feats=q?qnFeats(q):[],fr=nt&&!q?featRead(nt.features):'';
   return h`<div class="bbody fsheet ${ed?'':'rd'}">
     ${ed?edBar(ek,'Editing '+v.name+' in this battle'):h`<div class="rdtop foe"><div class="rdtx">${nt?rdFacts([['Role or title',nt.role],q?['Quick NPC',(qnRankName(q.r)+' '+((qnCls(q.cls)||{}).n||'')).trim()]:['Level and class',['Level '+(num(nt.level)||1),nt.cls,nt.adv].filter(Boolean).join(' · ')]]):''}</div>${edBtn(ek,'Edit HP and stats')}</div>`}
     <div class="mgate secret rdsee"><span class="fl">GM only · what the players see</span>
@@ -809,7 +820,6 @@ function ntTrBody(cid,v,idx){
     ${ed?h`<div class="fgrid">${fNum('HP now','gb','battle',P+'hp.cur',S.battleGm,{min:0})}${fNum('HP max','gb','battle',P+'hp.max',S.battleGm,{min:1})}</div>`:''}
     <div class="stats">${STATS.map(s=>h`<div class="stat lcd"><span class="sl">${s[2]}</span>${ed?h`<input type="number" inputmode="numeric" aria-label="${s[1]}" ${bd('gb','battle',P+'base.'+s[0])} value="${num(f.base&&f.base[s[0]])}">`:h`<span class="sv">${fStat(f,s[0])}</span>`}<span class="sm"><span>mod ${sgn(mod(fStat(f,s[0])))}</span></span></div>`)}</div>
     <div class="fl">Status</div>${afflChips('gb','battle',P+'st',f.st,false,cid)}${afflNotes(f.st)}
-    ${feats.length?h`<div class="mgd secret qnbox"><span class="fl">GM only · Features</span>${feats.map(x=>qnFeatHtml(x,qnUsed(nt,x.key),'data-act="nt_qpip" data-id="'+esc(f.nt)+'"'))}${qnChoices(q)}</div>`:fr?h`<div class="mgd secret"><span class="fl">GM only · Features</span>${fr}</div>`:''}
     ${nt?h`<div class="row"><button class="btn sm" data-act="bm_open" data-cid="${'nt_'+f.nt}">Open the NPC sheet</button></div>`:''}
     ${btOrderBtns(cid,idx)}
   </div>`;

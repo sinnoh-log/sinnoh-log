@@ -690,6 +690,7 @@ function btRow(cid,idx,gm,turn){
       <div class="bhp">${btHpView(v)}</div>
       ${canOpen?h`<button class="btn sm" data-act="b_open" data-cid="${cid}" aria-expanded="${String(open)}">${open?'Close':'Details'}</button>`:''}
     </div>
+    ${secret&&v.tr?ntTrFeats(cid):''}
     ${open&&canOpen?(v.side==='a'?btAllyBody(cid,v,gm,idx):v.side==='t'?btTrainerBody(cid,v,gm,idx):v.f&&v.f.tr?ntTrBody(cid,v,idx):btFoeBody(cid,v,idx)):''}
   </li>`;
 }

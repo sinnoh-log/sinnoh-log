@@ -8,6 +8,7 @@ const mon=(id,sp,ty)=>({id,nick:'',sp,ty,die:'d8',hp:{cur:30,max:30},base:{atk:5
 const seedFn=S=>{
   S['gm/nt_n1']={name:'Gardenia',role:'Gym Leader',cls:'Ranger',level:5,hp:{cur:32,max:32},stats:{atk:3,def:4,spa:5,spd:4,spe:7},features:[{name:'Green Thumb',text:'Grass moves hit harder.'}],items:[],rev:{on:false},team:[mon('m1','Roserade',['Grass','Poison']),mon('m2','Cherrim',['Grass',''])],order:1,createdAt:1};
   S['gm/nt_n2']={name:'Kenji',role:'Rival',hp:{cur:18,max:18},stats:{atk:2,def:2,spa:2,spd:2,spe:9},rev:{on:true},team:[mon('k1','Luxio',['Electric',''])],order:2,createdAt:2};
+  S['gm/nt_n3']={name:'Boss Rhea',role:'Ace',q:{on:true,r:'4',cls:'competitor',boss:'',vc:'',vt:'skilled',sq:0},rev:{on:false},team:[mon('r1','Houndoom',['Dark','Fire'])],order:3,createdAt:3};
   S['meta/npcs']={n:{n2:{n:'Kenji',m:[]}}};
   return S;};
 (async()=>{
@@ -26,12 +27,25 @@ const seedFn=S=>{
   await click(p,{act:'b_init'});await W(p,1200);
   bt=await get(p,'meta/battle');
   ok(bt.order[0]===k&&bt.order[1]===g,'they act by their own Speed (9, then 7)');
+  const row=c=>p.evaluate(c=>document.querySelector('.brow[data-cid="'+c+'"]').innerText,c);
+  ok(/Abilities/i.test(await row(g))&&/Green Thumb/.test(await row(g))&&/Grass moves hit harder/.test(await row(g)),'abilities are on the row without opening it');
+  ok(/No abilities on Kenji/.test(await row(k)),'a trainer with none says so');
+  await click(p,{act:'toggle',key:'trf'+g});await W(p,400);
+  ok(/Green Thumb/.test(await row(g))&&!/Grass moves hit harder/.test(await row(g)),'Hide folds them to their names');
+  await click(p,{act:'toggle',key:'trf'+g});
+  await click(p,{act:'nt_trainer',id:'n3'});await W(p);
+  const rh=await p.evaluate(()=>ntTrCid('n3'));
+  ok(/Improved Attacks/.test(await row(rh))&&/Even Better/.test(await row(rh)),'a Quick NPC shows its class features');
+  ok(!JSON.stringify(await get(p,'meta/battle')).match(/Improved Attacks|Green Thumb/),'the table’s copy of the battle has no abilities');
+  const map=await p.evaluate(g=>{const o=S.battle.turn;S.battle.turn=g;const s=bmTurnBar().s;S.battle.turn=o;return s;},g);
+  ok(/Green Thumb/.test(map),'the map’s turn bar shows them on their turn');
+  await click(p,{act:'b_rm',cid:rh});await W(p,300);await click(p,{act:'b_rm',cid:rh});await W(p);
   await click(p,{act:'b_open',cid:g});await W(p);
   await p.fill('[data-u="bt.amt"]','12');await click(p,{act:'b_dmg',cid:g});await W(p);
   fo=(await get(p,'gm/battle')).foes;
   ok(fo[g].hp.cur===20&&(await get(p,'gm/nt_n1')).hp.cur===32,'damage lowers their HP here, not on the NPC sheet');
   const body=await p.evaluate(()=>document.querySelector('.fsheet').innerText);
-  ok(/Green Thumb/.test(body)&&/Open the NPC sheet/.test(body)&&!/Give to trainer|Roll attack|Capture/.test(body),'the opened row has features and no Pokémon controls');
+  ok(/Open the NPC sheet/.test(body)&&!/Give to trainer|Roll attack|Capture/.test(body),'the opened row has no Pokémon controls');
   await p.locator('[data-cid="'+g+'"] .bbody').scrollIntoViewIfNeeded();
   await p.screenshot({path:__dirname+'/out/npctrainer.png'});
   // show name and health through the real boxes

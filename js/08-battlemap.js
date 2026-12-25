@@ -609,7 +609,7 @@ function bmTurnBar(){
       over=bmUsed(t)>bmAllow(t,cfg);
     }
   }
-  return h`<div class="row sp bmturn">${b.on&&cv?h`<p class="bnow ${mine?'mine':''}"><b>Round ${num(b.round)||1}</b> · ${mine?'Your turn: ':''}<b>${cv.name}</b> is acting${cv.side==='a'?' · '+cv.owner:''}${mv?h`<span class="bmtmv ${over?'over':''}">${mv}</span>`:''}</p>`:h`<span class="sub">${ord.length?(b.on?'':(gm?'Set initiative to start: type the rolls, or roll them on the Turn order page.':'The GM is setting up the battle.')):'No battle is running.'}</span>`}${gm?h`<span class="row">${iniBtn()}${b.on?h`<button class="btn sm" data-act="b_next">Next turn</button>`:''}</span>`:''}</div>`;
+  return h`<div class="row sp bmturn">${b.on&&cv?h`<p class="bnow ${mine?'mine':''}"><b>Round ${num(b.round)||1}</b> · ${mine?'Your turn: ':''}<b>${cv.name}</b> is acting${cv.side==='a'?' · '+cv.owner:''}${mv?h`<span class="bmtmv ${over?'over':''}">${mv}</span>`:''}</p>`:h`<span class="sub">${ord.length?(b.on?'':(gm?'Set initiative to start: type the rolls, or roll them on the Turn order page.':'The GM is setting up the battle.')):'No battle is running.'}</span>`}${gm?h`<span class="row">${iniBtn()}${b.on?h`<button class="btn sm" data-act="b_next">Next turn</button>`:''}</span>`:''}</div>${gm&&b.on&&cv&&cv.tr&&ntTrCid(String(S.ui.bm.sel||'').slice(3))!==cur?ntTrFeats(cur):''}`;
 }
 function bmGridSvg(cfg){
   if(!cfg.grid)return '';
@@ -637,6 +637,7 @@ function bmInfoBar(cfg,toks){
   return h`<div class="bminfo sel" aria-live="polite"><div class="row sp"><div class="btx"><b>${v.name}</b> <span class="sub">${t.side==='a'?v.owner:t.side==='t'?'Trainer':t.side==='n'?'NPC trainer':'Foe'}${t.placed?' · column '+(t.x+1)+', row '+(t.y+1):' · not on the map yet'}${under.length?' · on '+under.join(' and '):''}</span>
       <div class="types">${v.types&&v.types.length?chipsOf(v.types):''}${v.status?h`<span class="pill status">${v.status}</span>`:''}${v.down?h`<span class="pill">Down</span>`:''}${(t.side==='f'||t.side==='n')&&gm?h`<span class="pill ${t.vis?'good':'gm'}">${t.vis?'Shown to players':'Hidden from players'}</span>`:''}${t.side==='f'&&gm&&t.vis&&t.placed&&cfg.fg&&!bmRowsSeen(bmFe(cfg),t.x,t.y,t.fp)?h`<span class="pill gm">In the fog: players cannot see it</span>`:''}</div></div>
       <div class="bhp">${t.side==='t'||t.side==='n'?(v.hp?h`<span class="bhpw">${hpBar(v.hp)}<span class="mono">${v.hp.cur}/${v.hp.max}</span></span>`:''):btHpView(v)}</div></div>
+    ${gm&&t.side==='n'?ntTrFeats(ntTrCid(t.cid.slice(3))):''}
     ${t.mine&&!t.placed?h`<p class="sub">Tap a square on the map to put it there.</p>`:''}
     ${mount?h`<p class="bmride"><span class="pill good">Riding ${mount.v.name}</span> ${t.mine?h`<button type="button" class="btn sm" data-act="bm_unride" data-cid="${t.cid}">Get off</button>`:''}</p>`:''}
     ${riders.length?h`<p class="bmride"><span class="pill">Carrying ${riders.map(r=>r.v.name).join(', ')}</span> <span class="sub">${riders.length} of ${bmCap(t.fp)} ${bmCap(t.fp)===1?'rider':'riders'}</span></p>`:''}
