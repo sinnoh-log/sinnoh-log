@@ -300,7 +300,7 @@ function fcAdd(k,center){
   if(!S.me.admin||!FC_K[k])return;
   const b=BT(),rd=num(b.round)||1;
   let x=null,y=null,by='';
-  if(center){const p=fcPos(center),v=btInfo(center,true);if(p){x=p.x+Math.floor(p.fp/2);y=p.y+Math.floor(p.fp/2);}by=v?v.name:'';}
+  if(center){const p=fcPos(center),v=btInfo(center,false);/* the table reads this name: a hidden foe's stays hidden */if(p){x=p.x+Math.floor(p.fp/2);y=p.y+Math.floor(p.fp/2);}by=v?v.name:'';}
   const cat=FC_K[k].c;
   const keep=fcList().filter(f=>{
     if(FC_K[f.k].c!==cat)return true;
@@ -341,16 +341,20 @@ function fcApplyAfter(cid,k){
   toast((v?v.name:'It')+(K.after.dmg?' takes ':' recovers ')+t+' ('+n+'d'+d+': '+rs.join(', ')+') from '+K.n+'.',true);
   render();
 }
+/* one condition, spelled out: its dot, where it is, how long it lasts and what it does. all: also what it does on a turn */
+function fcLine(f,all){
+  const K=FC_K[f.k],left=num(f.rd)+FC_LIFE-(num(BT().round)||1);
+  return h`<span class="fcdot" style="background:${K.col}"></span><span><b>${K.n}</b> <span class="sub">${FC_CAT[K.c]} · ${f.x==null?'whole battlefield':'around '+(f.by||'column '+(num(f.x)+1)+', row '+(num(f.y)+1))} · ${left>0?left+' round'+(left===1?'':'s')+' left':'ends this round'}</span>${K.up?h`<br><span class="sub">${Object.keys(K.up).map(t=>t+' attacks '+(K.up[t]>0?'+':'−')+Math.abs(K.up[t])).join(', ')}</span>`:''}${K.note?h`<br><span class="sub">${K.note}</span>`:''}${all&&K.turn?h`<br><span class="sub">${K.turn}</span>`:''}</span>`;
+}
 function fcPanel(){
   const b=BT(),gm=!!S.me.admin,L=fcList(),u=S.ui.bt;
   if(!gm&&!L.length)return '';
   if(!b.on&&!L.length)return '';
-  const rd=num(b.round)||1;
   const placed=bmAvail()&&bmCfg()?bmTokens(bmCfg()).filter(t=>t.placed&&(t.side==='a'||t.side==='f')):[];
   const cur=b.on&&b.turn?b.turn:'';
   const notes=cur?fcTurnNotes(cur):[];
   return h`<section class="panel fcp"><div class="ph"><h2>Field conditions</h2><span class="sub">${L.length?L.length+' active':'None'}</span></div>
-    ${L.length?h`<ul class="fclist">${L.map(f=>{const K=FC_K[f.k],left=num(f.rd)+FC_LIFE-rd;return h`<li><span class="fcdot" style="background:${K.col}"></span><span><b>${K.n}</b> <span class="sub">${FC_CAT[K.c]} · ${f.x==null?'whole battlefield':'around '+(f.by||'column '+(num(f.x)+1)+', row '+(num(f.y)+1))} · ${left>0?left+' round'+(left===1?'':'s')+' left':'ends this round'}</span>${K.up?h`<br><span class="sub">${Object.keys(K.up).map(t=>t+' attacks '+(K.up[t]>0?'+':'−')+Math.abs(K.up[t])).join(', ')}</span>`:''}${K.note?h`<br><span class="sub">${K.note}</span>`:''}</span>${gm?h`<button class="btn sm ghost" data-act="fc_rm" data-id="${f.id}">Remove</button>`:''}</li>`;})}</ul>`:''}
+    ${L.length?h`<ul class="fclist">${L.map(f=>h`<li>${fcLine(f,false)}${gm?h`<button class="btn sm ghost" data-act="fc_rm" data-id="${f.id}">Remove</button>`:''}</li>`)}</ul>`:''}
     ${notes.length?h`<div class="fcnow"><b>${(btInfo(cur,gm)||{}).name||'Now acting'}</b>${notes.map(n=>h`<div class="row sp"><span class="sub">${n.txt}</span>${gm&&n.act?h`<button class="btn sm" data-act="fc_after" data-cid="${cur}" data-k="${n.k}">${n.act==='dmg'?'Roll and apply damage':'Roll and heal'}</button>`:''}</div>`)}</div>`:''}
     ${L.length?h`<label class="row"><input type="checkbox" data-u="bt.fcAnim" ${S.ui.bt.fcAnim!==false?raw('checked'):''}><span>Animate on the map (this device)</span></label>`:''}
     ${gm?h`<div class="row fcadd"><label class="fld"><span class="fl">Add</span><select data-u="bt.fck">${['t','w','z'].map(c=>h`<optgroup label="${FC_CAT[c]}">${Object.keys(FC_K).filter(k=>FC_K[k].c===c).map(k=>h`<option value="${k}" ${u.fck===k?raw('selected'):''}>${FC_K[k].n}</option>`)}</optgroup>`)}</select></label>

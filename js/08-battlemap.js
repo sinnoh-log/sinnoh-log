@@ -122,7 +122,8 @@ function bmTrainerToks(cfg,out){
     const tn=(S.bmap||{}).tn||{};
     Object.keys(tn).forEach(id=>{
       const e=tn[id];
-      const v={name:String(e.n||'Trainer'),owner:'Trainer',hp:null,showHp:0,down:false,status:'',types:[],side:'n'};
+      const bi=ntTrCid(id)?btInfo(ntTrCid(id),false):null;
+      const v={name:String(e.n||'Trainer'),owner:'Trainer',hp:bi?bi.hp:null,showHp:bi?bi.showHp:0,down:!!bi&&bi.down,status:bi?bi.status:'',types:[],side:'n'};
       out.push({cid:'nt_'+id,side:'n',v,x:num(e.x),y:num(e.y),placed:true,fp:1,mine:false,vis:true,ride:e.r?String(e.r):''});
     });
   }
@@ -610,11 +611,46 @@ function bmZoomStep(d){
   const z=bmZ();
   bmSetZoom(d>0?(BM_ZSTEPS.find(s=>s>z+.01)||BM_ZMAX):(BM_ZSTEPS.slice().reverse().find(s=>s<z-.01)||1));
 }
-/* the map's settings as this page draws them: the map window in the player view reads them as a player, even for the GM */
-function bmCfgWin(){
+/* what this page may see: the map window in the player view reads the battle as a player, even for the GM */
+function bmAsView(fn){
   const was=S.me.admin;
   if(S.mapWin==='p')S.me.admin=false;
-  try{return bmCfg();}finally{S.me.admin=was;}
+  try{return fn();}finally{S.me.admin=was;}
+}
+const bmCfgWin=()=>bmAsView(bmCfg);
+/* ----- damage and healing over the tokens (Update 106) -----
+   After each redraw every token's health is compared with the last one: a change floats over it for a moment. It uses only the
+   health this view can see: numbers where they are shown, a plain "Hit" or "Healed" for a bar without numbers, nothing when hidden.
+   Changes close together add up. The list outlives redraws, which replace the whole page. */
+const BM_FLMS=2600;
+let bmHpWas=null,bmFl=[];
+function bmFloats(){
+  const map=bmMapEl(),cfg=map?bmCfgWin():null;
+  if(!cfg){bmHpWas=null;bmFl=[];return;}
+  const key=S.mapWin+'|'+(S.me.admin?1:0)+'|'+cfg.v,now={},t0=Date.now();
+  bmAsView(()=>bmTokens(cfg)).forEach(t=>{const h=t.v.hp;if(h&&t.v.showHp)now[t.cid]={c:num(h.cur),m:num(h.max),k:t.v.showHp};});
+  if(bmHpWas&&bmHpWas.key===key)Object.keys(now).forEach(cid=>{
+    const a=bmHpWas.hp[cid],b=now[cid];
+    if(!a||a.k!==b.k||a.m!==b.m||a.c===b.c)return;
+    const old=bmFl.find(f=>f.cid===cid&&t0-f.at<1200),n=b.c-a.c+(old?old.n:0);
+    bmFl=bmFl.filter(f=>f!==old);
+    if(n)bmFl.push({cid,n,k:b.k,at:t0});
+  });
+  bmHpWas={key,hp:now};
+  bmFl=bmFl.filter(f=>t0-f.at<BM_FLMS);
+  bmFl.forEach(f=>{
+    const el=map.querySelector('[data-bmt="'+CSS.escape(f.cid)+'"]');
+    if(!el)return;
+    const d=document.createElement('span');
+    d.className='bmfl '+(f.n<0?'dmg':'heal');
+    d.setAttribute('aria-hidden','true');
+    d.textContent=f.k===2?(f.n<0?'−':'+')+Math.abs(f.n):f.n<0?'Hit':'Healed';
+    ['left','top','width','height'].forEach(k=>{d.style[k]=el.style[k];});
+    d.style.setProperty('--c',el.style.getPropertyValue('--c'));
+    d.style.animationDelay='-'+(t0-f.at)+'ms';
+    map.appendChild(d);
+    setTimeout(()=>d.remove(),BM_FLMS-(t0-f.at));
+  });
 }
 let bmPan=null,bmPinch=null;
 function bmPanStart(e){
@@ -667,6 +703,7 @@ function bmScrollAfterRender(prev){
   const mv=document.getElementById('bmview');
   if(mv&&prev){mv.scrollLeft=prev[0];mv.scrollTop=prev[1];}
   bmTrkAfter();
+  bmFloats();
 }
 
 /* ----- the page ----- */
@@ -718,7 +755,7 @@ function bmInfoBar(cfg,toks){
   const canRide=bmMountsFor(cfg,toks,t),big=(t.side==='t'||t.side==='n')&&t.mine&&t.placed&&!t.riding&&toks.some(m=>m.placed&&m.fp>=2&&(gm||m.side==='a'));
   return h`<div class="bminfo sel" aria-live="polite"><div class="row sp"><div class="btx"><b>${v.name}</b> <span class="sub">${t.side==='a'?v.owner:t.side==='t'?'Trainer':t.side==='n'?'NPC trainer':'Foe'}${t.placed?' · column '+(t.x+1)+', row '+(t.y+1):' · not on the map yet'}${under.length?' · on '+under.join(' and '):''}</span>
       <div class="types">${v.types&&v.types.length?chipsOf(v.types):''}${v.status?h`<span class="pill status">${v.status}</span>`:''}${v.down?h`<span class="pill">Down</span>`:''}${(t.side==='f'||t.side==='n')&&gm?h`<span class="pill ${t.vis?'good':'gm'}">${t.vis?'Shown to players':'Hidden from players'}</span>`:''}${t.side==='f'&&gm&&t.vis&&t.placed&&cfg.fg&&!bmRowsSeen(bmFe(cfg),t.x,t.y,t.fp)?h`<span class="pill gm">In the fog: players cannot see it</span>`:''}</div></div>
-      <div class="bhp">${t.side==='t'||t.side==='n'?(v.hp?h`<span class="bhpw">${hpBar(v.hp)}<span class="mono">${v.hp.cur}/${v.hp.max}</span></span>`:''):btHpView(v)}</div></div>
+      <div class="bhp">${t.side==='t'||t.side==='n'?(v.hp?h`<span class="bhpw">${hpBar(v.hp)}${v.showHp===1?'':h`<span class="mono">${v.hp.cur}/${v.hp.max}</span>`}</span>`:''):btHpView(v)}</div></div>
     ${gm&&t.side==='n'?ntTrFeats(ntTrCid(t.cid.slice(3))):''}
     ${t.mine&&!t.placed?h`<p class="sub">Tap a square on the map to put it there.</p>`:''}
     ${mount?h`<p class="bmride"><span class="pill good">Riding ${mount.v.name}</span> ${t.mine?h`<button type="button" class="btn sm" data-act="bm_unride" data-cid="${t.cid}">Get off</button>`:''}</p>`:''}
@@ -833,6 +870,7 @@ function bmTrkAfter(){
 function bmTrkHtml(gm){
   const b=BT(),ord=btOrder(),cur=b.on?b.turn:'';
   return h`<aside class="bmwtrk" id="bmwtrk" aria-label="Turn order and health"><div class="bmwth"><b>${b.on?'Round '+(num(b.round)||1):'Turn order'}</b>${gm&&b.on?h`<button class="btn sm" data-act="b_next">Next turn</button>`:''}</div>
+    ${fcList().length?h`<ul class="fclist" aria-label="Field conditions">${fcList().map(f=>h`<li>${fcLine(f,true)}</li>`)}</ul>`:''}
     ${ord.length?h`<ol>${ord.map(cid=>{
       const v=btInfo(cid,gm);
       if(!v)return '';
