@@ -29,6 +29,7 @@ const mv=i=>({name:phb[i],freq:'At-Will',kind:'Physical',range:'Melee',type:'Wat
   ok(/Steady Shell:/.test(t)&&/Showpiece:/.test(t),'each card shows its perk');
   ok(await p.evaluate(()=>new Set(SIG_SEED.filter(x=>x.h).map(x=>sigPixels(x))).size===SIG_SEED.filter(x=>x.h).length),'every famous ball is drawn differently');
   ok(await p.evaluate(()=>SIG_SEED.filter(x=>x.h).every(x=>sigTpl(x.tpl)&&sigLook(x).tpl===x.tpl)),'every famous ball is built on a template from the art');
+  ok(await p.evaluate(()=>['poke','timer','great','ultra','tessa','zazu'].every(k=>{const g=sigFacetGrid(k),bi=SIG_FACET[k].f.findIndex(f=>f[0]==='Band');let r=0;for(let y=33;y<45;y++)for(let x=43;x<56;x++)if(g[y][x]===bi)r++;return bi>=0&&r>=4;})),'the band runs on past the right of the button, so recolouring it changes both sides');
   ok(await p.evaluate(()=>{const old=SIG_SEED.map(x=>{const y=Object.assign({},x);delete y.tpl;delete y.fc;return y;});old[1].c='#123456';
     const r=old.map(sigRestyle);return r[0].tpl==='ultra'&&r[0].fc[0]==='#E8C14A'&&!r[1].tpl;}),'a saved gallery takes the new looks, but keeps a ball the GM recoloured');
   await p.fill('input[data-u="sig.q"]','amaranth');await W(p,300);
