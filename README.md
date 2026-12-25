@@ -1401,3 +1401,10 @@ An in-world social network the GM runs. It is called **Chatter** to start (renam
 - Saved design (Marquise chose 2026-12-25): Impala's Elekid = "plug and socket", a Wrenworks Net Ball, yellow wiring and band on a black shell, perk Quick Hinge.
 - Saved design (Marquise chose 2026-12-25): Iris's Buneary = "ear tufts", a Wrenworks Great Ball in brown with cream sweeps, perk Settled In.
 - Fix: on black-band balls, coloured pixels of the top next to the button now belong to the top's part, not the button, so they take the new colour.
+
+## The contest cruise, and your own boats (Update 102)
+
+- **Contest cruise.** "Contest Cruise aboard the Amaranth Queen", 9 to 12 October, from Sunyshore and back. A table that already has the yearly calendar gets it with one button in the Boats panel, which adds only that event. Any event with "cruise" in its name shows in the panel on its dates.
+- **Your own boats.** The GM can add, edit and remove boats at the bottom of the Boats panel: name, harbors, hours, how often it sails (every day, every other day, certain weekdays), an optional season, and one way or both. Players see them. The travel planner, trips and the calendar's "Sailing" line use them. They are kept in `meta/conditions` as `boats`; rivals' travel does not use them.
+- The planner now says so when a boat has no sailing in the next year, instead of counting a year's wait.
+- `tests/t_ownboats.js` checks it.
