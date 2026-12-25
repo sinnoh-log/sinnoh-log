@@ -1409,3 +1409,10 @@ An in-world social network the GM runs. It is called **Chatter** to start (renam
 - The badge band on the League Card and the badge row on the trainer card use small versions of the same pins.
 - Nothing saved changed: the badges and their dates stay under the same internal names.
 - The art is in `js/09a0-badgeart.js`; `tests/t_badge.js` checks it.
+
+## The contest cruise, and your own boats (Update 102)
+
+- **Contest cruise.** "Contest Cruise aboard the Amaranth Queen", 9 to 12 October, from Sunyshore and back. A table that already has the yearly calendar gets it with one button in the Boats panel, which adds only that event. Any event with "cruise" in its name shows in the panel on its dates.
+- **Your own boats.** The GM can add, edit and remove boats at the bottom of the Boats panel: name, harbors, hours, how often it sails (every day, every other day, certain weekdays), an optional season, and one way or both. Players see them. The travel planner, trips and the calendar's "Sailing" line use them. They are kept in `meta/conditions` as `boats`; rivals' travel does not use them.
+- The planner now says so when a boat has no sailing in the next year, instead of counting a year's wait.
+- `tests/t_ownboats.js` checks it.

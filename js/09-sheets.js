@@ -1345,9 +1345,11 @@ function trLegStatus(l,cl){
   if(seas&&!clSeasonalOn(l[0]))return {cls:'open',txt:'Open (seasonal limit not in effect)',block:false,seasonal:false};
   return {cls:st[0],txt:st[1],block:st[0]==='warn',seasonal:seas};
 }
+/* the planner's places, with the harbors of the GM's own boats */
+function trNodes(){const have=new Set(TR_NODES.map(f=>f.id)),more=[];clOwnSeas().forEach(x=>[x[0],x[1]].forEach(id=>{if(!have.has(id)){have.add(id);more.push(PD_BY[id]);}}));return more.length?TR_NODES.concat(more).sort(natural):TR_NODES;}
 /* undated: the same way whatever the date (where rivals are is worked out from it), so no waits and no winter boats */
 function trPath(from,to,pace,cl,avoid,undated){
-  const m=TR_PACE[pace][0],dist={},prev={},done=new Set();
+  const m=TR_PACE[pace][0],dist={},prev={},done=new Set(),edges=undated?TR_EDGES:TR_EDGES.concat(clOwnEdges());
   /* a seasonal boat also costs the days until it next sails, counted from the day the party reaches the harbor */
   const wait=(e,at)=>e.sea&&!undated?clSailWait(e.sea,clAdd(clToday(),Math.ceil(at))):0;
   const cost=(e,at)=>e.sea?wait(e,at)+e.sea[2]/24:trMid(e.leg)*TRAVEL_SCALE*m;
@@ -1356,7 +1358,7 @@ function trPath(from,to,pace,cl,avoid,undated){
     let u=null;Object.keys(dist).forEach(k=>{if(!done.has(k)&&(u===null||dist[k]<dist[u]))u=k;});
     if(u===null||u===to)break;
     done.add(u);
-    TR_EDGES.forEach(e=>{
+    edges.forEach(e=>{
       if(e.a!==u||done.has(e.b)||(undated&&e.sea&&CL_WINTER.test(e.sea[3])))return;
       if(avoid&&e.leg){const s=trLegStatus(e.leg,cl);if(s&&s.block)return;}
       const d=dist[u]+cost(e,dist[u]);
@@ -1365,7 +1367,7 @@ function trPath(from,to,pace,cl,avoid,undated){
   }
   if(dist[to]==null)return null;
   const steps=[];let n=to;
-  while(n!==from){const e=prev[n],w=wait(e,dist[e.a]);steps.unshift(w?Object.assign({},e,{wait:w,sails:clAdd(clToday(),Math.ceil(dist[e.a])+w)}):e);n=e.a;}
+  while(n!==from){const e=prev[n],w=wait(e,dist[e.a]);steps.unshift(w>=366?Object.assign({},e,{nosail:true}):w?Object.assign({},e,{wait:w,sails:clAdd(clToday(),Math.ceil(dist[e.a])+w)}):e);n=e.a;}
   return steps;
 }
 function trSum(steps,pace,cl){
@@ -1399,8 +1401,8 @@ function trPanel(){
   const timeTxt=s=>trDays(s.lo,s.hi)+(s.hrs?(s.lo||s.hi?' plus ':'')+s.hrs+' hours at sea':'')+(s.wait?' plus '+s.wait+(s.wait===1?' day':' days')+' waiting for a boat':'');
   return h`<section class="panel" id="travelplanner"><div class="ph"><h2>Travel planner</h2><span class="sub">Land distances doubled · daily distance by terrain</span></div>
     <div class="fgrid">
-      <label class="fld"><span class="fl">From</span><select data-u="tp.from"><option value="">Choose a place</option>${TR_NODES.map(f=>opt(f.id,u.from,f.name))}</select></label>
-      <label class="fld"><span class="fl">To</span><select data-u="tp.to"><option value="">Choose a place</option>${TR_NODES.map(f=>opt(f.id,u.to,f.name))}</select></label>
+      <label class="fld"><span class="fl">From</span><select data-u="tp.from"><option value="">Choose a place</option>${trNodes().map(f=>opt(f.id,u.from,f.name))}</select></label>
+      <label class="fld"><span class="fl">To</span><select data-u="tp.to"><option value="">Choose a place</option>${trNodes().map(f=>opt(f.id,u.to,f.name))}</select></label>
       <label class="fld"><span class="fl">Pace</span><select data-u="tp.pace">${Object.keys(TR_PACE).map(k=>opt(k,u.pace,TR_PACE[k][1]))}</select></label>
       ${S.me.admin?h`<label class="fld"><span class="fl">Traveling as</span><select data-u="tp.who"><option value="">Nobody (ignore clearance)</option>${tids().map(id=>opt(id,who,tName(S.trainers[id])))}</select></label>`:''}
     </div>
@@ -1416,7 +1418,7 @@ function trPanel(){
       <ol class="tplegs">
         <li><span class="tpn">${trName(u.from)}</span><span class="sub">Start</span></li>
         ${path.map(e=>{
-          if(e.sea)return h`<li><span class="tpn"><b>By sea</b> to ${trName(e.b)} <span class="sub">· ${e.sea[2]} hours · ${e.sea[3]}${e.sails?' · next sails '+clNice(e.sails,{wd:false,y:1}):''}</span></span></li>`;
+          if(e.sea)return h`<li><span class="tpn"><b>By sea</b> to ${trName(e.b)} <span class="sub">· ${e.sea[2]} hours · ${e.sea[3]}${e.sails?' · next sails '+clNice(e.sails,{wd:false,y:1}):e.nosail?' · no sailing in the next year':''}</span></span></li>`;
           const l=e.leg,f=PD_BY[l[0]],m=TR_PACE[u.pace][0],s=trLegStatus(l,cl),rs=f?plFact(f,'Ranger station'):'';
           return h`<li><span class="tpn"><button class="plink" data-act="place" data-id="${l[0]}">${f?f.name:l[0]}</button>${l[6]?h` <span class="sub">(${l[6]})</span>`:''} to ${trName(e.b)}
             <span class="sub">· ${trDays(l[3]*TRAVEL_SCALE*m,l[4]*TRAVEL_SCALE*m)} · ${trMiles(l)} mi, ${TR_TERRAIN[l[5]]} (${Math.round(TR_MPD[l[5]]/m)} mi a day) · ${f?plFact(f,'Danger'):''}${rs?' · Rangers: '+rs:''}</span></span>

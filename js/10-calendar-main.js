@@ -67,26 +67,90 @@ const CL_SAIL={
   'the Amaranth Queen: daily, 28 December to 8 January':d=>clCupBoats(d)
 };
 const clCupBoats=d=>{const md=clFmt(d).slice(5);return md>='12-28'||md<='01-08';};
-const clSails=(sea,s)=>{const d=clParse(s);if(!d)return true;const f=CL_SAIL[sea[3]];return f?f(d):true;};
+const clSails=(sea,s)=>{const d=clParse(s);if(!d)return true;const own=sea[4]||(clOwnSeas().find(x=>x[3]===sea[3])||[])[4],f=own?own.f:CL_SAIL[sea[3]];return f?f(d):true;};
 /* days from s until a boat that only runs part of the year sails (0 for the year-round boats, or with no date set) */
 const CL_SEASONAL=/season|December/,CL_WINTER=/December/;
+/* ----- the GM's own boats (Update 102): meta/conditions boats [{k,n,a,b,h,r,wd,s,e,ow}]
+   r = daily, alt (every other day) or days (wd = weekdays, 0 Sunday); s and e = the part of the year it runs (MM-DD); ow = one way.
+   Each becomes a crossing like the ones in TR_SEA, with its rule in a fifth place. */
+const CL_RUNS=[['daily','Every day'],['alt','Every other day'],['days','Certain weekdays']];
+const clMdNice=m=>+m.slice(3)+' '+CL_MON[+m.slice(0,2)-1];
+const clOwnBoats=()=>{const l=(S.cond||{}).boats;return Array.isArray(l)?l.filter(x=>x&&x.k&&x.n&&x.a!==x.b&&PD_BY[x.a]&&PD_BY[x.b]&&num(x.h)>0):[];};
+function clOwnSea(x){
+  const wd=Array.isArray(x.wd)?x.wd:[],part=!!(x.s&&x.e);
+  const runs=x.r==='alt'?'every other day':x.r==='days'?[1,2,3,4,5,6,0].filter(d=>wd.includes(d)).map(d=>CL_WD[d]).join(', '):'daily';
+  const f=d=>{
+    if(part){const m=clFmt(d).slice(5);if(!(x.s<=x.e?m>=x.s&&m<=x.e:m>=x.s||m<=x.e))return false;}
+    return x.r==='alt'?Math.floor(d/864e5)%2===0:x.r==='days'?wd.includes(d.getUTCDay()):true;
+  };
+  return [x.a,x.b,num(x.h),x.n+': '+runs+(part?', '+clMdNice(x.s)+' to '+clMdNice(x.e):''),{k:x.k,f,part,ow:!!x.ow}];
+}
+const clOwnSeas=()=>clOwnBoats().map(clOwnSea);
+const clOwnEdges=()=>clOwnSeas().flatMap(x=>{const e={k:'c'+x[4].k,sea:x};return [Object.assign({a:x[0],b:x[1]},e)].concat(x[4].ow?[]:[Object.assign({a:x[1],b:x[0]},e)]);});
+const clBtBlank=()=>({k:'',n:'',a:'',b:'',h:'',r:'daily',s:'',e:'',ow:false,w0:false,w1:false,w2:false,w3:false,w4:false,w5:false,w6:false});
+S.ui.bt=Object.assign(clBtBlank(),S.ui.bt||{});
+/* an event with "cruise" in its name is a round trip: it shows in the Boats panel on its dates */
+const clIsCruise=e=>/\bcruise\b/i.test(e.n);
 /* the Boats panel (Update 97): every boat, when it runs and when it next sails; the winter boats to the Halfway Cup come first */
 function clBoatsPanel(){
   /* it follows the day picked on the calendar, else today */
-  const now=clToday(),day=clParse(S.ui.cl.sel)?S.ui.cl.sel:now,up=s=>s.charAt(0).toUpperCase()+s.slice(1);
-  const next=x=>{if(!day)return '';for(let i=0;i<366;i++){const s=clAdd(day,i);if(clSails(x,s))return i?'Next sails '+clNice(s,{y:s.slice(0,4)!==day.slice(0,4)}):day===now?'Sails today':'Sails this day';}return 'Needs a Conference date';};
-  const row=x=>{const nx=next(x);return h`<li class="clevrow"><span><b>${trName(x[0])} and ${trName(x[1])}</b> <span class="sub">${x[2]} ${x[2]===1?'hour':'hours'} · ${up(x[3].replace(/^the /,''))}</span></span>${nx?h`<span class="pill ${/^Sails /.test(nx)?'open':''}">${nx}</span>`:''}</li>`;};
-  const win=TR_SEA.filter(x=>CL_WINTER.test(x[3])),rest=TR_SEA.filter(x=>!CL_WINTER.test(x[3]));
-  return h`<section class="panel" id="calboats"><div class="ph"><h2>Boats</h2><span class="sub">${day?(day===now?'Today, ':'Picked day, ')+clNice(day,{y:1})+' · ':''}all run both ways</span></div>
+  const now=clToday(),day=clParse(S.ui.cl.sel)?S.ui.cl.sel:now,gm=!!S.me.admin,up=s=>s.charAt(0).toUpperCase()+s.slice(1);
+  const when=(on,none)=>{if(!day)return '';for(let i=0;i<366;i++){const s=clAdd(day,i);if(on(s))return i?'Next sails '+clNice(s,{y:s.slice(0,4)!==day.slice(0,4)}):day===now?'Sails today':'Sails this day';}return none;};
+  const pill=nx=>nx?h`<span class="pill ${/^Sails /.test(nx)?'open':''}">${nx}</span>`:'';
+  const row=x=>h`<li class="clevrow"><span><b>${trName(x[0])} ${x[4]&&x[4].ow?'to':'and'} ${trName(x[1])}</b> <span class="sub">${x[2]} ${x[2]===1?'hour':'hours'} · ${up(x[3].replace(/^the /,''))}${x[4]&&x[4].ow?' · one way':''}</span></span>${pill(when(s=>clSails(x,s),x[4]?'No sailing in the next year':'Needs a Conference date'))}${
+    gm&&x[4]?h`<span class="row"><button class="btn sm ghost" data-act="cl_btedit" data-v="${x[4].k}">Edit</button><button class="btn sm ghost" data-act="cl_btdel" data-v="${x[4].k}" aria-label="Remove ${x[3].split(':')[0]}">Remove</button></span>`:''}</li>`;
+  const cr=e=>h`<li class="clevrow"><span><b>${e.n}</b> <span class="sub">${e.pl&&PD_BY[e.pl]?'From '+PD_BY[e.pl].name+' and back · ':''}${clNice(e.d,{wd:false,y:!e.y})}${e.to?' to '+clNice(e.to,{wd:false,y:!e.y}):''}</span></span>${pill(when(s=>clEventsOn(s).some(x=>x.k===e.k),'Already sailed'))}</li>`;
+  const win=TR_SEA.filter(x=>CL_WINTER.test(x[3])),rest=TR_SEA.filter(x=>!CL_WINTER.test(x[3])),own=clOwnSeas(),crs=clEvents().filter(clIsCruise);
+  const need=gm&&!crs.some(e=>e.n.toLowerCase()===CL_CRUISE[0][0].toLowerCase());
+  return h`<section class="panel" id="calboats"><div class="ph"><h2>Boats</h2><span class="sub">${day?(day===now?'Today, ':'Picked day, ')+clNice(day,{y:1}):''}</span></div>
+    ${crs.length||need?h`<h3 class="calcat">Cruises</h3>${crs.length?h`<ul class="calev">${crs.map(cr)}</ul>`:''}`:''}
+    ${need?h`<div class="row"><button class="btn sm primary" data-act="cl_preset" data-v="${CL_CRUISE[0][0]}">Add the contest cruise to the calendar</button><span class="sub">9 to 12 October, from Sunyshore and back.</span></div>`:''}
+    ${own.length?h`<h3 class="calcat">${gm?'Your boats':'More boats'}</h3><ul class="calev">${own.map(row)}</ul>`:''}
     <h3 class="calcat">Winter boats to the Halfway Cup</h3><ul class="calev">${win.map(row)}</ul>
-    <h3 class="calcat">Other boats</h3><ul class="calev">${rest.map(row)}</ul></section>`;
+    <h3 class="calcat">Regular boats</h3><ul class="calev">${rest.map(row)}</ul>
+    ${gm?clBoatForm():''}</section>`;
+}
+function clBoatForm(){
+  const u=S.ui.bt,places=PD.filter(f=>f.t!=='r').sort(natural);
+  const pl=(k,l)=>h`<label class="fld"><span class="fl">${l}</span><select data-u="bt.${k}" data-nr><option value="">Choose a place</option>${places.map(f=>h`<option value="${f.id}" ${f.id===u[k]?raw('selected'):''}>${f.name}</option>`)}</select></label>`;
+  return h`<div class="mgd" id="boatform"><b>${u.k?'Edit the boat':'Add a boat'}</b><div class="fgrid">
+      <label class="fld"><span class="fl">Boat's name</span><input type="text" data-u="bt.n" value="${u.n}" placeholder="The Moonlit Lapras" maxlength="60" data-nr></label>
+      ${pl('a','From')}${pl('b','To')}
+      <label class="fld"><span class="fl">Hours at sea</span><input type="number" min="1" max="720" data-u="bt.h" value="${u.h}" data-nr></label>
+      <label class="fld"><span class="fl">Sails</span><select data-u="bt.r">${CL_RUNS.map(([k,l])=>h`<option value="${k}" ${k===u.r?raw('selected'):''}>${l}</option>`)}</select></label></div>
+    ${u.r==='days'?h`<div class="row">${[1,2,3,4,5,6,0].map(d=>h`<label class="row"><input type="checkbox" data-u="bt.w${d}" ${u['w'+d]?raw('checked'):''} data-nr><span>${CL_WD[d]}</span></label>`)}</div>`:''}
+    <div class="fgrid"><label class="fld"><span class="fl">First day of its season (optional)</span><input type="date" data-u="bt.s" value="${u.s}" data-nr></label>
+      <label class="fld"><span class="fl">Last day of its season (optional)</span><input type="date" data-u="bt.e" value="${u.e}" data-nr></label></div>
+    <div class="row"><label class="row"><input type="checkbox" data-u="bt.ow" ${u.ow?raw('checked'):''} data-nr><span>One way only</span></label><button class="btn sm" data-act="cl_btsave">${u.k?'Save the boat':'Add the boat'}</button>${u.k?h`<button class="btn sm ghost" data-act="cl_btcancel">Cancel</button>`:''}</div>
+    <p class="sub">Leave the season blank for a boat that runs all year; the year in those dates is ignored. The travel planner can use it. For a cruise that comes back to the same harbor, add an event with "cruise" in its name instead.</p></div>`;
+}
+function clBoatAct(d){
+  if(!S.me.admin)return;
+  const list=()=>{const l=(S.cond||{}).boats;return Array.isArray(l)?l:[];};
+  if(d.act==='cl_btcancel'){S.ui.bt=clBtBlank();render();return;}
+  if(d.act==='cl_btedit'){
+    const x=clOwnBoats().find(b=>b.k===d.v);if(!x)return;
+    const y=(clToday()||CL_YEAR+'-01-01').slice(0,4),o=Object.assign(clBtBlank(),{k:x.k,n:x.n,a:x.a,b:x.b,h:String(x.h),r:x.r||'daily',s:x.s?y+'-'+x.s:'',e:x.e?y+'-'+x.e:'',ow:!!x.ow});
+    (x.wd||[]).forEach(w=>{o['w'+w]=true;});
+    S.ui.bt=o;render();const el=document.getElementById('boatform');if(el)el.scrollIntoView({block:'center'});return;}
+  if(!LOADED.has('cd|conditions')){toast('The calendar is still loading. Try again in a moment.');return;}
+  if(d.act==='cl_btdel'){edit('cd','conditions','boats',list().filter(b=>b.k!==d.v));if(S.ui.bt.k===d.v)S.ui.bt=clBtBlank();render();return;}
+  const u=S.ui.bt,n=String(u.n||'').replace(/:/g,' ').replace(/\s+/g,' ').trim(),hrs=Math.round(num(u.h)),wd=[0,1,2,3,4,5,6].filter(i=>u['w'+i]);
+  if(!n||!PD_BY[u.a]||!PD_BY[u.b]){toast('Give the boat a name, and pick where it sails from and to.');return;}
+  if(u.a===u.b){toast('Pick two different places. For a round trip, add an event with "cruise" in its name.');return;}
+  if(!(hrs>=1&&hrs<=720)){toast('Enter the hours at sea, from 1 to 720.');return;}
+  if(u.r==='days'&&!wd.length){toast('Tick at least one weekday.');return;}
+  if(!!clParse(u.s)!==!!clParse(u.e)){toast('Give both the first and the last day of its season, or leave both blank.');return;}
+  const x={k:u.k||Math.random().toString(36).slice(2,9),n,a:u.a,b:u.b,h:hrs,r:u.r,wd:u.r==='days'?wd:[],s:clParse(u.s)?u.s.slice(5):'',e:clParse(u.e)?u.e.slice(5):'',ow:!!u.ow};
+  edit('cd','conditions','boats',u.k&&list().some(b=>b.k===u.k)?list().map(b=>b.k===u.k?x:b):list().concat([x]));
+  toast(u.k?'Boat saved.':'Boat added.',true);S.ui.bt=clBtBlank();render();
 }
 function clSailWait(sea,s){
-  if(!clParse(s)||!CL_SEASONAL.test(sea[3]))return 0;
+  if(!clParse(s)||!(sea[4]?sea[4].part:CL_SEASONAL.test(sea[3])))return 0;
   for(let i=0;i<366;i++)if(clSails(sea,clAdd(s,i)))return i;
   return 366;
 }
-function clSailingsOn(s){return TR_SEA.filter(x=>CL_SAIL[x[3]]&&clSails(x,s)).map(x=>x[3].split(':')[0].replace(/^the /,'The ')+' ('+trName(x[0])+' and '+trName(x[1])+')');}
+function clSailingsOn(s){return TR_SEA.filter(x=>CL_SAIL[x[3]]).concat(clOwnSeas()).filter(x=>clSails(x,s)).map(x=>x[3].split(':')[0].replace(/^the /,'The ')+' ('+trName(x[0])+(x[4]&&x[4].ow?' to ':' and ')+trName(x[1])+')');}
 /* the seasonal route limits follow the conditions */
 function clSeasonalOn(route){
   const c=cdGet();
@@ -363,6 +427,10 @@ const CL_HOLY=[
   ["Ascent Eve", "04-30", "", "celestic-town", "Pilgrims spend the night at the Celestic shrine before the Coronet Ascent.", ""],
   ["The Coronet Ascent", "05-01", "05-07", "mt-coronet-and-spear-pillar", "Pilgrims climb Mt. Coronet toward Spear Pillar to honour Dialga and Palkia, arriving at dawn on May 7, Origin Dawn. Since the Distortion the summit has been closed, so they stop at the Last Gate, a shrine below the Pillar.", "The League promises to reopen the path once the Coronet Crown is built (Poketch d4). Lights over the Pillar at Lake trio d6."]
 ];
+/* cruises (Update 102), laid out like the holy days: a round trip from its place, shown in the Boats panel too */
+const CL_CRUISE=[
+  ["Contest Cruise aboard the Amaranth Queen", "10-09", "10-12", "sunyshore-city", "Three nights at sea aboard the Amaranth Queen, leaving Sunyshore's harbor and coming back to it. Night one is the captain's gala. Day two is the shipboard contest, held on the open deck with the passengers as the crowd. Day three is a friendly deck tournament. The ship is home on the morning of the fourth day.", "Celestine Harrow is aboard, and a passenger swears they saw her in two places at once. Draft dates: the day after the party's planned Sunyshore badge (October 8)."]
+];
 /* battle tournaments (Update 88): [name, start, end, place, description everyone sees, GM note].
    Eight on the gym-town route (local or League run, each with the town's own twist) and four bigger ones elsewhere. Every one gives Ranking Points (see RK_EVENTS). */
 const CL_TOURN=[
@@ -385,7 +453,7 @@ const CL_CONTESTS=[['Jubilife contest (Cool)','jubilife'],['Floaroma contest (Cu
   ['Chocovine contest (Cute)','chocovine'],['Sandalstraw contest (Tough)','sandalstraw'],['Lilypad contest (Beauty, Cute)','lilypad'],
   ['Snowpoint contest (Cool)','snowpoint'],['Arrowroot contest (Tough)','arrowroot'],['Brussel contest (Beauty)','brussel'],
   ['Neighborly contest (Clever)','neighborly'],['Daybreak contest (Cool)','daybreak']];
-const clAllPresetNames=()=>CL_PRESET.map(p=>p[0]).concat(CL_HOLY.map(p=>p[0]),CL_TOURN.map(p=>p[0]),CL_CONTESTS.map(c=>c[0]));
+const clAllPresetNames=()=>CL_PRESET.map(p=>p[0]).concat(CL_HOLY.map(p=>p[0]),CL_CRUISE.map(p=>p[0]),CL_TOURN.map(p=>p[0]),CL_CONTESTS.map(c=>c[0]));
 /* ---------- Circuit rankings ----------
    The Gym circuit and the Contest circuit are televised sports (see the League doc), each with its own board:
    the Gym board counts Ranking Points (RP) in rk/rkb, the Contest board Contest Points (CP) in rkc/rkcb, laid out the same way.
@@ -1164,20 +1232,23 @@ function clAct(b){
       u.xk='';u.xds='';u.xgn='';toast('Saved.',true);render();break;}
     case 'cl_cat':S.ui.clf.cats[d.v]=!S.ui.clf.cats[d.v];render();break;
     case 'cl_catall':S.ui.clf.cats={};render();break;
+    case 'cl_btsave':case 'cl_btedit':case 'cl_btdel':case 'cl_btcancel':clBoatAct(d);break;
+    /* data-v: add only the event with that name */
     case 'cl_preset':{
       if(!gm)break;
       if(!LOADED.has('cd|conditions')){toast('The calendar is still loading. Try again in a moment.');break;}
       const y=(clToday()||clStart()||CL_YEAR+'-01-01').slice(0,4),ev=clEvents().slice();
-      const have=n=>ev.some(e=>e.n.toLowerCase()===n.toLowerCase())||(n==='Lily of the Valley Conference'&&ev.some(clIsConf))||(n==='Grand Festival (Festival Week)'&&ev.some(clIsFest));
+      const have=n=>(d.v&&n!==d.v)||ev.some(e=>e.n.toLowerCase()===n.toLowerCase())||(n==='Lily of the Valley Conference'&&ev.some(clIsConf))||(n==='Grand Festival (Festival Week)'&&ev.some(clIsFest));
       let n=0;
       CL_PRESET.forEach(([name,a,b,pl,bg])=>{if(have(name))return;ev.push({k:Math.random().toString(36).slice(2,9),n:name,d:y+'-'+a,to:b?y+'-'+b:'',y:true,pl:PD_BY[pl]?pl:'',bg:!!bg});n++;});
       const notes=[];
       CL_HOLY.forEach(([name,a,b,pl,ds,gn])=>{if(have(name))return;const k=Math.random().toString(36).slice(2,9);ev.push({k,n:name,d:y+'-'+a,to:b?y+'-'+b:'',y:true,pl:PD_BY[pl]?pl:'',c:'festival',ds});if(gn)notes.push([k,gn]);n++;});
+      CL_CRUISE.forEach(([name,a,b,pl,ds,gn])=>{if(have(name))return;const k=Math.random().toString(36).slice(2,9);ev.push({k,n:name,d:y+'-'+a,to:y+'-'+b,y:true,pl,c:'contest',ds});notes.push([k,gn]);n++;});
       CL_TOURN.forEach(([name,a,b,pl,ds,gn])=>{if(have(name))return;const k=Math.random().toString(36).slice(2,9);ev.push({k,n:name,d:y+'-'+a,to:b?y+'-'+b:'',y:true,pl:PD_BY[pl]?pl:'',c:'tourney',ds});if(gn)notes.push([k,gn]);n++;});
       CL_CONTESTS.forEach(([name,key])=>{const hl=CT_HALLS.find(x=>x[0]===key);if(!hl||!hl[5]||have(name))return;ev.push({k:Math.random().toString(36).slice(2,9),n:name,d:y+'-01-01',to:'',y:false,mr:hl[5],sched:hl[6],pl:hl[2]});n++;});
       edit('cd','conditions','ev',ev);
       if(notes.length&&S.gmIn){const m=Object.assign({},dashG().evn||{});notes.forEach(([k,t])=>m[k]=t);edit('gd','dash','evn',m);}
-      toast(n?'Added '+n+' yearly events.':'They are all on the calendar already.',true);render();break;}
+      toast(n?(d.v?'Added '+d.v+'.':'Added '+n+' yearly events.'):'They are all on the calendar already.',true);render();break;}
     case 'cl_evdel':if(gm){edit('cd','conditions','ev',clEvents().filter(e=>e.k!==d.v));if(clEvNote(d.v))clSetNote(d.v,'');render();}break;
     case 'cl_start':{
       if(!gm)break;
