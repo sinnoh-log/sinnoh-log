@@ -61,9 +61,20 @@ const CL_SAIL={
   'the Badge Ferry, alternate days':d=>Math.floor(d/864e5)%2===0,
   'the freighter Gannet, three times a week':d=>[2,4,6].indexOf(d.getUTCDay())>=0,
   'the Valerian, Conference season only':d=>clEventsOn(clFmt(d)).some(clIsConf),
-  'seasonal ferry':d=>clSeason(clFmt(d))==='summer'
+  'seasonal ferry':d=>clSeason(clFmt(d))==='summer',
+  /* the winter boats to the Halfway Cup (Update 96): straight to the Fight Area, 28 December to 8 January */
+  'the icebreaker Winter Bell: daily, 28 December to 8 January':d=>clCupBoats(d),
+  'the Amaranth Queen: daily, 28 December to 8 January':d=>clCupBoats(d)
 };
+const clCupBoats=d=>{const md=clFmt(d).slice(5);return md>='12-28'||md<='01-08';};
 const clSails=(sea,s)=>{const d=clParse(s);if(!d)return true;const f=CL_SAIL[sea[3]];return f?f(d):true;};
+/* days from s until a boat that only runs part of the year sails (0 for the year-round boats, or with no date set) */
+const CL_SEASONAL=/season|December/,CL_WINTER=/December/;
+function clSailWait(sea,s){
+  if(!clParse(s)||!CL_SEASONAL.test(sea[3]))return 0;
+  for(let i=0;i<366;i++)if(clSails(sea,clAdd(s,i)))return i;
+  return 366;
+}
 function clSailingsOn(s){return TR_SEA.filter(x=>CL_SAIL[x[3]]&&clSails(x,s)).map(x=>x[3].split(':')[0].replace(/^the /,'The ')+' ('+trName(x[0])+' and '+trName(x[1])+')');}
 /* the seasonal route limits follow the conditions */
 function clSeasonalOn(route){

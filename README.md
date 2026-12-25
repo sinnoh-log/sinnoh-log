@@ -1365,3 +1365,11 @@ An in-world social network the GM runs. It is called **Chatter** to start (renam
 - The four Valor Circuit qualifiers (Millhall, Greenhouse Hall, Crossroads, Sunrise Hall) now say what they are worth: a win earns that hall's normal ribbon, and anyone who wins two gets a Grand Festival spot even if they are short on ribbons.
 - It shows on calendars that already had the qualifiers, with nothing to press. A description the GM has written stays, and Describe can change or clear it.
 - `tests/t_calev.js` checks it.
+
+## Winter boats to the Halfway Cup (Update 96)
+
+- Nothing sailed to the Battle Resort in winter, so nobody could reach the Halfway Cup (January 2 to 4). Two boats now run every day from December 28 to January 8, both ways: the icebreaker *Winter Bell* from Snowpoint (16 hours) and the *Amaranth Queen* from Sunyshore (20 hours).
+- Both dock at the Fight Area itself, because the road there from Battle Resort Port takes weeks.
+- They show under "Sailing" on those days of the calendar, and trips can use them.
+- The travel planner now counts the days until a part-year boat sails, says when it next leaves, and picks another way if that is quicker.
+- `tests/t_cupboats.js` checks it.
