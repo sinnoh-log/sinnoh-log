@@ -3,7 +3,7 @@
 /* ---------- Pokédex ----------
    Names, types, evolution links and the Sinnoh regional order are bundled with the page (dexinfo.js, dexref.js).
    The handbook entry (stats, passives, moves, evolutions) comes from the table's own database once the GM has imported it (pta.js).
-   The in-game description is read from PokeAPI's public data on GitHub when an entry is opened, and is not stored anywhere.
+   The field guide text, height and weight are read from The World of Pokémon when an entry is opened, and are not stored anywhere.
    What a trainer has seen or caught is kept on the trainer sheet (field dx). The GM can lock the book so species fill in as they are met.
    Update 71: only the GM's marks count. A Pokémon in a trainer's party or box, or a foe the GM shows, becomes a suggestion the GM
    approves or dismisses (dismissals in gm/dash, field dxd). Players see their marks but do not set them. */
@@ -430,38 +430,8 @@ function dexTab(){
 }
 
 /* ----- one entry ----- */
-const DXG={};
-const DXAPI='https://raw.githubusercontent.com/PokeAPI/api-data/master/data/api/v2/pokemon-species/';
-const dxClean=t=>String(t||'').replace(/\u00ad\s*/g,'').replace(/[\n\f\r]+/g,' ').replace(/\s+/g,' ').trim();
-const dxTitle=s=>String(s||'').replace(/-/g,' ').replace(/\b[a-z]/g,m=>m.toUpperCase());
-function dxLoad(id,force){
-  const g=DXG[id];
-  if(g&&(g.st==='busy'||g.st==='ok'||(g.st==='err'&&!force)))return;
-  DXG[id]={st:'busy'};
-  const ctl=typeof AbortController!=='undefined'?new AbortController():null;
-  const to=setTimeout(()=>{if(ctl)ctl.abort();},12000);
-  let p;
-  try{p=fetch(DXAPI+id+'/index.json',ctl?{signal:ctl.signal}:{});}catch(e){p=Promise.reject(e);}
-  p.then(r=>{if(!r.ok)throw new Error('http '+r.status);return r.json();}).then(j=>{
-    clearTimeout(to);
-    const en=x=>x&&x.language&&x.language.name==='en';
-    const ft=(j.flavor_text_entries||[]).filter(en);
-    const by=v=>ft.find(x=>x.version&&x.version.name===v);
-    const pick=by('platinum')||by('diamond')||by('pearl')||ft[ft.length-1]||null;
-    const ge=(j.genera||[]).find(en);
-    DXG[id]={st:'ok',genus:ge?String(ge.genus||''):'',text:pick?dxClean(pick.flavor_text):'',ver:pick&&pick.version?String(pick.version.name||''):'',
-      habitat:j.habitat&&j.habitat.name?String(j.habitat.name):'',legendary:!!j.is_legendary,mythical:!!j.is_mythical,baby:!!j.is_baby};
-    scheduleRender();
-  }).catch(()=>{clearTimeout(to);DXG[id]={st:'err'};scheduleRender();});
-}
-function dxGameView(id){
-  const g=DXG[id];
-  if(!g||g.st==='busy')return h`<p class="sub">Loading the game entry…</p>`;
-  if(g.st==='err')return h`<p class="sub">The game entry could not be loaded. It is read from PokeAPI on GitHub, so it needs an internet connection. <button class="btn sm" data-act="dx_retry" data-id="${id}">Retry</button></p>`;
-  return h`${g.text?h`<blockquote class="dxquote">${g.text}</blockquote><p class="sub">Pokémon ${dxTitle(g.ver)}${g.genus?' · '+g.genus:''}</p>`:h`<p class="sub">No game entry text was found.</p>`}
-    ${g.habitat||g.legendary||g.mythical||g.baby?h`<div class="row">${g.legendary?h`<span class="pill gm">Legendary</span>`:''}${g.mythical?h`<span class="pill gm">Mythical</span>`:''}${g.baby?h`<span class="pill">Baby</span>`:''}${g.habitat?h`<span class="pill">Habitat: ${dxTitle(g.habitat)}</span>`:''}</div>`:''}`;
-}
-/* Update 107: the field guide entry from The World of Pokémon, shown with its author's permission and credited on every entry.
+/* Updates 107 and 108: the field guide entry from The World of Pokémon, credited on every entry.
+   Diet, care, caution and behavior are written once per evolution family (overviewResearchLink gives the family's page).
    The text is read from the author's site when an entry is opened and is never stored in the app or its database.
    The site only offers it as script files, so they run in a sandboxed frame with no access to this page, the sign-in or
    the database. The frame sends back text only, and every tag is stripped here before it is shown. */
@@ -471,6 +441,22 @@ const dxGuideText=s=>{
   const t=String(s||'').slice(0,20000).replace(/<\s*(br|\/p|\/div)[^>]*>/gi,'\n');
   return (new DOMParser().parseFromString(t,'text/html').body.textContent||'').split(/\n+/).map(x=>x.replace(/\s+/g,' ').trim()).filter(Boolean);
 };
+const DXWFILES=['OverviewText','data/pkmnDBEntry','data/pkmnDBHabitat','data/pkmnDBDiet','data/pkmnDBCare','data/pkmnDBCaution'];
+/* runs inside the sandboxed frame, where the site's own lists are globals; nothing from this page is in reach */
+function dxGuideFrame(){
+  const has=n=>{try{return (0,eval)('typeof '+n)!=='undefined';}catch(e){return false;}};
+  const get=(n,i)=>{const a=has(n)?(0,eval)(n):null;return String(a&&a[i]!=null?a[i]:'');};
+  addEventListener('message',e=>{
+    if(e.source!==parent)return;
+    const i=e.data&&e.data.dxg;if(typeof i!=='number')return;
+    const k=parseInt(get('overviewResearchLink',i),10)||0;
+    let b='';try{if(k&&has('behaviorFormatter'))b=String((0,eval)('behaviorFormatter')(k));}catch(x){}
+    parent.postMessage({dxg:i,o:get('overviewEntry',i),h:get('overviewHabitat',i),
+      d:k?get('overviewDiet',k):'',c:k?get('overviewCare',k):'',w:k?get('overviewCaution',k):'',b,
+      nk:get('overviewNickname',i),ht:[get('overviewHtType',i),get('overviewHtImp',i),get('overviewHtMet',i)],wt:[get('overviewWtImp',i),get('overviewWtMet',i)]},'*');
+  });
+  parent.postMessage({dxg:0,ok:has('overviewEntry')},'*');
+}
 function dxGuideFail(){clearTimeout(DXW.to);if(DXW.fr)DXW.fr.remove();DXW.fr=null;DXW.st='err';scheduleRender();}
 function dxGuideAsk(id){if(!DXW.t[id]){DXW.t[id]={st:'busy'};DXW.fr.contentWindow.postMessage({dxg:id},'*');}}
 function dxGuideLoad(id){
@@ -480,11 +466,9 @@ function dxGuideLoad(id){
   DXW.st='busy';
   const f=document.createElement('iframe');
   f.setAttribute('sandbox','allow-scripts');f.setAttribute('referrerpolicy','no-referrer');f.hidden=true;f.title='Field guide loader';
-  f.srcdoc='<!doctype html><meta charset="utf-8"><script src="'+DXWOP+'data/pkmnDBEntry.js"><\/script><script src="'+DXWOP+'data/pkmnDBHabitat.js"><\/script>'+
-    '<script>addEventListener("message",function(e){if(e.source!==parent)return;var i=e.data&&e.data.dxg;if(typeof i!=="number")return;'+
-    'var g=function(a){return String(a&&a[i]||"")};parent.postMessage({dxg:i,o:g(typeof overviewEntry==="undefined"?0:overviewEntry),h:g(typeof overviewHabitat==="undefined"?0:overviewHabitat)},"*")});'+
-    'parent.postMessage({dxg:0,ok:typeof overviewEntry!=="undefined"},"*")<\/script>';
-  DXW.fr=f;DXW.to=setTimeout(dxGuideFail,20000);
+  f.srcdoc='<!doctype html><meta charset="utf-8">'+DXWFILES.map(x=>'<script src="'+DXWOP+x+'.js"><\/script>').join('')+
+    '<script>('+dxGuideFrame+')()<\/script>';
+  DXW.fr=f;DXW.to=setTimeout(dxGuideFail,30000);
   document.body.appendChild(f);
 }
 addEventListener('message',e=>{
@@ -496,15 +480,23 @@ addEventListener('message',e=>{
     clearTimeout(DXW.to);DXW.st='ok';dxGuideAsk(DXW.want);return;
   }
   if(!DXW.t[d.dxg]||DXW.t[d.dxg].st!=='busy')return;
-  DXW.t[d.dxg]={st:'ok',o:dxGuideText(d.o),h:dxGuideText(d.h)};
+  /* the site keeps a bare name in capitals where a family has no notes yet */
+  const nt=x=>{const l=dxGuideText(x);return /[a-z]/.test(l.join(''))?l:[];},one=x=>dxGuideText(x).join(' ').slice(0,80);
+  const H=(Array.isArray(d.ht)?d.ht:[]).map(one),W=(Array.isArray(d.wt)?d.wt:[]).map(one);
+  DXW.t[d.dxg]={st:'ok',o:nt(d.o),h:dxGuideText(d.h),d:nt(d.d),c:nt(d.c),w:nt(d.w),
+    b:nt(String(d.b||'').replace(/<font size=2>.*?<\/font>/gi,'')),nk:one(d.nk),
+    ht:H[1]?[{Ws:'Wingspan',Lt:'Length'}[H[0]]||'Height',H[1]+(H[2]?' ('+H[2]+' m)':'')]:null,
+    wt:W[0]?(/^[\d.,]+$/.test(W[0])?W[0]+' lbs'+(W[1]?' ('+W[1]+' kg)':''):W[0]+' lbs'+(W[1]?' · '+W[1]+' kg':'')):''};
   scheduleRender();
 });
 function dxGuideView(id){
-  const g=DXW.t[id],link=h`<p class="sub">From <a href="${DXWOP+'entryPages/entryPage_'+id+'.html'}" target="_blank" rel="noopener noreferrer">The World of Pokémon ↗</a>, shown with the author’s permission.</p>`;
+  const g=DXW.t[id],link=h`<p class="sub">From <a href="${DXWOP+'entryPages/entryPage_'+id+'.html'}" target="_blank" rel="noopener noreferrer">The World of Pokémon ↗</a></p>`;
   if(DXW.st==='err')return h`<p class="sub">The field guide could not be loaded. It is read from The World of Pokémon, so it needs an internet connection. <button class="btn sm" data-act="dx_gretry">Retry</button></p>${link}`;
   if(!g||g.st!=='ok')return h`<p class="sub">Loading the field guide…</p>`;
-  if(!g.o.length&&!g.h.length)return h`<p class="sub">The field guide has no entry for this species.</p>${link}`;
-  return h`${g.o.map(x=>h`<p class="dxgp">${x}</p>`)}${g.h.length?h`<h3 class="dxgh">Habitat</h3>${g.h.map(x=>h`<p class="dxgp">${x}</p>`)}`:''}${link}`;
+  const sec=(t,l)=>l.length?h`<h3 class="dxgh">${t}</h3>${l.map(x=>h`<p class="dxgp">${x}</p>`)}`:'';
+  const all=[['Overview',g.o],['Habitat',g.h],['Diet',g.d],['Care',g.c],['Caution',g.w],['Behavior',g.b]];
+  if(!all.some(x=>x[1].length))return h`<p class="sub">The field guide has no entry for this species.</p>${link}`;
+  return h`${all.map(([t,l])=>sec(t,l))}${g.d.length||g.c.length||g.w.length?'':h`<p class="sub">The field guide has no diet, care or caution notes for this species yet.</p>`}${link}`;
 }
 
 function dxChip(c,x,cur){
@@ -645,19 +637,20 @@ function dxDetail(c){
     return h`${top}<div class="dxhead"><div class="dxartw" aria-hidden="true"></div><div class="dxinfo"><p class="dxno">No. ${dxNo(id)}${DXSINNO.has(id)?' · Sinnoh '+dxNo(DXSINNO.get(id)):''}</p><h2 class="dxname">???</h2>
       <p class="sub">Not met yet. It fills in when the GM marks it as seen or caught.</p></div></div></section>`;
   }
-  if(v>=2){dxLoad(id);dxGuideLoad(id);if(PTA.idx)ptaWarm(nm);}
+  if(v>=2){dxGuideLoad(id);if(PTA.idx)ptaWarm(nm);}
   const fl=dxFormList(id),cf=dxCurForm(id,fl),sy=!!S.ui.dx.sy;
   const srcs=dxArtOf(cf.sid,sy);
   const sinNo=DXSINNO.has(id)?DXSINNO.get(id):0;
   const gi=Math.max(0,DXGEN.findIndex(x=>id<=x[3]));
-  const g=DXG[id];
+  const g=v>=2&&DXW.t[id]&&DXW.t[id].st==='ok'?DXW.t[id]:null;
   const head=h`<div class="dxhead">
       <div class="dxartcol"><div class="dxartw">${srcs.length?h`<img class="sp dxart" src="${srcs[0]}" data-fb="${srcs.slice(1).join('|')}" data-ini="${nm.charAt(0)}" alt="${cf.label+(sy?' (shiny)':'')}" width="160" height="160" decoding="async">`:''}</div><button class="btn sm dxsy" data-act="dx_shiny" aria-pressed="${String(sy)}">✨ Shiny</button></div>
       <div class="dxinfo">
         <p class="dxno">No. ${dxNo(id)}${sinNo?' · Sinnoh '+dxNo(sinNo):''} · Gen ${DXGEN[gi][0]} (${DXGEN[gi][1]})</p>
         <h2 class="dxname">${nm}</h2>
-        ${g&&g.st==='ok'&&g.genus&&v>=2?h`<p class="sub">${g.genus}</p>`:''}
+        ${g&&g.nk?h`<p class="sub">${g.nk} Pokémon</p>`:''}
         <div class="types">${chipsOf(cf.types)}</div>
+        ${g&&(g.ht||g.wt)?h`<p class="dxhw">${cf.k==='b'?'':'Base form: '}${g.ht?h`${g.ht[0]} <b>${g.ht[1]}</b>`:''}${g.ht&&g.wt?' · ':''}${g.wt?h`Weight <b>${g.wt}</b>`:''}</p>`:''}
         ${fl.length>1?h`<p class="sub dxfc">${cf.k==='b'?'Showing the base form':cf.label+' · '+cf.sub}${cf.noart?' · no official art for this form, showing the base form':''}</p>`:''}
         ${dxFormPick(id,fl,cf)}
         <div class="row dxmk">${dxMarks(c,id,s)}</div>
@@ -668,7 +661,6 @@ function dxDetail(c){
       <section class="panel"><div class="ph"><h2>Evolution family</h2></div>${dxFamily(c,id)}</section>`;
   }
   return h`${top}${head}</section>
-    <section class="panel"><div class="ph"><h2>Game entry</h2></div>${dxGameView(id)}</section>
     <section class="panel dxguide"><div class="ph"><h2>Field guide</h2></div>${dxGuideView(id)}</section>
     <section class="panel"><div class="ph"><h2>Handbook</h2></div>${dxHandbook(c,id)}</section>
     ${dxLearn(id)}
@@ -701,7 +693,6 @@ function dxAct(b){
     case 'dx_more':x.page++;dxRefresh();break;
     case 'dx_clear':x.q='';x.gen='';x.type='';x.show='all';x.page=1;render();break;
     case 'dx_gretry':DXW.st='';dxGuideLoad(x.sel);render();break;
-    case 'dx_retry':dxLoad(num(d.id),true);render();break;
     case 'dx_mark':{
       if(!S.me.admin||!S.me.canWrite)break;
       const uid=d.uid||dxCtx().uid;
