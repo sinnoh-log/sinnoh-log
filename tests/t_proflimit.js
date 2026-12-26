@@ -11,9 +11,9 @@ const sp=pr=>({eg:['Field'],hr:'10 Days',di:'Omnivore',hb:'Forests',fam:'',pr});
 const seedFn=S=>{
   S['meta/pta_lists']={v:1,j:JSON.stringify({moves:MOVES,passives:[],skills:[],megas:[],learn:null})};
   S['meta/pta_extra']={v:1,j:JSON.stringify({format:'sinnoh-pta-extra',v:3,signature:[],basic:[],
-    lists:{Any:['Confide','Poison Jab'],Martial:['Aura Sphere'],Punches:['Fire Punch','Ice Punch','Thunder Punch'],Kicks:[],Poison:['Acid','Poison Jab','Toxic Spikes'],Electric:['Thunderbolt','Thunder Punch'],Weird:['Zone Blast','Confide'],Munition:['Bullet Seed','Acid']},
+    lists:{Any:['Confide','Poison Jab'],Martial:['Aura Sphere'],Punches:['Fire Punch','Ice Punch','Thunder Punch'],Kicks:[],Poison:['Acid','Poison Jab','Toxic Spikes'],Electric:['Thunderbolt','Thunder Punch'],Weird:['Zone Blast','Confide'],'Normal Block':['Thunderbolt'],Munition:['Bullet Seed','Acid']},
     species:{Blaziken:sp([P('Martial'),P('Punches','No Electric or Ice moves')]),Electabuzz:sp([P('Electric'),P('Punches','No Electric moves')]),Venipede:sp([P('Poison','Melee Attack Only')]),
-      Wynaut:sp([P('Weird','No Zone Blast')]),Minccino:sp([P('Munition','Scatter Moves Only')]),Chesnaught:sp([P('Martial')]),Pyukumuku:sp([P('Any','No Physical or Special moves')])}})};
+      Wynaut:sp([P('Weird','No Zone Blast')]),Minccino:sp([P('Munition','Scatter Moves Only')]),Chesnaught:sp([P('Martial')]),Eevee:sp([P('Weird')]),Porygon:sp([P('Normal Block')]),Pyukumuku:sp([P('Any','No Physical or Special moves')])}})};
   S['trainers/u1/pokemon/p1']={species:'Blaziken',nick:'',types:['Fire','Fighting'],slot:'party',order:1,createdAt:1,lvl:10,hp:{cur:30,max:30},moves:[]};
   S['trainers/u1'].items=[{name:'TM Ice Punch',qty:1}];
   S['trainers/u1'].dx={n257:2};S['trainers/u1'].dxv=2;
@@ -35,6 +35,10 @@ const seedFn=S=>{
   ok('Scatter Moves Only keeps moves with Scatter',L.Minccino==='Bullet Seed,Confide,Poison Jab',L.Minccino);
   ok('Martial alone does not open Punches',L.Chesnaught==='Aura Sphere,Confide,Poison Jab',L.Chesnaught);
   ok('a limit on Any holds too',L.Pyukumuku==='Confide',L.Pyukumuku);
+  const nb=await p.evaluate(()=>{const g=n=>pxLearnable(n,['Normal']).has('thunderbolt'),a=[g('Eevee'),g('Porygon')];PX.d.v=1;pxLearnMemo.clear();a.push(g('Eevee'));PX.d.v=3;pxLearnMemo.clear();return a.join();});
+  ok('Normal Block goes only to species that list it (every Normal type with the older data file)',nb==='false,true,true',nb);
+  const pill=await p.evaluate(()=>{const e=dexId('Eevee');return String(dxLearn(e).s||'');});
+  ok('the entry does not claim Normal Block for Eevee',/Weird/.test(pill)&&!/Normal Block/.test(pill));
   const why=await p.evaluate(()=>pxWhyNot('Blaziken',['Fire','Fighting'],'Ice Punch')+'|'+pxWhyNot('Venipede',[],'Acid')+'|'+pxWhyNot('Blaziken',[],'Acid'));
   ok('the reason is given in words',why==='its Punches proficiency leaves out Electric and Ice moves|its Poison proficiency is limited (Melee Attack Only)|',why);
   await p.evaluate(()=>{S.ui.tm={uid:'u1',i:0,pid:'p1',rep:''};});

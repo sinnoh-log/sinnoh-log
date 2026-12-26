@@ -269,6 +269,8 @@ function pxWhyNot(name,types,move){
 }
 /* every move a species can be taught: Map moveKey -> {name, via:[group labels]} */
 const pxLearnMemo=new Map();
+/* the older data file gave every Normal type the Normal Block list; from version 2 on, only species that list it have it */
+const pxNbAll=()=>num(PX.d&&PX.d.v)<2;
 function pxLearnable(name,types){
   const r=pxRec(name);if(!r)return null;
   const key=r.n+'|'+(types||[]).join(',');
@@ -277,7 +279,7 @@ function pxLearnable(name,types){
   const pr=r.pr||[],noAny=pr.some(p=>/no moves from any/i.test(p.g));
   pr.forEach(p=>{if(/no moves from any/i.test(p.g))return;pxGroupKeys(p).forEach(k=>{const L=PX.lists[k];if(L)L.forEach(mk=>{if(pxFits(p,mk))add(mk,p.g);});});});
   if(!noAny&&PX.lists.Any&&!pr.some(p=>p.g==='Any'))PX.lists.Any.forEach(mk=>add(mk,'Any'));
-  if((types||[]).includes('Normal')&&PX.lists['Normal Block']&&!pr.some(p=>p.g==='Normal Block'))PX.lists['Normal Block'].forEach(mk=>add(mk,'Normal Block'));
+  if(pxNbAll()&&(types||[]).includes('Normal')&&PX.lists['Normal Block']&&!pr.some(p=>p.g==='Normal Block'))PX.lists['Normal Block'].forEach(mk=>add(mk,'Normal Block'));
   if(PX.ln)PX.ln.forEach((e,mk)=>{
     if(e.m==='any')add(mk,'Anyone');
     else if(e.m==='ty'){if((types||[]).some(t=>(e.ty||[]).includes(t)))add(mk,'Own type');}
@@ -314,7 +316,7 @@ function dxLearn(id){
       <div><span class="fl">Diet</span><b>${r.di||'—'}</b></div>
       <div><span class="fl">Habitat</span><b>${r.hb||'—'}</b></div></div>
     <p class="fl">Proficiencies</p>
-    <div class="row lprof">${(r.pr||[]).map(p=>h`<span class="pill ${/no moves/i.test(p.g)?'warn':''}">${pxProfName(p)}</span>`)}${(r.pr||[]).some(p=>p.g==='Any'||/no moves from any/i.test(p.g))?'':h`<span class="pill">Any</span>`}${dxTypes(id).includes('Normal')&&!(r.pr||[]).some(p=>p.g==='Normal Block')?h`<span class="pill">Normal Block (Normal type)</span>`:''}</div>
+    <div class="row lprof">${(r.pr||[]).map(p=>h`<span class="pill ${/no moves/i.test(p.g)?'warn':''}">${pxProfName(p)}</span>`)}${(r.pr||[]).some(p=>p.g==='Any'||/no moves from any/i.test(p.g))?'':h`<span class="pill">Any</span>`}${pxNbAll()&&dxTypes(id).includes('Normal')&&!(r.pr||[]).some(p=>p.g==='Normal Block')?h`<span class="pill">Normal Block (Normal type)</span>`:''}</div>
     <details class="lcan" ${u.lopen?raw('open'):''}><summary data-act="dx_lopen">Moves it can be taught (${L.size})</summary>
       <p class="sub">A TM, a TR, a tutor or a breeding parent can teach any move below. The small number is the move's disk number: TM, TR and HM with that number all teach it, so 024 is TM 024, TR 024 or HM 024. Signature moves never appear. When a proficiency has a limit, like “no Ice moves” or “Melee Attacks Only”, the moves it keeps out are named under its list and can't be taught.</p>
       <label class="fld"><span class="fl">Find a move</span><input type="search" data-u="dx.lq" value="${u.lq||''}" placeholder="Thunderbolt or 024" data-nr autocomplete="off"></label>

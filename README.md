@@ -1472,3 +1472,7 @@ An in-world social network the GM runs. It is called **Chatter** to start (renam
 - A TM and the Moves page say why a move is refused.
 - With `pta-extra.json` version 2 or newer, Martial opens only its own list, because that Pokédex prints Punches and Kicks as separate proficiencies.
 - The left-out types come from `pta-extra.json` version 3 (GM Desk, Handbook data). Test: `tests/t_proflimit.js`.
+
+## Normal Block follows the Pokédex (Update 111)
+
+- With `pta-extra.json` version 2 or newer, only Pokémon whose entry lists Normal Block can be taught from it. The older file still gives it to every Normal type. Test: `tests/t_proflimit.js`.
