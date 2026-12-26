@@ -658,7 +658,7 @@ function foeGive(cid){
 /* =================== views =================== */
 function foePic(v){
   if(v.tr)return ntTrPic(v);
-  if(v.pic&&(v.sp||(v.f&&v.f.sp)))return monPic({species:v.sp||(v.f&&v.f.sp),nick:v.name,img:'',mega:v.ms?{sid:v.ms}:null,megaOn:!!v.ms,shiny:num(v.sy)>0});
+  if(v.pic&&(v.sp||(v.f&&v.f.sp)))return monFig({species:v.sp||(v.f&&v.f.sp),nick:v.name,img:'',mega:v.ms?{sid:v.ms}:null,megaOn:!!v.ms,shiny:num(v.sy)>0});
   return h`<span class="sp-ini unk" aria-hidden="true">?</span>`;
 }
 function btHpView(v){
@@ -683,7 +683,7 @@ function btRow(cid,idx,gm,turn){
   return h`<li class="brow ${v.side==='a'||v.side==='t'||v.al?'ally':'foe'} ${turn?'turn':''} ${v.down?'down':''}" data-cid="${cid}">
     <div class="bmain">
       <span class="bn" aria-label="Position ${idx+1}">${idx+1}</span>
-      <span class="bpic"><span class="spr bs ${v.side==='f'&&!v.pic?'unk':''}" ${v.side==='a'?typeVars(v.m):typeVars({types:v.types||[]})}>${v.side==='a'?monPic(v.m):v.side==='t'?pimg((v.tr&&v.tr.img)||'',v.name,'thumb'):foePic(v)}</span></span>
+      <span class="bpic"><span class="spr bs ${v.side==='f'&&!v.pic?'unk':''}" ${v.side==='a'?typeVars(v.m):typeVars({types:v.types||[]})}>${v.side==='a'?monFig(v.m):v.side==='t'?pimg((v.tr&&v.tr.img)||'',v.name,'thumb'):foePic(v)}</span></span>
       <div class="btx"><b class="bnm">${v.name}</b>${turn?h` <span class="pill good">Acting</span>`:''}${secret&&foeKind(v.f)?h` <span class="pill encal">${KIND_DEF[foeKind(v.f)].label}</span>`:''}${v.down?h` <span class="pill">Down</span>`:''}
         <span class="sub">${sub}${ini!=null&&ini!==0?' · initiative '+ini:''}</span>
         <div class="types">${types}${hidden?h`<span class="pill">Types unknown</span>`:''}${v.mega||v.mg?h`<span class="pill mega">Mega</span>`:''}${v.itemTxt&&v.side==='f'?h`<span class="pill">Holding ${v.itemTxt}</span>`:''}${v.status?h`<span class="pill status">${v.status}</span>`:''}${v.stages?stgPills({stages:v.stages}):''}${auPill(cid)}${secret?h`<span class="pill gm">GM sheet</span>`:''}</div></div>

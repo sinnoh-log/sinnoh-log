@@ -130,6 +130,14 @@ function bmTrainerToks(cfg,out){
 }
 const bmPct=(n,d)=>(n/d*100).toFixed(4)+'%';
 function bmShort(s){s=String(s||'');return s.length>14?s.slice(0,13)+'…':s;}
+/* a Pokémon with artwork stands on a coloured base; an uploaded picture, a trainer or an unknown foe keeps the round frame */
+function bmCut(t){
+  const v=t.v;
+  if(t.side==='a')return !imgSrc(v.m&&v.m.img)&&monSprites(v.m||{}).length>0;
+  return t.side==='f'&&!v.tr&&!!v.pic&&monSprites({species:v.sp||(v.f&&v.f.sp),mega:v.ms?{sid:v.ms}:null,megaOn:!!v.ms}).length>0;
+}
+/* back to front, so a tall picture stands in front of whoever is behind it */
+const bmDepth=l=>l.slice().sort((a,b)=>(a.y+a.fp)-(b.y+b.fp));
 function bmTok(cfg,t){
   const v=t.v,hp=v.hp;
   const mx=hp?Math.max(1,num(hp.max)):0;
@@ -137,8 +145,8 @@ function bmTok(cfg,t){
   const b=BT(),sel=S.ui.bm.sel===t.cid;
   const bc=b.on?btC(b.turn):null;
   const turn=!!b.on&&(b.turn===t.cid||(t.side==='t'&&!!bc&&bc.s==='t'&&'tr_'+bc.u===t.cid)||(t.side==='n'&&!!bc&&b.turn===ntTrCid(t.cid.slice(3))));
-  const cls=['bmt',t.side==='a'||t.al?'ally':t.side==='t'?'ally tr':t.side==='n'?'foe tr':'foe',turn?'turn':'',v.down?'down':'',t.vis?'':'hid',sel?'sel':'',t.mine?'mine':''].filter(Boolean).join(' ');
-  const pic=t.side==='a'?monPic(v.m):t.side==='t'?pimg((v.tr&&v.tr.img)||'',v.name,'thumb'):t.side==='n'?ntPicFor(t.cid.slice(3),v.name):foePic(v);
+  const cls=['bmt',t.side==='a'||t.al?'ally':t.side==='t'?'ally tr':t.side==='n'?'foe tr':'foe',turn?'turn':'',v.down?'down':'',t.vis?'':'hid',sel?'sel':'',t.mine?'mine':'',bmCut(t)?'cut':''].filter(Boolean).join(' ');
+  const pic=t.side==='a'?monFig(v.m):t.side==='t'?pimg((v.tr&&v.tr.img)||'',v.name,'thumb'):t.side==='n'?ntPicFor(t.cid.slice(3),v.name):foePic(v);
   const label=v.name+(t.side==='a'?', '+v.owner:t.side==='t'?', trainer':t.side==='n'?', NPC trainer':t.al?', ally':', foe')+(hp&&v.down?', down':'')+(hp?(v.showHp===1?', about '+Math.round(ratio*100)+' percent health':', '+num(hp.cur)+' of '+mx+' HP'):'')+(t.vis?'':', hidden from players')+', column '+(t.x+1)+', row '+(t.y+1)+(t.mine?'. Drag to move it, or use the arrow keys.':'');
   return h`<button type="button" class="${cls}" data-bmt="${t.cid}" data-act="bm_sel" data-cid="${t.cid}" aria-pressed="${String(sel)}" aria-label="${label}" title="${v.name}" style="left:${bmPct(cfg.ox+t.x*cfg.gx,cfg.w)};top:${bmPct(cfg.oy+t.y*cfg.gx,cfg.h)};width:${bmPct(t.fp*cfg.gx,cfg.w)};height:${bmPct(t.fp*cfg.gx,cfg.h)};--c:${(cfg.gx/cfg.w*100).toFixed(4)}cqw">
     <span class="bmt-pic">${pic}</span>${ratio!=null?h`<span class="bmt-hp ${hpCls({cur:ratio,max:1})}"><i style="width:${Math.round(ratio*100)}%"></i></span>`:''}${v.status?h`<span class="bmt-st">${String(v.status).slice(0,3).toUpperCase()}</span>`:''}${t.vis?'':h`<span class="bmt-eye" aria-hidden="true">hidden</span>`}<span class="bmt-nm">${bmShort(v.name)}</span></button>`;
@@ -874,7 +882,7 @@ function bmTrkHtml(gm){
     ${ord.length?h`<ol>${ord.map(cid=>{
       const v=btInfo(cid,gm);
       if(!v)return '';
-      const pic=v.side==='a'?monPic(v.m):v.side==='t'?pimg((v.tr&&v.tr.img)||'',v.name,'thumb'):foePic(v);
+      const pic=v.side==='a'?monFig(v.m):v.side==='t'?pimg((v.tr&&v.tr.img)||'',v.name,'thumb'):foePic(v);
       return h`<li class="${v.side==='f'&&!v.al?'foe':'ally'} ${cur===cid?'turn':''} ${v.down?'down':''}" data-cid="${cid}" ${cur===cid?raw('aria-current="true"'):''}><span class="spr bs ${v.side==='f'&&!v.pic?'unk':''}" ${v.side==='a'?typeVars(v.m):typeVars({types:v.types||[]})}>${pic}</span>
         <div class="bmwx"><b>${v.name}</b>${cur===cid?h` <span class="pill good">Acting</span>`:''}${v.down?h` <span class="pill">Down</span>`:''}
           ${v.hp||v.side!=='t'?btHpView(v):''}${v.status||v.stages?h`<div class="types">${v.status?h`<span class="pill status">${v.status}</span>`:''}${v.stages?stgPills({stages:v.stages}):''}</div>`:''}</div></li>`;})}</ol>`:h`<p class="sub">Nobody is in the battle yet.</p>`}</aside>`;
@@ -892,7 +900,7 @@ function bmWinHtml(){
     const toks=bmTokens(cfg),placed=toks.filter(t=>t.placed&&!t.riding&&(t.vis||gmView));
     const bg=bmBgHtml(cfg);
     return h`<div class="bmwin ${gmView?'gmv':'plv'}"><div class="bmwleft">${bar}${bmTrkOn()?'':h`<div class="bmwturn">${bmTurnBar()}</div>`}
-      <div class="bmwstage ${bmZ()>1?'zoomed':''}" id="bmview" tabindex="0" role="region" aria-label="Battle map, scrollable"><div class="bmmap bmwmap" id="bmmap" ${gmView?raw('data-act="bm_map"'):''} style="width:${bmMapW(cfg)}">${bg}${bmTerSvg(cfg)}${bmHzSvg(cfg)}${bmFcSvg(cfg)}${bmGridSvg(cfg)}${bmLightSvg(cfg,toks)}${bmFogSvg(cfg)}${bmMarkSvg(cfg)}${bmMkList(cfg).map(m=>bmMkEl(cfg,m))}${placed.map(t=>bmTok(cfg,t))}${bmRiderEls(cfg,toks,gmView)}</div></div></div>${bmTrkOn()?bmTrkHtml(gmView):''}</div>`;
+      <div class="bmwstage ${bmZ()>1?'zoomed':''}" id="bmview" tabindex="0" role="region" aria-label="Battle map, scrollable"><div class="bmmap bmwmap" id="bmmap" ${gmView?raw('data-act="bm_map"'):''} style="width:${bmMapW(cfg)}">${bg}${bmTerSvg(cfg)}${bmHzSvg(cfg)}${bmFcSvg(cfg)}${bmGridSvg(cfg)}${bmLightSvg(cfg,toks)}${bmFogSvg(cfg)}${bmMarkSvg(cfg)}${bmMkList(cfg).map(m=>bmMkEl(cfg,m))}${bmDepth(placed).map(t=>bmTok(cfg,t))}${bmRiderEls(cfg,toks,gmView)}</div></div></div>${bmTrkOn()?bmTrkHtml(gmView):''}</div>`;
   }finally{S.me.admin=was;}
 }
 function bmWinAct(d){
@@ -1010,7 +1018,7 @@ function bmapPanel(){
     ${bmOpts(cfg,toks)}
     ${u.ruler?h`<p class="sub" id="bmrlnote" aria-live="polite">${bmRulerText(u.rl)||'Drag across the map to measure.'}</p>`:''}
     <div class="bmview ${tool?'tool':''} ${u.cal?'cal':''} ${bmZ()>1?'zoomed':''}" id="bmview" role="region" aria-label="Battle map, scrollable" tabindex="0">
-      <div class="bmmap" id="bmmap" data-act="bm_map" style="width:${bmMapW(cfg)}">${bg}${bmTerSvg(cfg)}${bmHzSvg(cfg)}${bmFcSvg(cfg)}${bmGridSvg(cfg)}${bmLightSvg(cfg,toks)}${bmFogSvg(cfg)}${bmReachSvg(cfg,toks)}${bmMarkSvg(cfg)}${mks.map(m=>bmMkEl(cfg,m))}${flat.map(t=>bmTok(cfg,t))}${bmRiderEls(cfg,toks,gm)}</div></div>
+      <div class="bmmap" id="bmmap" data-act="bm_map" style="width:${bmMapW(cfg)}">${bg}${bmTerSvg(cfg)}${bmHzSvg(cfg)}${bmFcSvg(cfg)}${bmGridSvg(cfg)}${bmLightSvg(cfg,toks)}${bmFogSvg(cfg)}${bmReachSvg(cfg,toks)}${bmMarkSvg(cfg)}${mks.map(m=>bmMkEl(cfg,m))}${bmDepth(flat).map(t=>bmTok(cfg,t))}${bmRiderEls(cfg,toks,gm)}</div></div>
     ${bmLegend(cfg)}
     ${gm&&cfg.fg?h`<p class="sub bmfogkey">Fog of war is on. Hatched squares are hidden from the players; lighter ones were seen earlier but are out of sight now.</p>`:''}
     ${bmInfoBar(cfg,toks)}

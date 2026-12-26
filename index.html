@@ -1072,7 +1072,7 @@ input[type=search]{appearance:none}
 .mrgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,150px),1fr));gap:8px}
 .bord{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px}
 .brow{border:2px solid var(--line);border-radius:12px;background:var(--raised);overflow:hidden}
-.brow.ally{border-left:6px solid var(--accent)}
+.brow.ally{border-left:6px solid #2F6FE0}
 .brow.foe{border-left:6px solid var(--bad)}
 .brow.turn{box-shadow:0 0 0 3px var(--gold)}
 .brow.down .bmain{opacity:.6}
@@ -1081,6 +1081,8 @@ input[type=search]{appearance:none}
 .spr.bs{--t1:#7B8296;--t2:#4E566B;width:56px;height:56px;border-radius:12px}
 .spr.bs .sp{width:50px;height:50px}
 .spr.bs .sp-ini{font-size:26px}
+.spr .sp.fig{image-rendering:auto;object-fit:contain;filter:drop-shadow(0 0 1px rgba(0,0,0,.5))}
+.spr .sp.fig.pix{image-rendering:pixelated}
 .spr.bs::after{bottom:5px;height:6px}
 .bnm{font:800 15px var(--f-body)}
 .btx{display:flex;flex-direction:column;align-items:flex-start;gap:2px;min-width:0}
@@ -1383,8 +1385,9 @@ body.mapwin .bar,body.mapwin #rollbox{display:none!important}
 .bmbg.blank{background:var(--field)}
 .bmbg.blank.load{display:grid;place-items:center;line-height:1.4;font-weight:700;color:var(--muted)}
 .bmgrid,.bmov{position:absolute;left:0;top:0;width:100%;height:100%;pointer-events:none}
-.bmt{--ring:var(--accent);position:absolute;appearance:none;margin:0;padding:0;border:0;background:none;color:inherit;font:inherit;line-height:1;cursor:pointer;z-index:2;-webkit-tap-highlight-color:transparent}
-.bmt>*{pointer-events:none}
+.bmt{--ring:#2F6FE0;position:absolute;appearance:none;margin:0;padding:0;border:0;background:none;color:inherit;font:inherit;line-height:1;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.bmt>*{pointer-events:none;z-index:3}
+.bmt>.bmt-pic{z-index:2}
 .bmt img{-webkit-user-drag:none;user-select:none;-webkit-user-select:none}
 .bmt.foe{--ring:var(--bad)}
 .bmt.tr .bmt-pic{border-radius:30%}
@@ -1414,12 +1417,26 @@ body.mapwin .bar,body.mapwin #rollbox{display:none!important}
 .bmt.turn .bmt-pic{border-color:var(--gold);box-shadow:0 0 0 max(2px,calc(var(--c)*.06)) #fff,0 0 calc(var(--c)*.3) calc(var(--c)*.08) var(--gold)}
 .bmt.down .bmt-pic{filter:grayscale(1);opacity:.6}
 .bmt.hid .bmt-pic{border-style:dashed;opacity:.7}
+.bmt.cut .bmt-pic{inset:0;overflow:visible;border:0;border-radius:0;background:none;box-shadow:none;outline:none;animation:none}
+.bmt.cut .bmt-pic::before{content:'';position:absolute;left:4%;right:4%;bottom:0;height:46%;border-radius:50%;background:color-mix(in srgb,var(--ring) 55%,transparent);border:max(2px,calc(var(--c)*.06)) solid var(--ring);box-shadow:0 0 0 max(1px,calc(var(--c)*.03)) #fff,0 2px 4px rgba(0,0,0,.4)}
+.bmt.cut .bmt-pic img{position:absolute;left:-8%;bottom:10%;width:116%;height:116%;max-width:none;object-position:50% 100%;filter:drop-shadow(0 0 1px #fff) drop-shadow(0 0 1px #fff) drop-shadow(0 1px 1px rgba(0,0,0,.6))}
+.bmt.cut .bmt-pic img.fig:not(.pix){image-rendering:auto}
+.bmt.cut .bmt-pic .sp-ini{position:relative}
+.bmt.cut .bmt-hp{bottom:-3%}
+.bmt.cut .bmt-eye{top:-16%}
+.bmt.cut.turn{--ring:var(--gold)}
+.bmt.cut.turn .bmt-pic::before{box-shadow:0 0 0 max(2px,calc(var(--c)*.06)) #fff,0 0 calc(var(--c)*.3) calc(var(--c)*.12) var(--gold)}
+.bmt.cut.sel .bmt-pic::before{outline:max(2px,calc(var(--c)*.07)) solid var(--gold);outline-offset:max(1px,calc(var(--c)*.04))}
+.bmt.cut.hid .bmt-pic::before{border-style:dashed}
+.bmt.cut.drag .bmt-pic::before{box-shadow:0 6px 14px rgba(0,0,0,.55)}
+.bmt.cut.drag.blk{--ring:#e5483a}
+.bmt.cut:focus-visible .bmt-pic::before{outline:3px solid #fff;outline-offset:2px;box-shadow:0 0 0 7px #14203F}
 .bmt:focus-visible{outline:none}
-.bmt:focus-visible .bmt-pic{outline:3px solid var(--accent);outline-offset:2px}
+.bmt:not(.cut):focus-visible .bmt-pic{outline:3px solid var(--accent);outline-offset:2px}
 @media (prefers-reduced-motion:no-preference){
   .bmt{transition:left .14s ease,top .14s ease}
   .bmt.drag{transition:none}
-  .bmt.turn .bmt-pic{animation:bmpulse 1.6s ease-in-out infinite}
+  .bmt.turn:not(.cut) .bmt-pic,.bmt.cut.turn:not(.drag) .bmt-pic::before{animation:bmpulse 1.6s ease-in-out infinite}
   @keyframes bmpulse{50%{box-shadow:0 0 0 max(2px,calc(var(--c)*.06)) #fff,0 0 calc(var(--c)*.45) calc(var(--c)*.14) var(--gold)}}
 }
 .bminfo{margin-top:10px}
@@ -1462,7 +1479,7 @@ body.mapwin .bar,body.mapwin #rollbox{display:none!important}
 .bmtpl.sel rect{stroke-width:2.5px}
 .bmtpl.draft rect{fill-opacity:.26;stroke-dasharray:4 3}
 .bmtpo{fill:#fff;stroke:#000;stroke-width:1.5px;vector-effect:non-scaling-stroke}
-.bmk{position:absolute;appearance:none;margin:0;padding:0;border:0;background:none;color:inherit;font:inherit;line-height:1;cursor:pointer;z-index:1;-webkit-tap-highlight-color:transparent}
+.bmk{position:absolute;appearance:none;margin:0;padding:0;border:0;background:none;color:inherit;font:inherit;line-height:1;cursor:pointer;z-index:0;-webkit-tap-highlight-color:transparent}
 .bmk>*{pointer-events:none}
 .bmk.mine{touch-action:none;cursor:grab}
 .bmk-i{--mc:#3b6fd8;position:absolute;right:3%;top:3%;width:60%;height:60%;display:grid;place-items:center;border-radius:50%;background:var(--mc);color:#fff;border:max(1.5px,calc(var(--c)*.04)) solid #fff;box-shadow:0 1px 4px rgba(0,0,0,.55);font:800 clamp(8px,calc(var(--c)*.42),18px)/1 var(--f-body)}
@@ -1945,12 +1962,12 @@ input,select,textarea{border-radius:9px}
 <script src="firebase-config.js"></script>
 <script src="backend.js"></script>
 <!-- The app, in load order. These files share one scope; keep the order. -->
-<script src="js/01-core.js?v=2026-12-15-guard"></script>
+<script src="js/01-core.js?v=2026-12-26-figs"></script>
 <script src="js/02-species.js?v=2026-11-30-bmap2"></script>
 <script src="js/03-rolls.js?v=2026-11-30-bmap2"></script>
-<script src="js/04-battle.js?v=2026-11-30-bmap2"></script>
+<script src="js/04-battle.js?v=2026-12-26-figs"></script>
 <script src="js/04b-battle-helper.js?v=2026-11-30-bmap2"></script>
-<script src="js/04c-format.js?v=2026-11-30-bmap2"></script>
+<script src="js/04c-format.js?v=2026-12-26-figs"></script>
 <script src="js/05-pokedex-contests.js?v=2026-12-26-nblock"></script>
 <script src="js/05b-stage.js?v=2026-12-14-sig"></script>
 <script src="js/05c-shows.js?v=2026-11-30-bmap2"></script>
@@ -1960,7 +1977,7 @@ input,select,textarea{border-radius:9px}
 <script src="js/06-world.js?v=2026-11-30-bmap2"></script>
 <script src="js/07-npc.js?v=2026-11-30-bmap2"></script>
 <script src="js/07b-quick-npc.js?v=2026-11-30-bmap2"></script>
-<script src="js/08-battlemap.js?v=2026-11-30-bmap2"></script>
+<script src="js/08-battlemap.js?v=2026-12-26-figs"></script>
 <script src="js/08b-battlemap-more.js?v=2026-11-30-bmap2"></script>
 <script src="js/09a0-badgeart.js?v=2026-12-25-pins"></script>
 <script src="js/09-sheets.js?v=2026-12-25-pinboats"></script>

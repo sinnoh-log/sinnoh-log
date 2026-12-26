@@ -154,7 +154,7 @@ function btFmtRow(gm){
 function btSlotHtml(cid,gm,turn){
   const v=btInfo(cid,gm);
   if(!v)return '';
-  const pic=v.side==='a'?monPic(v.m):foePic(v);
+  const pic=v.side==='a'?monFig(v.m):foePic(v);
   return h`<div class="fslot ${turn?'turn':''} ${v.down?'down':''}" data-cid="${cid}"><span class="spr bs ${v.side==='f'&&!v.pic?'unk':''}" ${v.side==='a'?typeVars(v.m):typeVars({types:v.types||[]})}>${pic}</span>
     <div class="fsx"><b>${v.name}</b>${turn?h` <span class="pill good">Acting</span>`:''}${v.down?h` <span class="pill">Down</span>`:''}${v.al&&gm?h` <span class="pill gm">GM runs</span>`:''}
       <div class="types">${v.types&&v.types.length?chipsOf(v.types):''}${v.status?h`<span class="pill status">${v.status}</span>`:''}</div>${btHpView(v)}</div>

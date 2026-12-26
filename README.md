@@ -354,7 +354,7 @@ On the **Battle** page, the **Turn order | Map** switch above the battle opens a
 - **Lining the grid up with the picture.** A new picture starts with 24 squares across. If the picture has its own printed squares, type **Squares across** and tap **Set**, or tap **Mark one square** and then tap two opposite corners of one square on the map. Fine-tune with **Square size (pixels)** and **Offset across / down**. **Show the grid lines** can be unticked.
 - A new map (or a new picture) puts everyone back in the **Not on the map yet** list, because squares on the old map mean nothing on the new one.
 
-**Putting tokens down.** Everyone in the battle has a token: the Pokémon's picture in a ring (blue for Pokémon, red for foes), a health bar, a status tag when there is one, and a glowing gold ring on whoever's turn it is. Tiny, Small and Medium Pokémon cover one square, Large 2 × 2, Huge 3 × 3 and Gigantic 4 × 4 (a foe's size comes from the handbook, a Pokémon's from its **Size** field).
+**Putting tokens down.** Everyone in the battle has a token: the Pokémon standing on a colored base (blue for the party, red for foes), a health bar, a status tag when there is one, and a glowing gold base under whoever's turn it is. Tiny, Small and Medium Pokémon cover one square, Large 2 × 2, Huge 3 × 3 and Gigantic 4 × 4 (a foe's size comes from the handbook, a Pokémon's from its **Size** field).
 
 - Anyone not yet on the map waits under **Not on the map yet**. Tap a name, then tap a square.
 - To move a token: **drag it** (it snaps to a square when you let go, and a small tag shows how many squares it has moved), or **tap it and then tap a square**, or use the arrow buttons under the map, or focus it and use the **arrow keys** (hold Shift for three squares). A token cannot be put partly off the map.
@@ -1476,3 +1476,9 @@ An in-world social network the GM runs. It is called **Chatter** to start (renam
 ## Normal Block follows the Pokédex (Update 111)
 
 - With `pta-extra.json` version 2 or newer, only Pokémon whose entry lists Normal Block can be taught from it. The older file still gives it to every Normal type. Test: `tests/t_proflimit.js`.
+
+## Clearer Pokémon pictures in battle (Update 112)
+
+- On the battle map a Pokémon stands on a colored base instead of inside a circle: blue for the party, red for foes, gold on its turn. It is drawn a little taller than its square, and whoever stands lower on the map is drawn in front. Health bars are always on top.
+- Trainers, uploaded pictures and foes whose picture is hidden keep the round frame.
+- The map, turn order, field slots and map-window tracker use sharp artwork (PokeAPI's HOME set) with the empty edges trimmed off in the browser (`monFig` in `js/01-core.js`). Until it loads, or if it can't, the old sprite shows. Test: `tests/t_figs.js`.
