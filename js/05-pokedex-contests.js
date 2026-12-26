@@ -218,9 +218,54 @@ function pxRec(name){
 /* which move-list keys a proficiency group opens */
 function pxGroupKeys(p){
   const g=p.g,note=String(p.note||'').toLowerCase();
+  /* from data file version 2 on, Punches and Kicks are printed as proficiencies of their own, so Martial is just its own list */
+  if(g==='Martial'&&num(PX.d&&PX.d.v)>=2)return ['Martial'];
   if(g==='Martial'){const k=['Martial','Punches','Kicks'];return note.includes('no kicks')?['Martial','Punches']:note.includes('no punches')?['Martial','Kicks']:k;}
   if(g==='Elemental Attack')return ['Elemental Attack','Elemental Attack E','Elemental Attack F','Elemental Attack I'];
   return [g];
+}
+/* The limit printed after a proficiency, as {no:[types left out], ok:move=>true when it fits}, or null when there is none:
+   "No Electric or Ice moves", "Melee Attacks Only", "No Effect Moves", "Scatter Moves Only", "No Zone Blast". */
+const pxLimMemo=new Map();
+function pxLimit(note){
+  const n=String(note||'').trim();
+  if(!n)return null;
+  if(pxLimMemo.has(n))return pxLimMemo.get(n);
+  const w=x=>new RegExp('\\b'+x+'\\b','i').test(n),kinds=['Physical','Special','Effect'].filter(w);
+  const atk=m=>m.k==='Physical'||m.k==='Special';
+  let L=null;
+  if(/^no\b/i.test(n)){
+    const no=TYPES.filter(w),one=dexKey(n.replace(/^no\s+/i,''));
+    if(no.length)L={no,ok:m=>!no.includes(m.t)};
+    else if(kinds.length)L={no:[],ok:m=>!kinds.includes(m.k)};
+    else L={no:[],ok:m=>dexKey(m.n)!==one};
+  }else{
+    const near=w('melee'),far=w('ranged'),sc=w('scatter'),any=/\battacks?\b/i.test(n);
+    if(near||far||sc||any||kinds.length)L={no:[],ok:m=>(!near||/^melee/i.test(m.r||''))&&(!far||/^ranged/i.test(m.r||''))&&(!sc||/\bscatter\s*\d/i.test(m.x||''))
+      &&(!kinds.length||kinds.includes(m.k))&&(!any||atk(m))};
+  }
+  pxLimMemo.set(n,L);
+  return L;
+}
+/* does this move fit the limit on a proficiency? A move whose details are not known is let through. */
+const pxFits=(p,mk)=>{const L=pxLimit(p.note),m=L&&PTA.lists&&PTA.lists.moveMap&&PTA.lists.moveMap.get(mk);return !m||L.ok(m);};
+const pxTypeAnd=a=>a.length<2?a.join(''):a.slice(0,-1).join(', ')+' and '+a[a.length-1];
+/* a proficiency's name with its limit spelled out: left-out types as type chips */
+function pxProfName(p){
+  const L=pxLimit(p.note);
+  return L&&L.no.length?h`${p.g} <span class="lno">no ${chipsOf(L.no)} moves</span>`:h`${p.g}${p.note?' ('+p.note+')':''}`;
+}
+/* the moves on a species' proficiency lists that the limits keep out and nothing else lets in: Map moveKey -> [proficiency] */
+function pxLeftOut(name,types){
+  const r=pxRec(name),can=pxLearnable(name,types),out=new Map();
+  if(r&&can)(r.pr||[]).forEach(p=>{if(pxLimit(p.note))pxGroupKeys(p).forEach(k=>{(PX.lists[k]||[]).forEach(mk=>{if(!can.has(mk)&&!PX.sig.has(mk)&&!pxFits(p,mk))out.set(mk,(out.get(mk)||[]).concat([p]));});});});
+  return out;
+}
+/* why a Pokémon can't be taught a move its proficiency list holds ('' when the move is simply not on its lists) */
+function pxWhyNot(name,types,move){
+  const a=pxLeftOut(name,types).get(dexKey(move));
+  if(!a)return '';
+  return a.map(p=>{const L=pxLimit(p.note);return 'its '+p.g+' proficiency '+(L.no.length?'leaves out '+pxTypeAnd(L.no)+' moves':'is limited ('+p.note+')');}).join(', and ');
 }
 /* every move a species can be taught: Map moveKey -> {name, via:[group labels]} */
 const pxLearnMemo=new Map();
@@ -230,14 +275,16 @@ function pxLearnable(name,types){
   if(pxLearnMemo.has(key))return pxLearnMemo.get(key);
   const out=new Map(),add=(mk,via)=>{if(PX.sig.has(mk))return;const o=out.get(mk)||{name:PX.names[mk]||mk,via:[]};if(!o.via.includes(via))o.via.push(via);out.set(mk,o);};
   const pr=r.pr||[],noAny=pr.some(p=>/no moves from any/i.test(p.g));
-  pr.forEach(p=>{if(/no moves from any/i.test(p.g))return;pxGroupKeys(p).forEach(k=>{const L=PX.lists[k];if(L)L.forEach(mk=>add(mk,p.g));});});
-  if(!noAny&&PX.lists.Any)PX.lists.Any.forEach(mk=>add(mk,'Any'));
+  pr.forEach(p=>{if(/no moves from any/i.test(p.g))return;pxGroupKeys(p).forEach(k=>{const L=PX.lists[k];if(L)L.forEach(mk=>{if(pxFits(p,mk))add(mk,p.g);});});});
+  if(!noAny&&PX.lists.Any&&!pr.some(p=>p.g==='Any'))PX.lists.Any.forEach(mk=>add(mk,'Any'));
   if((types||[]).includes('Normal')&&PX.lists['Normal Block']&&!pr.some(p=>p.g==='Normal Block'))PX.lists['Normal Block'].forEach(mk=>add(mk,'Normal Block'));
   if(PX.ln)PX.ln.forEach((e,mk)=>{
     if(e.m==='any')add(mk,'Anyone');
     else if(e.m==='ty'){if((types||[]).some(t=>(e.ty||[]).includes(t)))add(mk,'Own type');}
     else if(e.m==='sp'){const ss=PX.lnSet.get(mk);if(ss&&(ss.has(dexKey(String(r.n).replace(/\s*\(.*$/,'')))||ss.has(dexKey(r.n))))add(mk,'Species list');}
   });
+  /* the limits need each move's type and range, so keep nothing until the move list is here */
+  if(pr.some(p=>pxLimit(p.note))&&!(PTA.lists&&PTA.lists.moveMap)){if(PTA.idx)ptaLists();return out;}
   pxLearnMemo.set(key,out);
   return out;
 }
@@ -254,6 +301,9 @@ function dxLearn(id){
   const L=pxLearnable(nm,dxTypes(id))||new Map(),u=S.ui.dx;
   const groups={};L.forEach((o,mk)=>{o.via.forEach(v=>{(groups[v]=groups[v]||[]).push(o.name);});});
   const order=Object.keys(groups).sort((a,b)=>(a==='Any')-(b==='Any')||(a==='Normal Block')-(b==='Normal Block')||a.localeCompare(b));
+  const lim={},outs={};(r.pr||[]).forEach(p=>{if(pxLimit(p.note))lim[p.g]=p;});
+  pxLeftOut(nm,dxTypes(id)).forEach((ps,mk)=>ps.forEach(p=>{(outs[p.g]=outs[p.g]||[]).push(PX.names[mk]||mk);}));
+  Object.keys(outs).forEach(g=>{if(!groups[g]){groups[g]=[];order.unshift(g);}});
   const q=dexKey(u.lq||'');
   const qn=/^\d{1,3}$/.test(q)?num(q):0;
   const mv=n=>{const m=pxMove(n),bt=PX.basic.has(dexKey(n)),no=tmNo(n);return h`<span class="lmv ${q&&(qn?no===qn:dexKey(n).includes(q))?'hit':''}" title="${[no?'TM, TR or HM '+tmPad(no):''].concat(m?[m.f,m.t,m.k]:[]).filter(Boolean).join(' · ')}">${no?h`<small class="tmno">${tmPad(no)}</small> `:''}${m&&m.t?chipsOf([m.t]):''}${n}${m&&m.f?h` <small>${m.f}</small>`:''}${bt?h` <small class="bt">basic tutor</small>`:''}</span>`;};
@@ -264,11 +314,11 @@ function dxLearn(id){
       <div><span class="fl">Diet</span><b>${r.di||'—'}</b></div>
       <div><span class="fl">Habitat</span><b>${r.hb||'—'}</b></div></div>
     <p class="fl">Proficiencies</p>
-    <div class="row lprof">${(r.pr||[]).map(p=>h`<span class="pill ${/no moves/i.test(p.g)?'warn':''}">${p.g}${p.note?' ('+p.note+')':''}</span>`)}${(r.pr||[]).some(p=>/no moves from any/i.test(p.g))?'':h`<span class="pill">Any</span>`}${dxTypes(id).includes('Normal')&&!(r.pr||[]).some(p=>p.g==='Normal Block')?h`<span class="pill">Normal Block (Normal type)</span>`:''}</div>
+    <div class="row lprof">${(r.pr||[]).map(p=>h`<span class="pill ${/no moves/i.test(p.g)?'warn':''}">${pxProfName(p)}</span>`)}${(r.pr||[]).some(p=>p.g==='Any'||/no moves from any/i.test(p.g))?'':h`<span class="pill">Any</span>`}${dxTypes(id).includes('Normal')&&!(r.pr||[]).some(p=>p.g==='Normal Block')?h`<span class="pill">Normal Block (Normal type)</span>`:''}</div>
     <details class="lcan" ${u.lopen?raw('open'):''}><summary data-act="dx_lopen">Moves it can be taught (${L.size})</summary>
-      <p class="sub">A TM, a TR, a tutor or a breeding parent can teach any move below. The small number is the move's disk number: TM, TR and HM with that number all teach it, so 024 is TM 024, TR 024 or HM 024. Signature moves never appear. A note on a proficiency (like "Melee attacks") limits which of that list's moves fit; check it before teaching.</p>
+      <p class="sub">A TM, a TR, a tutor or a breeding parent can teach any move below. The small number is the move's disk number: TM, TR and HM with that number all teach it, so 024 is TM 024, TR 024 or HM 024. Signature moves never appear. When a proficiency has a limit, like “no Ice moves” or “Melee Attacks Only”, the moves it keeps out are named under its list and can't be taught.</p>
       <label class="fld"><span class="fl">Find a move</span><input type="search" data-u="dx.lq" value="${u.lq||''}" placeholder="Thunderbolt or 024" data-nr autocomplete="off"></label>
-      <div id="lcanlist">${order.map(g=>h`<div class="lgrp"><b>${g}</b><div class="lmvs">${groups[g].slice().sort().map(mv)}</div></div>`)}</div>
+      <div id="lcanlist">${order.map(g=>h`<div class="lgrp"><b>${lim[g]?pxProfName(lim[g]):g}</b><div class="lmvs">${groups[g].slice().sort().map(mv)}</div>${outs[g]?h`<p class="sub lout">Can't learn from this list: ${outs[g].slice().sort().join(', ')}</p>`:''}</div>`)}</div>
     </details>
   </section>`;
 }
@@ -320,7 +370,7 @@ function tmRow(uid,t,x,i,ro){
   const cap=t&&/move tutor/i.test([t.cls,t.adv].join(' '))?8:6,full=m&&(m.moves||[]).length>=cap;
   return h`<div class="tmrow open"><div class="fgrid"><label class="fld"><span class="fl">Teach ${p.move} to</span><select data-u="tm.pid"><option value="">Pick a Pokémon</option>${mons.map(z=>h`<option value="${z.id}" ${z.id===u.pid?raw('selected'):''}>${mName(z)}${z.nick&&z.species?' ('+z.species+')':''}</option>`)}</select></label>
     ${m&&full?h`<label class="fld"><span class="fl">It knows ${cap} moves. Replace</span><select data-u="tm.rep"><option value="">Pick a move to forget</option>${(m.moves||[]).map((z,k)=>h`<option value="${k}" ${String(k)===String(u.rep)?raw('selected'):''}>${z.name}</option>`)}</select></label>`:''}</div>
-    ${m?known?h`<p class="sub">${mName(m)} already knows ${p.move}.</p>`:!PX.d?h`<p class="sub">Proficiency data isn’t loaded, so the machine can’t check compatibility.</p>`:can?h`<p class="sub good">Compatible: ${p.move} is on its ${can.via.join(' and ')} list.</p>`:h`<p class="sub bad">The machine refuses: ${mName(m)} has no proficiency for ${p.move}.</p>`:''}
+    ${m?known?h`<p class="sub">${mName(m)} already knows ${p.move}.</p>`:!PX.d?h`<p class="sub">Proficiency data isn’t loaded, so the machine can’t check compatibility.</p>`:can?h`<p class="sub good">Compatible: ${p.move} is on its ${can.via.join(' and ')} list.</p>`:h`<p class="sub bad">The machine refuses: ${pxWhyNot(m.species,m.types,p.move)?mName(m)+' can’t learn '+p.move+' because '+pxWhyNot(m.species,m.types,p.move):mName(m)+' has no proficiency for '+p.move}.</p>`:''}
     <div class="row"><button class="btn sm primary" data-act="tm_use" data-uid="${uid}" data-i="${i}" ${m&&!known&&(can||!PX.d)&&(!full||u.rep!=='')?'':raw('disabled')}>Use the ${p.kind}</button><button class="btn sm ghost" data-act="tm_close">Cancel</button></div></div>`;
 }
 function tmAct(b){
@@ -1452,7 +1502,7 @@ function mvxCard(m,mx){
     ${m.x?h`<p class="mvxx">${m.x}</p>`:''}
     <p class="mvxct">${e?h`${ctChip(e.t)} <b>${e.k}</b>${kw?h` <span class="sub">${kw.hp}</span>`:''}${e.note?h` <span class="sub">${e.note}</span>`:''}${kw&&kw.fx?h`<br><span class="sub">${kw.fx}</span>`:''}`:h`<span class="sub">${CT.list?'Not on the contest list. If a tutor teaches it, it is an Appeal move.':'Contest entry not loaded.'}</span>`}</p>
     ${li?h`<p class="sub mvxl"><b>Who can learn it:</b> ${li.t}</p>`:''}
-    ${mx.can?h`<div class="row"><button class="btn sm ${armed||(blocked&&gmOk)?'danger armed':''}" data-act="mvx_add" data-n="${m.n}" ${mon&&!known&&(!blocked||gmOk)?'':raw('disabled')}>${known?'Already known':!mon?'Pick a Pokémon above':blocked?(gmOk?'Add anyway (GM)':mName(mon)+' can’t learn it'):armed?'Tap again to add anyway':'Add to '+mName(mon)}</button>${mon&&PX.d&&can?h`<span class="sub good">${mName(mon)} can learn it: ${can.via.join(', ')}</span>`:''}</div>`:''}
+    ${mx.can?h`<div class="row"><button class="btn sm ${armed||(blocked&&gmOk)?'danger armed':''}" data-act="mvx_add" data-n="${m.n}" ${mon&&!known&&(!blocked||gmOk)?'':raw('disabled')}>${known?'Already known':!mon?'Pick a Pokémon above':blocked?(gmOk?'Add anyway (GM)':mName(mon)+' can’t learn it'):armed?'Tap again to add anyway':'Add to '+mName(mon)}</button>${mon&&PX.d&&can?h`<span class="sub good">${mName(mon)} can learn it: ${can.via.join(', ')}</span>`:''}${blocked&&pxWhyNot(mon.species,mon.types,m.n)?h`<span class="sub bad">Not allowed: ${pxWhyNot(mon.species,mon.types,m.n)}.</span>`:''}</div>`:''}
   </article>`;
 }
 function mvxResults(){

@@ -1465,3 +1465,10 @@ An in-world social network the GM runs. It is called **Chatter** to start (renam
 ## Monster die in the Pokédex (Update 109)
 
 - Each handbook entry in the Pokédex shows the species' **Monster die** (d4 to d12) beside its size and weight, and each form shows its own. Players see it wherever they can already see the entry's stats. Legendaries have no die in the handbook, so theirs is left out. Test: `tests/t_dexdie.js`.
+
+## Limits on a proficiency (Update 110)
+
+- When the Pokédex limits a proficiency ("Punches, no Electric or Ice moves", "Poison, Melee Attacks Only"), the entry spells it out, with type chips for left-out types. The moves it keeps out are named under that list and no longer count as teachable anywhere: the Pokédex, TMs, breeding, the Moves page and NPC move filling. A move another of its proficiencies allows is still fine.
+- A TM and the Moves page say why a move is refused.
+- With `pta-extra.json` version 2 or newer, Martial opens only its own list, because that Pokédex prints Punches and Kicks as separate proficiencies.
+- The left-out types come from `pta-extra.json` version 3 (GM Desk, Handbook data). Test: `tests/t_proflimit.js`.
