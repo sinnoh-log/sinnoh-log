@@ -1,0 +1,30 @@
+/* Update 107: the field guide panel on a Pokédex entry. The site's files are replaced by made-up ones, so no test needs the site. */
+const {open}=require('./lib.js');
+let bad=0;const ok=(n,c,x)=>{if(!c)bad++;console.log((c?'PASS ':'FAIL ')+n+(c||x===undefined?'':' '+JSON.stringify(x)));};
+const ENTRY=`var overviewEntry=[];overviewEntry[393]='Test overview <i>one</i>.<br>Second <img src=x onerror="parent.HACK=1">part.';overviewEntry[25]='Secret text';
+  try{parent.document.title='broken in'}catch(e){} try{parent.HACK=1}catch(e){}`;
+const HAB=`var overviewHabitat=[];overviewHabitat[393]='Test shore.';`;
+(async()=>{
+  const seedFn=S=>{S['trainers/u1'].dx={n393:2,n25:1};S['trainers/u1'].dxv=2;return S;};
+  const {b,p,errs}=await open({tab:'dex',uid:'u1',w:390,h:844,seedFn});
+  let down=true;
+  await p.context().route('https://theworldofpokemon.com/**',r=>down?r.abort():r.fulfill({contentType:'application/javascript',body:/Habitat/.test(r.request().url())?HAB:ENTRY}));
+  const show=async id=>{await p.evaluate(i=>{S.ui.dx.sel=i;render();},id);await p.waitForTimeout(700);
+    return p.evaluate(()=>{const s=document.querySelector('.dxguide');return s&&s.innerText;});};
+  let t=await show(393);
+  ok('when the site cannot be reached the panel says so and offers Retry',/could not be loaded/.test(t)&&/Retry/.test(t),t);
+  down=false;await p.click('[data-act=dx_gretry]');await p.waitForTimeout(900);
+  t=await show(393);
+  ok('the overview and habitat show',/Test overview one\./.test(t)&&/Second part\./.test(t)&&/Test shore\./.test(t),t);
+  ok('the author is credited with a link to the entry',await p.evaluate(()=>{const a=document.querySelector('.dxguide a');return a.href==='https://theworldofpokemon.com/entryPages/entryPage_393.html'&&/noopener/.test(a.rel);})&&/permission/.test(t));
+  ok('the site’s code cannot reach the page and its tags are dropped',await p.evaluate(()=>!window.HACK&&document.title!=='broken in'&&!document.querySelector('.dxguide img')));
+  ok('the page does not scroll sideways on a phone',await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
+  await p.locator('.dxguide').scrollIntoViewIfNeeded();
+  await p.screenshot({path:__dirname+'/out/dexguide.png'});
+  ok('a species with no entry says so',/no entry/.test(await show(1)));
+  await p.evaluate(()=>{S.megaOk=Object.assign({},S.megaOk,{dx_lock:true});});
+  ok('a caught species keeps its field guide when the Pokédex is locked',/Test overview/.test(await show(393)));
+  ok('a species only seen shows none when it is locked',!(await show(25))&&!(await p.evaluate(()=>document.body.innerText.includes('Secret text')||!!DXW.t[25])));
+  ok('no page errors',!errs.length,errs);
+  await b.close();process.exit(bad?1:0);
+})().catch(e=>{console.log('FAILED '+e.stack);process.exit(1);});

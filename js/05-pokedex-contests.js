@@ -461,6 +461,51 @@ function dxGameView(id){
   return h`${g.text?h`<blockquote class="dxquote">${g.text}</blockquote><p class="sub">Pokémon ${dxTitle(g.ver)}${g.genus?' · '+g.genus:''}</p>`:h`<p class="sub">No game entry text was found.</p>`}
     ${g.habitat||g.legendary||g.mythical||g.baby?h`<div class="row">${g.legendary?h`<span class="pill gm">Legendary</span>`:''}${g.mythical?h`<span class="pill gm">Mythical</span>`:''}${g.baby?h`<span class="pill">Baby</span>`:''}${g.habitat?h`<span class="pill">Habitat: ${dxTitle(g.habitat)}</span>`:''}</div>`:''}`;
 }
+/* Update 107: the field guide entry from The World of Pokémon, shown with its author's permission and credited on every entry.
+   The text is read from the author's site when an entry is opened and is never stored in the app or its database.
+   The site only offers it as script files, so they run in a sandboxed frame with no access to this page, the sign-in or
+   the database. The frame sends back text only, and every tag is stripped here before it is shown. */
+const DXWOP='https://theworldofpokemon.com/';
+const DXW={st:'',fr:null,to:0,t:{}};
+const dxGuideText=s=>{
+  const t=String(s||'').slice(0,20000).replace(/<\s*(br|\/p|\/div)[^>]*>/gi,'\n');
+  return (new DOMParser().parseFromString(t,'text/html').body.textContent||'').split(/\n+/).map(x=>x.replace(/\s+/g,' ').trim()).filter(Boolean);
+};
+function dxGuideFail(){clearTimeout(DXW.to);if(DXW.fr)DXW.fr.remove();DXW.fr=null;DXW.st='err';scheduleRender();}
+function dxGuideAsk(id){if(!DXW.t[id]){DXW.t[id]={st:'busy'};DXW.fr.contentWindow.postMessage({dxg:id},'*');}}
+function dxGuideLoad(id){
+  DXW.want=id;
+  if(DXW.st==='ok'){dxGuideAsk(id);return;}
+  if(DXW.st)return;
+  DXW.st='busy';
+  const f=document.createElement('iframe');
+  f.setAttribute('sandbox','allow-scripts');f.setAttribute('referrerpolicy','no-referrer');f.hidden=true;f.title='Field guide loader';
+  f.srcdoc='<!doctype html><meta charset="utf-8"><script src="'+DXWOP+'data/pkmnDBEntry.js"><\/script><script src="'+DXWOP+'data/pkmnDBHabitat.js"><\/script>'+
+    '<script>addEventListener("message",function(e){if(e.source!==parent)return;var i=e.data&&e.data.dxg;if(typeof i!=="number")return;'+
+    'var g=function(a){return String(a&&a[i]||"")};parent.postMessage({dxg:i,o:g(typeof overviewEntry==="undefined"?0:overviewEntry),h:g(typeof overviewHabitat==="undefined"?0:overviewHabitat)},"*")});'+
+    'parent.postMessage({dxg:0,ok:typeof overviewEntry!=="undefined"},"*")<\/script>';
+  DXW.fr=f;DXW.to=setTimeout(dxGuideFail,20000);
+  document.body.appendChild(f);
+}
+addEventListener('message',e=>{
+  const d=e.data;
+  if(!DXW.fr||e.source!==DXW.fr.contentWindow||!d||typeof d.dxg!=='number')return;
+  if(d.dxg===0){
+    if(DXW.st!=='busy')return;
+    if(d.ok!==true){dxGuideFail();return;}
+    clearTimeout(DXW.to);DXW.st='ok';dxGuideAsk(DXW.want);return;
+  }
+  if(!DXW.t[d.dxg]||DXW.t[d.dxg].st!=='busy')return;
+  DXW.t[d.dxg]={st:'ok',o:dxGuideText(d.o),h:dxGuideText(d.h)};
+  scheduleRender();
+});
+function dxGuideView(id){
+  const g=DXW.t[id],link=h`<p class="sub">From <a href="${DXWOP+'entryPages/entryPage_'+id+'.html'}" target="_blank" rel="noopener noreferrer">The World of Pokémon ↗</a>, shown with the author’s permission.</p>`;
+  if(DXW.st==='err')return h`<p class="sub">The field guide could not be loaded. It is read from The World of Pokémon, so it needs an internet connection. <button class="btn sm" data-act="dx_gretry">Retry</button></p>${link}`;
+  if(!g||g.st!=='ok')return h`<p class="sub">Loading the field guide…</p>`;
+  if(!g.o.length&&!g.h.length)return h`<p class="sub">The field guide has no entry for this species.</p>${link}`;
+  return h`${g.o.map(x=>h`<p class="dxgp">${x}</p>`)}${g.h.length?h`<h3 class="dxgh">Habitat</h3>${g.h.map(x=>h`<p class="dxgp">${x}</p>`)}`:''}${link}`;
+}
 
 function dxChip(c,x,cur){
   const v=dxVis(c,x);
@@ -600,7 +645,7 @@ function dxDetail(c){
     return h`${top}<div class="dxhead"><div class="dxartw" aria-hidden="true"></div><div class="dxinfo"><p class="dxno">No. ${dxNo(id)}${DXSINNO.has(id)?' · Sinnoh '+dxNo(DXSINNO.get(id)):''}</p><h2 class="dxname">???</h2>
       <p class="sub">Not met yet. It fills in when the GM marks it as seen or caught.</p></div></div></section>`;
   }
-  if(v>=2){dxLoad(id);if(PTA.idx)ptaWarm(nm);}
+  if(v>=2){dxLoad(id);dxGuideLoad(id);if(PTA.idx)ptaWarm(nm);}
   const fl=dxFormList(id),cf=dxCurForm(id,fl),sy=!!S.ui.dx.sy;
   const srcs=dxArtOf(cf.sid,sy);
   const sinNo=DXSINNO.has(id)?DXSINNO.get(id):0;
@@ -624,6 +669,7 @@ function dxDetail(c){
   }
   return h`${top}${head}</section>
     <section class="panel"><div class="ph"><h2>Game entry</h2></div>${dxGameView(id)}</section>
+    <section class="panel dxguide"><div class="ph"><h2>Field guide</h2></div>${dxGuideView(id)}</section>
     <section class="panel"><div class="ph"><h2>Handbook</h2></div>${dxHandbook(c,id)}</section>
     ${dxLearn(id)}
     <section class="panel"><div class="ph"><h2>Evolution family</h2></div>${dxFamily(c,id)}</section>
@@ -654,6 +700,7 @@ function dxAct(b){
       break;}
     case 'dx_more':x.page++;dxRefresh();break;
     case 'dx_clear':x.q='';x.gen='';x.type='';x.show='all';x.page=1;render();break;
+    case 'dx_gretry':DXW.st='';dxGuideLoad(x.sel);render();break;
     case 'dx_retry':dxLoad(num(d.id),true);render();break;
     case 'dx_mark':{
       if(!S.me.admin||!S.me.canWrite)break;
