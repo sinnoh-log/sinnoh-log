@@ -461,6 +461,10 @@ function dxGameView(id){
   return h`${g.text?h`<blockquote class="dxquote">${g.text}</blockquote><p class="sub">Pokémon ${dxTitle(g.ver)}${g.genus?' · '+g.genus:''}</p>`:h`<p class="sub">No game entry text was found.</p>`}
     ${g.habitat||g.legendary||g.mythical||g.baby?h`<div class="row">${g.legendary?h`<span class="pill gm">Legendary</span>`:''}${g.mythical?h`<span class="pill gm">Mythical</span>`:''}${g.baby?h`<span class="pill">Baby</span>`:''}${g.habitat?h`<span class="pill">Habitat: ${dxTitle(g.habitat)}</span>`:''}</div>`:''}`;
 }
+/* Update 107: a link to the species' page on The World of Pokémon, a fan field guide numbered by National Dex.
+   Its entries are its author's own writing, so the app links to them and never copies or loads their text. */
+const DXWOP='https://theworldofpokemon.com/entryPages/entryPage_';
+const dxGuideLink=id=>h`<div class="row dxwop"><a class="btn sm" href="${DXWOP+id+'.html'}" target="_blank" rel="noopener noreferrer">Read the ${DEXA[id-1]} field guide ↗</a><span class="sub">The World of Pokémon, a fan site · opens in a new tab</span></div>`;
 
 function dxChip(c,x,cur){
   const v=dxVis(c,x);
@@ -623,7 +627,7 @@ function dxDetail(c){
       <section class="panel"><div class="ph"><h2>Evolution family</h2></div>${dxFamily(c,id)}</section>`;
   }
   return h`${top}${head}</section>
-    <section class="panel"><div class="ph"><h2>Game entry</h2></div>${dxGameView(id)}</section>
+    <section class="panel"><div class="ph"><h2>Game entry</h2></div>${dxGameView(id)}${dxGuideLink(id)}</section>
     <section class="panel"><div class="ph"><h2>Handbook</h2></div>${dxHandbook(c,id)}</section>
     ${dxLearn(id)}
     <section class="panel"><div class="ph"><h2>Evolution family</h2></div>${dxFamily(c,id)}</section>
