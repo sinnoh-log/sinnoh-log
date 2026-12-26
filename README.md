@@ -618,7 +618,7 @@ Renaming a ribbon keeps everything trainers have already ticked. Removing a ribb
 
 - The picture, number, types, and the **Seen / Caught** buttons.
 - **Game entry.** The in-game description (the Platinum text where there is one, otherwise the newest) and the genus, such as "Mouse Pokémon". This is read live from PokeAPI's public data on GitHub when you open the entry. It is **not stored** and **needs an internet connection**. If it cannot load, the entry says so and offers **Retry**.
-- **Field guide link.** Under the game entry, a button opens the same species on [The World of Pokémon](https://theworldofpokemon.com/), a fan-written field guide, in a new tab. Its text is the author's own writing, so it is linked and not copied into the app. When the Pokédex is locked, players see it only on species marked caught, like the rest of the full entry. It always opens the base species. (Update 107)
+- **Field guide.** The species' overview and habitat from [The World of Pokémon](https://theworldofpokemon.com/), shown with the author's permission and credited with a link. It is read from that site when you open the entry, is **not stored**, and **needs an internet connection**; if it cannot load, the entry offers **Retry**. When the Pokédex is locked, players see it only on species marked caught. It always describes the base species. (Update 107)
 - **Handbook.** The PTA entry: size, weight, HP and stats, skills, passives, moves, and what it evolves into with the stone or condition. A legendary starts with a banner giving its kind and base capture rate, and its legendary-only passives and moves have a gold tag. This comes from the handbook data you imported (see **Handbook data** above), so it is the same text as in your sheets. A species with several entries (Raichu and its Island form, Meowth's climates, Wormadam's cloaks) shows each. A species the handbook does not list (most legendaries) says so and shows the game stats divided by 15 instead. If you have not imported the handbook yet, that is shown for everything.
 - **Evolution family.** The whole line as a tree. Tap any member to open it. This is the games' evolution line, which can differ from the handbook's wording.
 - **Other forms:** regional forms and Mega Evolutions, when there are any.
@@ -1451,7 +1451,8 @@ An in-world social network the GM runs. It is called **Chatter** to start (renam
 - Fix: a field condition centred on a hidden foe is now named by what the players call it ("around Foe A"); it used to give the foe's real name away.
 - `tests/t_mapwin.js` and `tests/t_mapfx.js` check it.
 
-## Field guide links in the Pokédex (Update 107)
+## Field guide in the Pokédex (Update 107)
 
-- Every Pokédex entry has a **Read the … field guide** button under the game entry. It opens that species on The World of Pokémon, a fan site, in a new tab.
-- The site's text is linked, not copied. Test: `tests/t_dexguide.js`.
+- Every Pokédex entry has a **Field guide** panel with the overview and habitat text from The World of Pokémon, a fan site, used with its author's permission.
+- The text comes from the author's site each time, so no copy is kept here and the author's edits show up. If the site moves or renames its files, the panel says it could not load and the rest of the entry still works.
+- The site's files run in a sandboxed frame that cannot reach the page, the sign-in or the database. Only plain text comes back. Test: `tests/t_dexguide.js`.
