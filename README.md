@@ -1461,3 +1461,7 @@ An in-world social network the GM runs. It is called **Chatter** to start (renam
 
 - Pokédex entries now show **height and weight** beside the types, and the Field guide panel adds **Diet**, **Care**, **Caution** and **Behavior**. Most legendaries have no such notes on the site, and the panel says so.
 - The **Game entry** panel is gone, and the Pokédex no longer reads descriptions from PokeAPI. The "Penguin Pokémon" line under the name now comes from the field guide.
+
+## Monster die in the Pokédex (Update 109)
+
+- Each handbook entry in the Pokédex shows the species' **Monster die** (d4 to d12) beside its size and weight, and each form shows its own. Players see it wherever they can already see the entry's stats. Legendaries have no die in the handbook, so theirs is left out. Test: `tests/t_dexdie.js`.
