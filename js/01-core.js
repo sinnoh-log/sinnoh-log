@@ -757,6 +757,61 @@ function monPic(m){
   if(!srcs.length)return h`<span class="sp-ini" aria-hidden="true">${letter}</span>`;
   return h`<img class="sp" src="${srcs[0]}" data-fb="${srcs.slice(1).join('|')}" data-ini="${letter}" alt="${mName(m)}" width="80" height="80" decoding="async">`;
 }
+/* ----- battle pictures (Update 112): the sharp HOME artwork with its empty edges trimmed off, so a small Pokémon is as easy to see as a big one.
+   The plain sprite shows until the artwork is ready, and stays if it can't be loaded. An upload is shown as it is. ----- */
+const FIG_MAX=256,FIG_RETRY=60000;
+const figCache=new Map();   /* sprite list → {u} once trimmed, {t} when it last failed, or {} while loading */
+function figSrcs(srcs){
+  const out=[];
+  srcs.forEach(u=>{
+    const m=/(?:^|\/)(shiny\/)?(\d+)\.png$/.exec(u);
+    const art=m?SPR_BASE+'other/home/'+(m[1]||'')+m[2]+'.png':'';
+    [art,u].forEach(x=>{if(x&&!out.includes(x)&&!SPR_BAD.has(x))out.push(x);});
+  });
+  return out;
+}
+function figTrim(img){
+  const k=Math.min(1,FIG_MAX/Math.max(img.naturalWidth,img.naturalHeight,1));
+  const w=Math.max(1,Math.round(img.naturalWidth*k)),ht=Math.max(1,Math.round(img.naturalHeight*k));
+  const c=document.createElement('canvas');c.width=w;c.height=ht;
+  const g=c.getContext('2d',{willReadFrequently:true});
+  g.imageSmoothingQuality='high';g.drawImage(img,0,0,w,ht);
+  const d=g.getImageData(0,0,w,ht).data;
+  let x0=w,y0=ht,x1=-1,y1=-1;
+  for(let y=0;y<ht;y++)for(let x=0;x<w;x++)if(d[(y*w+x)*4+3]>16){if(x<x0)x0=x;if(x>x1)x1=x;if(y<y0)y0=y;if(y>y1)y1=y;}
+  if(x1<0)return null;
+  const o=document.createElement('canvas');o.width=x1-x0+1;o.height=y1-y0+1;
+  o.getContext('2d').drawImage(c,x0,y0,o.width,o.height,0,0,o.width,o.height);
+  return new Promise(res=>o.toBlob(b=>res(b?URL.createObjectURL(b):null),'image/png'));
+}
+async function figLoad(key,srcs){
+  figCache.set(key,{});
+  for(const u of figSrcs(srcs)){
+    try{
+      const img=new Image();img.crossOrigin='anonymous';img.src=u;
+      await img.decode();
+      const t=await figTrim(img);
+      if(!t)continue;
+      const pix=!u.includes('/other/home/');
+      figCache.set(key,{u:t,pix});
+      document.querySelectorAll('img[data-fig]').forEach(i=>{
+        if(i.getAttribute('data-fig')!==key)return;
+        i.removeAttribute('data-fb');i.classList.add('fig');i.classList.toggle('pix',pix);i.src=t;
+      });
+      return;
+    }catch(e){/* try the next picture */}
+  }
+  figCache.set(key,{t:Date.now()});
+}
+function monFig(m){
+  const srcs=imgSrc(m.img)?[]:monSprites(m);
+  if(!srcs.length)return monPic(m);
+  const key=srcs[0],f=figCache.get(key);
+  if(!f||(f.t&&Date.now()-f.t>FIG_RETRY))figLoad(key,srcs);
+  const letter=(String(mName(m)||'?').trim().charAt(0)||'?').toUpperCase();
+  if(f&&f.u)return h`<img class="sp fig ${f.pix?'pix':''}" src="${f.u}" data-fig="${key}" data-ini="${letter}" alt="${mName(m)}" width="80" height="80" decoding="sync">`;
+  return h`<img class="sp" src="${srcs[0]}" data-fig="${key}" data-fb="${srcs.slice(1).join('|')}" data-ini="${letter}" alt="${mName(m)}" width="80" height="80" decoding="async">`;
+}
 function monIcon(m){
   const srcs=monSprites(m);
   return srcs.length?h`<img class="sp mi" src="${srcs[0]}" data-fb="${srcs.slice(1).join('|')}" alt="" width="40" height="40" decoding="async">`:h`<span class="mi-ph" aria-hidden="true"></span>`;
