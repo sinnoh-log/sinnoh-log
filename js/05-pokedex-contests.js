@@ -541,7 +541,7 @@ function dxRecView(r,many){
   const lt=legTag(r);
   return h`<div class="dxrec">
     ${many?h`<h3 class="refg">${r.n}</h3>`:''}
-    <div class="row">${chipsOf(r.ty)}<span class="pill">${r.sz||'Medium'}</span><span class="pill">${r.wt||'Medium'}</span></div>
+    <div class="row">${chipsOf(r.ty)}<span class="pill">${r.sz||'Medium'}</span><span class="pill">${r.wt||'Medium'}</span>${dsd?h`<span class="pill" title="Moves written with dM roll this die">Monster die d${dsd}</span>`:''}</div>
     ${dxLegend(r)}
     <div class="dxst">${stats.map(([l,v,m])=>h`<div class="dxs"><span>${l}</span><b>${num(v)}</b>${m?h`<small>${sgn(mod(num(v)))}</small>`:(l==='HP'&&S.me.admin&&hpx(ptaDie(r))!==1?h`<small title="GM only: the Pokédex HP, before the homebrew multiplier">book ${num(r.hp)}</small>`:'')}</div>`)}</div>
     ${sk.length?h`<p><b>Skills</b> ${sk.map(x=>x.n+(x.t?' ('+x.t+')':'')).join(', ')}</p>`:''}
