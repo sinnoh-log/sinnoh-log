@@ -1106,7 +1106,7 @@ function shItemsHtml(){
     const qk=u.sel+'|'+x.k;
     const q0=clamp(Math.floor(num(u.qty[qk]))||1,1,99);
     return h`<div class="spitem ${left===0?'out':''}">
-      <div class="spmain">${itemTile(x.n)}<div><b>${x.n}</b>${x.c?h` <span class="pill">${x.c}</span>`:''}${x.d?h`<p class="sub">${x.d}</p>`:''}</div></div>
+      <div class="spmain">${itemTile(x.n)}<div><b>${x.n}</b>${x.c?h` <span class="pill">${x.c}</span>`:''}${x.d?h`<p class="sub">${x.d}</p>`:''}${bfShop(x.n,shBuyer())}</div></div>
       <div class="spprice ${x.p>have?'poor':''}">${fmtP(x.p)}</div>
       <div class="spleft">${left===Infinity?'':left===0?'Sold out':left+' left'}</div>
       <div class="spbuy"><input type="number" inputmode="numeric" min="1" max="${left===Infinity?99:Math.max(1,Math.min(99,left))}" value="${q0}" data-sq="${qk}" aria-label="How many ${x.n}"><button class="btn primary sm" data-act="sp_buy" data-sid="${u.sel}" data-k="${x.k}" ${left===0?raw('disabled'):''}>Buy</button></div>
