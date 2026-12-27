@@ -414,7 +414,20 @@ async function removeDoc(sc,id){
 
 /* ---------- live subscriptions ---------- */
 let rq=0;
-function scheduleRender(){if(rq)return;rq=requestAnimationFrame(()=>{rq=0;render();});}
+/* a redraw from live data waits while a button is held down: replacing the button mid-press would lose the click (Update 114) */
+let rHeld=false,rWait=false,rHoldT=0;
+function rRelease(){clearTimeout(rHoldT);rHeld=false;if(rWait){rWait=false;scheduleRender();}}
+document.addEventListener('pointerdown',e=>{
+  const t=e.target;
+  if(!t||!t.closest||!t.closest('button,summary,a,[data-act]')||t.closest('#bmview'))return;   /* the battle map has its own drags */
+  rHeld=true;clearTimeout(rHoldT);rHoldT=setTimeout(rRelease,1500);
+},true);
+['pointerup','pointercancel'].forEach(k=>document.addEventListener(k,()=>{if(rHeld)setTimeout(rRelease,0);},true));
+function scheduleRender(){
+  if(rHeld){rWait=true;return;}
+  if(rq)return;
+  rq=requestAnimationFrame(()=>{rq=0;if(rHeld){rWait=true;return;}render();});
+}
 function markReady(){if(!S.ready){S.ready=true;scheduleRender();}}
 function snapMap(snap,sc,keep,prefix){
   const m={};

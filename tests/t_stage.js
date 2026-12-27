@@ -60,8 +60,9 @@ const seedFn=S=>{
   ok(/Call Cora\s+nobody stepped up; most Heart Points/.test(await main()),'nobody has stepped up: the judges would ask Cora, who has the most Heart Points');
   await click(p,{act:'cs_vol',e:'p_u1'});await W(p);
   ok(/Call Mira\s+they stepped up/.test(await main()),'Mira steps up, so she goes ahead of Cora’s Heart Points');
-  await click(p,{act:'cs_next'});await W(p);
-  ok((await C()).cur==='p_u1','Call puts her on');
+  ok(await p.evaluate(()=>/Call Mira/.test(document.querySelector('.cscall').innerText)&&/Stepped up/.test(document.querySelector('.cswait').innerText)),'the Call button is right under the list where she stepped up');
+  await p.locator('.cscall [data-act="cs_next"]').click();await W(p);
+  ok((await C()).cur==='p_u1'&&/Mira is appealing now/.test(await main()),'pressing it puts her on');
   const ap1=await p.evaluate(n=>{S.ui.csa={e:'p_u1',j:'0',m0:n,m1:'',tf:'0',any:'',st:'2',real:false,sum:''};render();const w=csWork(S.contest,'p_u1',S.ui.csa);return {dice:w.dice,kw:w.kw,type:w.type,v1:w.v1,stat:w.stat};},phb[1]);
   ok(ap1.kw==='Good Show!'&&ap1.type==='Beauty'&&ap1.dice===2&&ap1.v1===1&&ap1.stat===2,'Mira’s appeal: Good Show! (1d4) + 1d4 matching Beauty, 2 from the Beauty stat, Voltage 0 → 1');
   t=await main();
@@ -71,11 +72,19 @@ const seedFn=S=>{
   let L=c.log[c.log.length-1];
   ok(L&&L.e==='p_u1'&&L.dice===2&&L.tot===L.sum+2&&c.judges[0].v===1&&c.ents.p_u1.hp===L.tot&&c.ents.p_u1.spent.Beauty===2&&c.cur==='','the GM’s page scores it: '+L.tot+' ♥, Voltage 1, the stat spent, and the next appeal is open');
 
+  // live data arriving while a button is held down must not swallow the click
+  const bx=await p.evaluate(()=>{const b=document.querySelector('.cswait [data-e="p_u3"]');b.scrollIntoView({block:'center',behavior:'instant'});const r=b.getBoundingClientRect();return {x:r.x,y:r.y,width:r.width,height:r.height};});
+  await p.mouse.move(bx.x+bx.width/2,bx.y+bx.height/2);await p.mouse.down();
+  await p.evaluate(()=>scheduleRender());await W(p,250);await p.mouse.up();await W(p);
+  ok(await p.evaluate(()=>csWants(S.contest,'p_u3')),'a redraw in the middle of a press does not lose the click');
+  await p.locator('.cswait [data-e="p_u3"]').click();await W(p);
+  ok(await p.evaluate(()=>!csWants(S.contest,'p_u3')),'Take back undoes it');
+
   // a player's appeal from their own screen
   await p.evaluate(()=>{S.me.admin=false;S.me.id='u3';S.ui.csa={};render();});await W(p);
   ok(await p.evaluate(()=>{const b=[...document.querySelectorAll('.cswait [data-act="cs_vol"]')];return b.length===1&&b[0].dataset.e==='p_u3'&&/I want to go next/.test(b[0].innerText);}),'Cora can step up herself, and only herself');
   await p.evaluate(()=>document.querySelector('.cswait [data-act="cs_vol"]').click());await W(p);
-  ok(await p.evaluate(()=>S.trainers.u3.ctgo.on===1&&/✋ Stepping up/.test(document.querySelector('.cswait').innerText)),'stepping up is saved on her own sheet');
+  ok(await p.evaluate(()=>S.trainers.u3.ctgo.on===1&&/✋ Stepped up/.test(document.querySelector('.cswait').innerText)),'stepping up is saved on her own sheet');
   await p.evaluate(()=>{S.me.admin=true;S.me.id='u1';render();});await W(p);
   ok(/Call Cora\s+they stepped up/.test(await main()),'the GM sees that Cora stepped up');
   await click(p,{act:'cs_next'});await W(p);
