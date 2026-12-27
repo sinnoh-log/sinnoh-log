@@ -127,8 +127,8 @@ const bfChef=uid=>S.ui.bft.chef==null?bfHasFeat(uid,'Palette Pleaser'):S.ui.bft.
 /* who rolls (a GM can pick any trainer) and whose bag the berries come out of ('' = nobody's: they are just added) */
 const bfCook=()=>{const c=S.ui.bft.cook;return S.me.admin?(c&&S.trainers[c]?c:dxUid()):S.me.id;};
 function bfBagOf(){const g=S.ui.bft.bag;return g==null?(S.me.admin?'':S.me.id):S.trainers[g]&&canEditT(g)?g:'';}
-/* whose Pokémon can be fed: everyone's for the GM; a player can only change their own */
-const bfTrainers=()=>S.me.admin?tids():[S.me.id].filter(u=>S.trainers[u]);
+/* whose Pokémon can be fed: everyone's, a player's own first */
+const bfTrainers=()=>tids().sort((a,b)=>(b===S.me.id)-(a===S.me.id));
 /* the treat as it stands: its flavors, value (0 until there is a skill check) and any tie to settle */
 function bfTreat(uid){
   const o=S.ui.bft,a=bfFlavors(o.pick,o.tie),chef=bfChef(uid);
@@ -163,9 +163,9 @@ function bfTreatView(){
     ${missing?h`<p class="sub">Not enough ${missing} in the bag. You can still make the treat; only what is there gets used up.</p>`:''}</section>
   <div class="row sp bfwho"><h3>Who gets it?</h3>${o.undo?h`<button class="btn sm" data-act="bf_undo">Undo</button>`:''}</div>
   ${o.msg?h`<p role="status"><b>${o.msg}</b></p>`:h`<p class="sub">Contest points from treats are permanent, up to 10 in total (12 with Contest Coating).</p>`}
-  ${gm||boxed?h`<div class="row">${gm?h`<label class="fld bffrom"><span class="fl">Show</span><select data-u="bft.to"><option value="">Every trainer’s Pokémon</option>${eats.map(u=>h`<option value="${u}" ${u===o.to?raw('selected'):''}>${tName(S.trainers[u])}’s Pokémon</option>`)}</select></label>`:''}${boxed?h`<label class="row"><input type="checkbox" data-u="bft.box" ${o.box?raw('checked'):''}><span>Boxed Pokémon too (${boxed})</span></label>`:''}</div>`:''}
+  ${eats.length>1||boxed?h`<div class="row">${eats.length>1?h`<label class="fld bffrom"><span class="fl">Show</span><select data-u="bft.to"><option value="">Every trainer’s Pokémon</option>${eats.map(u=>h`<option value="${u}" ${u===o.to?raw('selected'):''}>${tName(S.trainers[u])}’s Pokémon</option>`)}</select></label>`:''}${boxed?h`<label class="row"><input type="checkbox" data-u="bft.box" ${o.box?raw('checked'):''}><span>Boxed Pokémon too (${boxed})</span></label>`:''}</div>`:''}
   ${show.map(u=>{const ms=partyOf(u).concat(o.box?boxOf(u):[]);
-    return h`<div class="bfeat">${gm?h`<b class="bfown">${tName(S.trainers[u])}</b>`:''}${ms.length?ms.map(m=>bfEater(u,m,{f,v,chef,n,ro:!canEditT(u)})):h`<p class="sub">No Pokémon in the party.</p>`}</div>`;})}`;
+    return h`<div class="bfeat">${eats.length>1?h`<b class="bfown">${tName(S.trainers[u])}</b>`:''}${ms.length?ms.map(m=>bfEater(u,m,{f,v,chef,n,ro:!S.me.canWrite})):h`<p class="sub">No Pokémon in the party.</p>`}</div>`;})}`;
 }
 function bfEater(uid,m,x){
   const cs=ctStatsOf(m),cap=bfCap(uid),taste=x.chef?null:bfTaste(m),e=x.v?bfFeed(cs,taste,x.f,x.v,cap):null;
@@ -175,9 +175,9 @@ function bfEater(uid,m,x){
   return h`<article class="bfpk" ${typeVars(m)}><div class="spr">${monFig(m)}</div><div><div class="row"><b>${mName(m)}</b><span class="sub">${[nat?nat[0]:'',m.species].filter(Boolean).join(' ')}${m.species?', ':''}${ctStatTotal(cs)} of ${cap} points</span></div>
     <p>${why}${e&&e.lost?' '+e.lost+' point'+(e.lost>1?'s':'')+' wasted at the limit of '+cap+'.':''}</p>
     <div class="bfst">${BF_K.map(k=>{const ty=BF_FL[k][1],g=e?num(e.g[k]):0;return h`<span class="${g?'up':''}">${bfDot(k)}${ty} <b>${g?cs[ty]+' → '+(cs[ty]+g):cs[ty]}</b></span>`;})}</div></div>
-    ${x.ro?'':h`<button class="btn ${e&&e.got?'primary':''}" data-act="bf_feed" data-uid="${uid}" data-v="${m.id}" ${dis(!(e&&e.got))}>Feed ${mName(m)}</button>`}</article>`;
+    ${x.ro?'':h`<button class="btn ${e&&e.got?'primary':''}" data-act="bf_feed" data-uid="${uid}" data-v="${m.id}" ${dis(S.ui.bft.busy||!(e&&e.got))}>Feed ${mName(m)}</button>`}</article>`;
 }
-function bfAct(b){
+async function bfAct(b){
   const o=S.ui.bft,v=b.dataset.v,cook=bfCook();
   switch(b.dataset.act){
     case 'bf_clear':o.pick=[];o.tie=[];break;
@@ -189,27 +189,34 @@ function bfAct(b){
     case 'bf_roll':{const s=bfSkill(cook,o.skill),e=doRoll(s.name+' (Contest Treat)',s.m,s.tal);if(e){o.roll=String(e.total);renderRoll();}break;}
     case 'bf_feed':{
       const uid=b.dataset.uid,m=getLocal('p',uid+'/'+v),x=bfTreat(cook),from=bfBagOf();
-      if(!canEditT(uid)||!m||!x.v)return;
+      if(!S.me.canWrite||o.busy||!m||!x.v)return;
       const e=bfFeed(ctStatsOf(m),x.chef?null:bfTaste(m),x.f,x.v,bfCap(uid));
       if(!e.got)return;
-      bfPoints(uid,v,e.g,1);
-      const used=[],not=[];o.pick.forEach(n=>(from&&bfBagTake(from,n)?used:not).push(n));
-      o.undo={uid,from,pid:v,g:e.g,used,pick:o.pick,roll:o.roll,tie:o.tie};
+      const pick=o.pick,roll=o.roll,tie=o.tie;
+      if(!await bfPoints(uid,v,e.g,1))break;
+      const used=[],not=[];pick.forEach(n=>(from&&bfBagTake(from,n)?used:not).push(n));
+      o.undo={uid,from,pid:v,g:e.g,used,pick,roll,tie};
       o.msg=mName(m)+' ate it: '+bfAnd(x.f.filter(k=>e.g[k]).map(k=>BF_FL[k][1]+' +'+e.g[k]))+'.'+(from&&not.length?' Not in the bag, so not taken from it: '+bfAnd([...new Set(not)])+'.':'');
       o.pick=[];o.tie=[];o.roll='';break;
     }
     case 'bf_undo':{
       const u=o.undo;
-      if(!u||!canEditT(u.uid))return;
-      if(getLocal('p',u.uid+'/'+u.pid))bfPoints(u.uid,u.pid,u.g,-1);
+      if(!u||o.busy)return;
+      if(getLocal('p',u.uid+'/'+u.pid)&&!await bfPoints(u.uid,u.pid,u.g,-1))break;
       u.used.forEach(n=>bfBagPut(u.from,n));
       Object.assign(o,{pick:u.pick,roll:u.roll,tie:u.tie,undo:null,msg:'Undone.'});break;
     }
   }
   render();
 }
-/* add (or take back) contest points on a sheet */
-function bfPoints(uid,pid,g,by){
-  const id=uid+'/'+pid,cs=ctStatsOf(getLocal('p',id));
-  Object.keys(g).forEach(k=>{if(g[k])edit('p',id,'cs.'+BF_FL[k][1].toLowerCase(),Math.max(0,cs[BF_FL[k][1]]+by*g[k]));});
+/* add (or take back) contest points on a sheet; false if they could not be saved.
+   Another trainer's Pokémon is written straight away and only its contest stats, which is all the database lets a player change there (Update 117) */
+async function bfPoints(uid,pid,g,by){
+  const o=S.ui.bft,id=uid+'/'+pid,cs=ctStatsOf(getLocal('p',id)),patch={};
+  Object.keys(g).forEach(k=>{if(g[k])patch['cs.'+BF_FL[k][1].toLowerCase()]=Math.max(0,cs[BF_FL[k][1]]+by*g[k]);});
+  if(canEditT(uid)){Object.keys(patch).forEach(p=>edit('p',id,p,patch[p]));return true;}
+  o.busy=true;o.msg='Saving…';render();
+  try{await refFor('p',id).update(patch);return true;}
+  catch(e){o.msg=e&&e.code==='permission-denied'?'Feeding another trainer’s Pokémon isn’t switched on yet. The GM needs to publish the new database rule. Nothing was used up.':'That could not be saved, so nothing was used up. Try again.';return false;}
+  finally{o.busy=false;}
 }
