@@ -1495,6 +1495,17 @@ An in-world social network the GM runs. It is called **Chatter** to start (renam
 
 - When new data arrives while a button is held down, the page now waits for the button to come up (1.5 seconds at most) before it redraws. Before this, the redraw replaced the button mid-press and the click was lost, on any page. `scheduleRender` in `js/01-core.js`; test: `tests/t_stage.js`.
 
+## The contest stage view (Update 115)
+
+- **Contests > Live stage** opens with a picture of the contest: the hall's own stage, every contestant's Pokémon, the judges' table and the crowd. It follows the contest by itself. Whoever is appealing gets the spotlight and keeps it, with the Heart Points they won, until the next contestant is called.
+- **Judges:** each face follows that judge's Voltage, from bored at 0 to electrified at 5. Every judge in the judge pack has their own drawing, matched by their key in the pack, and a typed name gets a plain one.
+- **Crowd:** it reacts to the last appeal, or follows the crowd meter in a contest with Audience Participation. At the awards the winner stands under confetti.
+- **GM controls:** **Close the curtain** and **Backdrop** (any of the 17 stages, for a hall you added or a Grand Festival). Undo leaves both alone.
+- **Stage window** opens only the picture and the scores in a window of its own, for a second screen or a TV. **Hide the stage view** hides it on that device only.
+- It shows only what the table may already see: no hidden goals and no Star Points.
+- A map window or stage window left open on the GM's sign-in no longer scores players' appeals as well, so an appeal can't be counted twice.
+- *Where it is kept:* `meta/contest.vcur` (curtain) and `meta/contest.vstg` (backdrop). No rules change. Files: `js/05g-view.js`, `js/05g0-viewart.js`, `art/contest/`. Test: `tests/t_view.js`.
+
 ## Favorite berries, and a treat calculator (Update 116)
 
 - **Nature is a list now.** Picking one on a Pokémon's sheet also sets the stats it raises and lowers. A nature the table made up stays in the list and leaves the stats alone.

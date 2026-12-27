@@ -27,7 +27,7 @@ function csUndoLast(){
   delete prev._u;
   const keys=new Set(Object.keys(prev).concat(Object.keys(C)));
   keys.forEach(k=>{
-    if(k==='on'||k==='id')return;
+    if(k==='on'||k==='id'||k==='vcur'||k==='vstg')return;   /* the curtain and backdrop are not part of the scoring */
     const v=Object.prototype.hasOwnProperty.call(prev,k)?prev[k]:null;
     if(JSON.stringify(v)!==JSON.stringify(C[k]===undefined?null:C[k]))edit('cs','contest',k,v);
   });
