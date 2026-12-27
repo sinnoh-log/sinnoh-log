@@ -1521,3 +1521,11 @@ An in-world social network the GM runs. It is called **Chatter** to start (renam
 
 - Each Pokédex entry shows the species' **Latin name** under its name, and the Field guide panel ends with **Research notes**. Both come from The World of Pokémon, like the rest of the field guide, and are not stored.
 - Both are given once per evolution family, so Piplup, Prinplup and Empoleon share them. About 120 species, mostly legendaries, have neither on the site, and their entries leave them out.
+
+## Battle map packs (Update 119)
+
+- **Battle > Map settings > Saved maps > Import a map pack** adds a file of ready-made maps to the library, each with its picture, grid, walls, rough ground and GM-only markers. A map with the same name is replaced, so a newer pack can be imported over an old one.
+- The library now holds **12 maps** (it was 6).
+- **The picture already shows the terrain:** a new map setting for drawn maps. Painted walls, water and rough ground keep working (movement, attack shapes, line of sight) but are not drawn over the picture. They appear while the GM paints terrain.
+- Packs are kept out of the repository, because they can hold spoilers.
+- *Where it is kept:* `config/bsc_<id>` and `config/bsi_<id>_<n>`, like any saved map, plus `tq` on the map. No rules change. Code: `bmPackImport` in `js/08-battlemap.js`; test: `tests/t_mappack.js`.
