@@ -617,8 +617,9 @@ Renaming a ribbon keeps everything trainers have already ticked. Removing a ribb
 **An entry** has, from top to bottom:
 
 - The picture, number, types, and the **Seen / Caught** buttons.
+- **Latin name**, in italics under the name, from the field guide. (Update 118)
 - **Height and weight**, beside the types, for the base species (wingspan or length where the site gives that instead).
-- **Field guide.** The species' overview, habitat, diet, care, caution and behavior from [The World of Pokémon](https://theworldofpokemon.com/), credited with a link. Diet, care, caution and behavior are written once for the whole evolution family. It is read from that site when you open the entry, is **not stored**, and **needs an internet connection**; if it cannot load, the entry offers **Retry**. When the Pokédex is locked, players see it only on species marked caught. It always describes the base species. (Updates 107 and 108)
+- **Field guide.** The species' overview, habitat, diet, care, caution, behavior and research notes from [The World of Pokémon](https://theworldofpokemon.com/), credited with a link. Diet, care, caution, behavior and research notes are written once for the whole evolution family. It is read from that site when you open the entry, is **not stored**, and **needs an internet connection**; if it cannot load, the entry offers **Retry**. When the Pokédex is locked, players see it only on species marked caught. It always describes the base species. (Updates 107 and 108)
 - **Handbook.** The PTA entry: size, weight, HP and stats, skills, passives, moves, and what it evolves into with the stone or condition. A legendary starts with a banner giving its kind and base capture rate, and its legendary-only passives and moves have a gold tag. This comes from the handbook data you imported (see **Handbook data** above), so it is the same text as in your sheets. A species with several entries (Raichu and its Island form, Meowth's climates, Wormadam's cloaks) shows each. A species the handbook does not list (most legendaries) says so and shows the game stats divided by 15 instead. If you have not imported the handbook yet, that is shown for everything.
 - **Evolution family.** The whole line as a tree. Tap any member to open it. This is the games' evolution line, which can differ from the handbook's wording.
 - **Other forms:** regional forms and Mega Evolutions, when there are any.
@@ -1515,3 +1516,8 @@ An in-world social network the GM runs. It is called **Chatter** to start (renam
 - Table rulings, where the handbook is silent: a treat with a liked and a disliked flavor gets no change; when three or more flavors tie, the maker picks two; near the limit, a two-flavor treat splits the points that are left.
 - The Pokémon page uses the same sharp artwork as the battle map. Uploaded pictures stay as they are.
 - *Where it is kept:* nothing new is stored and no rules change. Code: `js/09m-berries.js`; test: `tests/t_berries.js`.
+
+## Latin names and research notes (Update 118)
+
+- Each Pokédex entry shows the species' **Latin name** under its name, and the Field guide panel ends with **Research notes**. Both come from The World of Pokémon, like the rest of the field guide, and are not stored.
+- Research notes are written once per evolution family. A species without them leaves that part out.
