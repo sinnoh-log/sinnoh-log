@@ -17,7 +17,7 @@ const file=(name,d)=>({name,mimeType:'application/json',buffer:Buffer.from(typeo
   await put(pack([map('Farm'),map('Ruins')]));ok((await lib()).join()==='Farm,Ruins','both maps are in the library');
   ok(await p.evaluate(()=>[...window.__store.keys()].filter(k=>k.startsWith('config/bsi_')).every(k=>window.__store.get(k).d.length<=150000)),'pictures are stored in chunks');
   await put(pack([map('Farm',{ter:['W']})]));ok((await lib()).length===2&&await p.evaluate(()=>Object.values(S.bmLib).find(m=>m.name==='Farm').ter[0]==='W'),'the same name is replaced, not doubled');
-  await put(pack(Array.from({length:11},(_,i)=>map('Extra '+i))));ok((await lib()).length===2,'a pack that does not fit is refused whole');
+  await put(pack(Array.from({length:29},(_,i)=>map('Extra '+i))));ok((await lib()).length===2,'a pack that does not fit is refused whole');
   // use one
   await p.evaluate(async()=>{await bmSceneUse(Object.keys(S.bmLib).find(k=>S.bmLib[k].name==='Ruins'));});await W(p,900);
   const c=await p.evaluate(()=>{const c=bmCfg();return {n:c.name,cols:c.cols,rows:c.rows,src:!!c.src,tq:c.tq,ter:c.ter,wall:bmWalls(c).has('0,0'),mk:Object.values(c.mk)[0]};});
