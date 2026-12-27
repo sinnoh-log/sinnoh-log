@@ -80,7 +80,7 @@ function bfShop(name,uid){
 }
 
 /* ---------- Treats: a view on the Contests page ---------- */
-S.ui.bft=S.ui.bft||{pick:[],src:'bag',fl:'',roll:'',skill:'perform',chef:null,chefF:'S',tie:[],msg:'',undo:null};
+S.ui.bft=S.ui.bft||{pick:[],src:'all',cook:'',bag:null,to:'',box:false,fl:'',roll:'',skill:'perform',chef:null,chefF:'S',tie:[],msg:'',undo:null};
 const BF_MAX=4,BF_SK=['perform','medicine','sleight'];
 const bfHasFeat=(uid,name)=>((S.trainers[uid]||{}).features||[]).some(f=>f&&dexKey(f.name)===dexKey(name));
 /* the most contest points treats can give: 10, or 12 with the Groomer's Contest Coating */
@@ -124,24 +124,30 @@ function bfSkill(uid,key){
   return {name:s[1],m:mod(t.stats&&t.stats[s[2]]),tal:[0,2,5][clamp(num((t.talents||{})[key]),0,2)]};
 }
 const bfChef=uid=>S.ui.bft.chef==null?bfHasFeat(uid,'Palette Pleaser'):S.ui.bft.chef;
+/* who rolls (a GM can pick any trainer) and whose bag the berries come out of ('' = nobody's: they are just added) */
+const bfCook=()=>{const c=S.ui.bft.cook;return S.me.admin?(c&&S.trainers[c]?c:dxUid()):S.me.id;};
+function bfBagOf(){const g=S.ui.bft.bag;return g==null?(S.me.admin?'':S.me.id):S.trainers[g]&&canEditT(g)?g:'';}
+/* whose Pokémon can be fed: everyone's for the GM; a player can only change their own */
+const bfTrainers=()=>S.me.admin?tids():[S.me.id].filter(u=>S.trainers[u]);
 /* the treat as it stands: its flavors, value (0 until there is a skill check) and any tie to settle */
 function bfTreat(uid){
   const o=S.ui.bft,a=bfFlavors(o.pick,o.tie),chef=bfChef(uid);
   return {f:chef&&o.pick.length?[o.chefF]:a.f,tied:chef?[]:a.tied,chef,v:String(o.roll).trim()===''?0:bfValue(o.pick.length,num(o.roll))};
 }
 function bfTreatView(){
-  const uid=dxUid(),t=S.trainers[uid],o=S.ui.bft;
-  const picker=S.me.admin?trainerPicker():'';
-  if(!t)return h`${picker}<p class="sub">Make a trainer sheet first, then you can cook for your Pokémon.</p>`;
-  const {f,tied,chef,v}=bfTreat(uid),c=bfCount(o.pick),n=o.pick.length,bag=bfBag(uid),ro=!canEditT(uid),rolled=v>0,r=num(o.roll);
-  const left=b=>num(bag[b])-o.pick.filter(x=>x===b).length;
-  const list=BF_LIST.filter(b=>(o.src==='all'||bag[b.n]>0)&&(!o.fl||b.f.includes(o.fl)));
+  const uid=bfCook(),t=S.trainers[uid],o=S.ui.bft,gm=S.me.admin;
+  if(!t)return h`<p class="sub">Make a trainer sheet first, then you can cook for your Pokémon.</p>`;
+  const {f,tied,chef,v}=bfTreat(uid),c=bfCount(o.pick),n=o.pick.length,from=bfBagOf(),bag=from?bfBag(from):{},ro=!canEditT(uid),rolled=v>0,r=num(o.roll);
+  const list=BF_LIST.filter(b=>(o.src==='all'||!from||bag[b.n]>0)&&(!o.fl||b.f.includes(o.fl)));
   const seg=(act,cur,xs,label)=>h`<div class="seg" role="group" aria-label="${label}">${xs.map(([k,l])=>h`<button data-act="${act}" data-v="${k}" aria-pressed="${String(cur===k)}">${l}</button>`)}</div>`;
-  return h`${picker}<p class="sub">Combine up to four berries, make a skill check, and see what the treat does for each Pokémon. PokéBlocks, Poffins and other Contest Treats all work the same way.</p>
+  const missing=from?bfAnd([...new Set(o.pick)].filter(b=>o.pick.filter(x=>x===b).length>num(bag[b]))):'';
+  const own=tids().filter(canEditT),eats=bfTrainers(),show=eats.includes(o.to)?[o.to]:eats,boxed=show.reduce((a,u)=>a+boxOf(u).length,0);
+  return h`<p class="sub">Combine up to four berries, make a skill check, and see what the treat does for each Pokémon. PokéBlocks, Poffins and other Contest Treats all work the same way.</p>
   <div class="bftop"><section class="bfbox"><div class="row sp"><h3>Berries in the treat</h3><button class="btn sm" data-act="bf_clear" ${dis(!n)}>Clear</button></div>
     <div class="bfslots">${Array.from({length:BF_MAX},(_,i)=>o.pick[i]?h`<button class="bfslot" data-act="bf_rm" data-v="${i}" aria-label="Take out ${o.pick[i]}">${itemMini(o.pick[i])}<span>${o.pick[i]}</span>${bfDots(bfBerry(o.pick[i]))}</button>`:h`<div class="bfslot none">Empty</div>`)}</div>
     <div class="bfbars">${BF_K.map(k=>h`<div>${BF_FL[k][0]}<u><b class="${'bf'+k}" ${raw('style="width:'+c[k]*25+'%"')}></b></u>${c[k]}</div>`)}</div></section>
   <section class="bfbox"><h3>Skill check</h3>
+    ${gm?h`<label class="fld"><span class="fl">Who is cooking</span><select data-u="bft.cook">${tids().map(u=>h`<option value="${u}" ${u===uid?raw('selected'):''}>${tName(S.trainers[u])}</option>`)}</select></label>`:''}
     <div class="bfroll"><label class="fld"><span class="fl">Skill</span><select data-u="bft.skill">${BF_SK.map(k=>{const s=bfSkill(uid,k);return h`<option value="${k}" ${o.skill===k?raw('selected'):''}>${s.name} (${sgn(s.m+s.tal)})</option>`;})}</select></label>
       <label class="fld"><span class="fl">Result</span><input type="text" inputmode="numeric" maxlength="3" autocomplete="off" data-u="bft.roll" value="${o.roll}"></label>
       ${S.ui.rd.chk?'':h`<button class="btn" data-act="bf_roll" ${dis(ro)}>Roll</button>`}</div>
@@ -150,12 +156,16 @@ function bfTreatView(){
     ${chef?h`<label class="fld"><span class="fl">Change the flavor to</span><select data-u="bft.chefF">${BF_K.map(k=>h`<option value="${k}" ${o.chefF===k?raw('selected'):''}>${BF_FL[k][0]} (${BF_FL[k][1]})</option>`)}</select></label>`:''}
     ${tied.length?h`<div><p class="sub">${tied.length} flavors are tied, and a treat can have two. Pick two:</p><div class="row evchips">${tied.map(k=>h`<button class="btn sm chk" data-act="bf_tie" data-v="${k}" aria-pressed="${String(f.includes(k))}">${BF_FL[k][0]}</button>`)}</div></div>`:''}
     ${!n?h`<p class="sub">Add a berry to see the treat.</p>`:h`<div class="bfres"><span>${rolled?'Value '+v:'Not rolled yet'}</span>${f.map(bfTag)}</div>${rolled?h`<p class="sub">Raises ${bfAnd(f.map(k=>BF_FL[k][1]))} by ${v}${f.length>1?' each':''}. A store charges about ${fmtP(900*v+80)} for a treat like this.</p>`:h`<p class="sub">Roll the skill check, or type its result, to get the treat’s value.</p>`}`}</section></div>
-  <section class="bfbox"><div class="row sp"><h3>Add berries</h3>${seg('bf_src',o.src,[['bag',S.me.admin?tName(t)+'’s bag':'Your bag'],['all','All berries']],'Which berries')}</div>
+  <section class="bfbox"><div class="row sp"><h3>Add berries</h3>${from?seg('bf_src',o.src,[['all','All berries'],['bag','In the bag']],'Which berries'):''}</div>
+    <label class="fld bffrom"><span class="fl">Use up berries from</span><select data-u="bft.bag"><option value="">No bag, just add them</option>${own.map(u=>h`<option value="${u}" ${u===from?raw('selected'):''}>${u===S.me.id?'Your bag':tName(S.trainers[u])+'’s bag'}</option>`)}</select></label>
     <div class="row evchips">${[['','Any flavor']].concat(BF_K.map(k=>[k,BF_FL[k][0]])).map(([k,l])=>h`<button class="btn sm chk bfchip" data-act="bf_fl" data-v="${k}" aria-pressed="${String(o.fl===k)}">${k?bfDot(k):''}${l}</button>`)}</div>
-    ${list.length?h`<div class="bfl">${list.map(b=>h`<button class="bfadd" data-act="bf_add" data-v="${b.n}" ${dis(n>=BF_MAX||(o.src==='bag'&&left(b.n)<1))}>${itemMini(b.n)}<span>${b.n}</span>${o.src==='bag'?h`<span class="sub">×${left(b.n)}</span>`:''}${bfDots(b)}</button>`)}</div>`:h`<p class="sub">${o.fl?'No '+BF_FL[o.fl][0].toLowerCase()+' berries in the bag.':'No berries in the bag. Switch to All berries to plan a treat.'}</p>`}</section>
+    ${list.length?h`<div class="bfl">${list.map(b=>h`<button class="bfadd" data-act="bf_add" data-v="${b.n}" ${dis(n>=BF_MAX)}>${itemMini(b.n)}<span>${b.n}</span>${bag[b.n]?h`<span class="sub">×${bag[b.n]}</span>`:''}${bfDots(b)}</button>`)}</div>`:h`<p class="sub">${o.fl?'No '+BF_FL[o.fl][0].toLowerCase()+' berries in the bag.':'No berries in the bag. Switch to All berries to see every kind.'}</p>`}
+    ${missing?h`<p class="sub">Not enough ${missing} in the bag. You can still make the treat; only what is there gets used up.</p>`:''}</section>
   <div class="row sp bfwho"><h3>Who gets it?</h3>${o.undo?h`<button class="btn sm" data-act="bf_undo">Undo</button>`:''}</div>
-  ${o.msg?h`<p role="status"><b>${o.msg}</b></p>`:h`<p class="sub">Contest points from treats are permanent, up to ${bfCap(uid)} in total.</p>`}
-  ${partyOf(uid).length?h`<div class="bfeat">${partyOf(uid).map(m=>bfEater(uid,m,{f,v,chef,n,ro}))}</div>`:h`<p class="sub">No Pokémon in the party.</p>`}`;
+  ${o.msg?h`<p role="status"><b>${o.msg}</b></p>`:h`<p class="sub">Contest points from treats are permanent, up to 10 in total (12 with Contest Coating).</p>`}
+  ${gm||boxed?h`<div class="row">${gm?h`<label class="fld bffrom"><span class="fl">Show</span><select data-u="bft.to"><option value="">Every trainer’s Pokémon</option>${eats.map(u=>h`<option value="${u}" ${u===o.to?raw('selected'):''}>${tName(S.trainers[u])}’s Pokémon</option>`)}</select></label>`:''}${boxed?h`<label class="row"><input type="checkbox" data-u="bft.box" ${o.box?raw('checked'):''}><span>Boxed Pokémon too (${boxed})</span></label>`:''}</div>`:''}
+  ${show.map(u=>{const ms=partyOf(u).concat(o.box?boxOf(u):[]);
+    return h`<div class="bfeat">${gm?h`<b class="bfown">${tName(S.trainers[u])}</b>`:''}${ms.length?ms.map(m=>bfEater(u,m,{f,v,chef,n,ro:!canEditT(u)})):h`<p class="sub">No Pokémon in the party.</p>`}</div>`;})}`;
 }
 function bfEater(uid,m,x){
   const cs=ctStatsOf(m),cap=bfCap(uid),taste=x.chef?null:bfTaste(m),e=x.v?bfFeed(cs,taste,x.f,x.v,cap):null;
@@ -165,34 +175,34 @@ function bfEater(uid,m,x){
   return h`<article class="bfpk" ${typeVars(m)}><div class="spr">${monFig(m)}</div><div><div class="row"><b>${mName(m)}</b><span class="sub">${[nat?nat[0]:'',m.species].filter(Boolean).join(' ')}${m.species?', ':''}${ctStatTotal(cs)} of ${cap} points</span></div>
     <p>${why}${e&&e.lost?' '+e.lost+' point'+(e.lost>1?'s':'')+' wasted at the limit of '+cap+'.':''}</p>
     <div class="bfst">${BF_K.map(k=>{const ty=BF_FL[k][1],g=e?num(e.g[k]):0;return h`<span class="${g?'up':''}">${bfDot(k)}${ty} <b>${g?cs[ty]+' → '+(cs[ty]+g):cs[ty]}</b></span>`;})}</div></div>
-    ${x.ro?'':h`<button class="btn ${e&&e.got?'primary':''}" data-act="bf_feed" data-v="${m.id}" ${dis(!(e&&e.got))}>Feed ${mName(m)}</button>`}</article>`;
+    ${x.ro?'':h`<button class="btn ${e&&e.got?'primary':''}" data-act="bf_feed" data-uid="${uid}" data-v="${m.id}" ${dis(!(e&&e.got))}>Feed ${mName(m)}</button>`}</article>`;
 }
 function bfAct(b){
-  const o=S.ui.bft,v=b.dataset.v,uid=dxUid();
+  const o=S.ui.bft,v=b.dataset.v,cook=bfCook();
   switch(b.dataset.act){
     case 'bf_clear':o.pick=[];o.tie=[];break;
     case 'bf_rm':o.pick.splice(num(v),1);break;
     case 'bf_add':if(o.pick.length<BF_MAX&&bfBerry(v)){o.pick.push(v);o.msg='';}break;
     case 'bf_src':o.src=v==='all'?'all':'bag';break;
     case 'bf_fl':o.fl=BF_FL[v]?v:'';break;
-    case 'bf_tie':{const f=bfTreat(uid).f;if(!f.includes(v))o.tie=[f[1],v];break;}
-    case 'bf_roll':{const s=bfSkill(uid,o.skill),e=doRoll(s.name+' (Contest Treat)',s.m,s.tal);if(e){o.roll=String(e.total);renderRoll();}break;}
+    case 'bf_tie':{const f=bfTreat(cook).f;if(!f.includes(v))o.tie=[f[1],v];break;}
+    case 'bf_roll':{const s=bfSkill(cook,o.skill),e=doRoll(s.name+' (Contest Treat)',s.m,s.tal);if(e){o.roll=String(e.total);renderRoll();}break;}
     case 'bf_feed':{
-      const m=getLocal('p',uid+'/'+v),x=bfTreat(uid);
+      const uid=b.dataset.uid,m=getLocal('p',uid+'/'+v),x=bfTreat(cook),from=bfBagOf();
       if(!canEditT(uid)||!m||!x.v)return;
       const e=bfFeed(ctStatsOf(m),x.chef?null:bfTaste(m),x.f,x.v,bfCap(uid));
       if(!e.got)return;
       bfPoints(uid,v,e.g,1);
-      const used=[],not=[];o.pick.forEach(n=>(bfBagTake(uid,n)?used:not).push(n));
-      o.undo={uid,pid:v,g:e.g,used,pick:o.pick,roll:o.roll,tie:o.tie};
-      o.msg=mName(m)+' ate it: '+bfAnd(x.f.filter(k=>e.g[k]).map(k=>BF_FL[k][1]+' +'+e.g[k]))+'.'+(not.length?' Not in the bag, so not taken from it: '+bfAnd([...new Set(not)])+'.':'');
+      const used=[],not=[];o.pick.forEach(n=>(from&&bfBagTake(from,n)?used:not).push(n));
+      o.undo={uid,from,pid:v,g:e.g,used,pick:o.pick,roll:o.roll,tie:o.tie};
+      o.msg=mName(m)+' ate it: '+bfAnd(x.f.filter(k=>e.g[k]).map(k=>BF_FL[k][1]+' +'+e.g[k]))+'.'+(from&&not.length?' Not in the bag, so not taken from it: '+bfAnd([...new Set(not)])+'.':'');
       o.pick=[];o.tie=[];o.roll='';break;
     }
     case 'bf_undo':{
       const u=o.undo;
       if(!u||!canEditT(u.uid))return;
       if(getLocal('p',u.uid+'/'+u.pid))bfPoints(u.uid,u.pid,u.g,-1);
-      u.used.forEach(n=>bfBagPut(u.uid,n));
+      u.used.forEach(n=>bfBagPut(u.from,n));
       Object.assign(o,{pick:u.pick,roll:u.roll,tie:u.tie,undo:null,msg:'Undone.'});break;
     }
   }
