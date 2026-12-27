@@ -110,7 +110,8 @@ function csOrderHtml(C,gm){
     ${gone.length?h`<p class="sub">Round ${R} so far:</p>${csOrderChips(C,gone)}`:''}
     ${wait.length?h`<p class="sub">Still to appeal:</p><ul class="csord cswait">${wait.map(e=>{
       const E=C.ents[e],w=csWants(C,e),mine=gm||(!S.me.admin&&E.k==='pc'&&canEditT(E.u));
-      return h`<li class="${w?'vol':''}"><b>${E.name}</b><span class="sub">♥ ${num(E.hp)}${gm?' · Speed '+csSpeed(C,e):''}</span>${mine?h`<button class="btn sm ${w?'primary':'ghost'}" data-act="cs_vol" data-e="${e}" aria-pressed="${String(w)}">${w?'✋ Stepping up':gm?'Wants to go':'I want to go next'}</button>`:w?h`<span class="pill good">✋ Stepping up</span>`:''}</li>`;})}</ul>`:''}${nxt}</div>`;
+      return h`<li class="${w?'vol':''}"><b>${E.name}</b><span class="sub">♥ ${num(E.hp)}${gm?' · Speed '+csSpeed(C,e):''}</span>${w?h`<span class="pill good">✋ Stepped up</span>`:''}${mine?h`<button class="btn sm ${w?'ghost':''}" data-act="cs_vol" data-e="${e}">${w?'Take back':gm?'Wants to go':'I want to go next'}</button>`:''}</li>`;})}</ul>
+    ${C.cur&&C.ents[C.cur]?h`<p class="sub">${C.ents[C.cur].name} is appealing now. The next one is called after that.</p>`:gm?h`<div class="row cscall">${csCallBtn(C)}</div>`:h`<p class="sub">Waiting for the GM to call the next appeal.</p>`}`:''}${nxt}</div>`;
 }
 /* ----- the crowd meter (Audience Participation), with the GM's nudges; the excitement bar was taken out at Marquise's ask ----- */
 function csHypeHtml(C,gm){

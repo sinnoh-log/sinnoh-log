@@ -1486,7 +1486,11 @@ An in-world social network the GM runs. It is called **Chatter** to start (renam
 ## Contest turn order follows the handbook (Update 113)
 
 - There is no fixed order in a round (Player's Handbook p. 154). Contestants appeal as they step up. If several want to go at once, the fastest Pokémon goes first. If nobody does, the judges ask whoever has the most Heart Points, with Speed breaking ties. Before this, rounds 2 to 5 always ran from most Heart Points to fewest, and round 1 in entry order.
-- **Stepping up:** under **Turn order**, a player presses **I want to go next** on their own screen, and the GM presses **Wants to go** for an NPC (or a player). Pressing again takes it back. Anyone who isn't picked stays stepped up for the rest of the round.
-- **Calling:** between appeals the GM gets one **Call** button that names who the rule picks and why. **Goes now** still calls anyone.
+- **Stepping up:** under **Turn order**, a player presses **I want to go next** on their own screen, and the GM presses **Wants to go** for an NPC (or a player). **Take back** undoes it. Anyone who isn't picked stays stepped up for the rest of the round.
+- **Calling:** stepping up only marks who wants to go; the appeal starts when the GM presses **Call**. That button names who the rule picks and why, and sits both at the top of the stage and under the list in **Turn order** (Update 114). **Goes now** still calls anyone.
 - **Scrambler:** the next round's order is random and everyone must follow it, so stepping up and **Goes now** are off for that round.
 - *Where it is kept:* `trainers/<uid>.ctgo` for players, `meta/contest.vol` for NPCs, `meta/contest.so` for a scrambled round. No rules change. Tests: `tests/t_stage.js`, `tests/t_panel.js`.
+
+## Clicks that land while the page updates (Update 114)
+
+- When new data arrives while a button is held down, the page now waits for the button to come up (1.5 seconds at most) before it redraws. Before this, the redraw replaced the button mid-press and the click was lost, on any page. `scheduleRender` in `js/01-core.js`; test: `tests/t_stage.js`.
