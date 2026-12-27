@@ -1849,6 +1849,7 @@ function footer(){
 function mainHtml(){
   if(S.noDb)return emptyState('This tracker needs a signed-in view','Open it from your claude.ai link while signed in. The shared table is stored with the page, so it cannot load anywhere else.');
   if(!S.ready)return h`<p class="loading">OPENING THE TABLE…</p>`;
+  if(S.mapWin==='s')return csvWinHtml();
   if(S.mapWin)return bmWinHtml();
   const views={cal:calTab,overview:overviewTab,journal:journalTab,timeline:timelineTab,people:peopleTab,leads:leadsTab,map:mapTab,place:placeTab,trainer:trainerTab,pokemon:pokemonTab,dex:dexTab,battle:battleTab,moves:mvxTab,contest:ctTab,rank:rkTab,sig:sigTab,feed:snTab,shop:shopTab,dash:dashTab,gm:gmTab,npc:npcTab,account:accountTab};
   let tab=S.tab;
@@ -2084,6 +2085,7 @@ function act(b,e){
   if(d.act&&d.act.indexOf('bdb_')===0){bdbAct(b);return;}
   if(d.act==='rd_sw'){S.ui.rd[d.k]=d.v==='1';render();return;}
   if(d.act&&d.act.indexOf('cs_')===0){csAct(b);return;}
+  if(d.act&&d.act.indexOf('csv_')===0){csvAct(d);return;}
   if(d.act&&d.act.indexOf('tm_')===0){tmAct(b);return;}
   if(d.act&&d.act.indexOf('br_')===0){brAct(b);return;}
   if(d.act&&d.act.indexOf('eg_')===0){egAct(b);return;}
