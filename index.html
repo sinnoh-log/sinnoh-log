@@ -1988,6 +1988,43 @@ input,select,textarea{border-radius:9px}
 .brow>.btmoves{padding:0 12px 12px}
 .trfeats{display:flex;flex-direction:column;gap:6px;padding:0 12px 12px}
 .qninv{margin-top:8px}
+/* ===== Update 116: favorite flavors and Contest Treats ===== */
+.spr.big .sp.fig{position:absolute;inset:7%;width:86%;height:86%}
+.bfS{background:#C23B32}.bfD{background:#2F66C8}.bfW{background:#B8337C}.bfB{background:#2B7A3B}.bfO{background:#B35309}
+.bfd{display:inline-block;width:9px;height:9px;border-radius:50%;flex:none}
+.bfds{display:inline-flex;gap:4px;align-items:center}
+.bffood{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,270px),1fr));gap:12px 22px;padding:12px;border:2px solid var(--line);border-radius:10px;background:var(--panel)}
+.bffood h3{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:0 0 8px;font:700 15px var(--f-display)}
+.bffood p{margin:0}.bffood .bfw,.bff{grid-column:1/-1}
+.bfl{display:flex;flex-wrap:wrap;gap:6px;margin:0;padding:0;list-style:none}.bfl+.bfl{margin-top:6px}
+.bfl li,.bfadd{display:inline-flex;align-items:center;gap:6px;min-height:38px;padding:2px 9px 2px 3px;border:1px solid var(--line);border-radius:8px;font:600 13px var(--f-body)}
+.bfadd{appearance:none;background:var(--raised);color:var(--ink);cursor:pointer}.bfadd:disabled{opacity:.45;cursor:default}
+.bfl .sp.it,.bfslot .sp.it{margin:0}
+.bff{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;justify-content:space-between}.bff p{flex:1 1 300px}
+.bff .bfkey{flex:1 1 100%;display:flex;flex-wrap:wrap;gap:4px 14px}.bfkey span{display:inline-flex;align-items:center;gap:5px}
+.pill.bfr.like{color:var(--good);border-color:currentColor}.pill.bfr.no{color:var(--accent);border-color:currentColor}.pill.bfr{white-space:normal}
+.spmain p.bfshop{display:flex;flex-wrap:wrap;gap:4px 8px;align-items:center;margin-top:4px}
+.bfbox h3,.bfwho h3{margin:0;font:700 16px var(--f-display)}
+.bftop{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:12px}
+.bfbox{display:grid;gap:10px;align-content:start;min-width:0;padding:12px;border:2px solid var(--line);border-radius:10px;background:var(--panel)}
+.bfbox p{margin:0}.bfbox>*{min-width:0}.bfbox .seg{margin:0}
+.bfslots{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.bfslot{appearance:none;display:grid;justify-items:center;align-content:center;gap:4px;min-height:86px;padding:6px 2px;border:2px solid var(--line);border-radius:10px;background:var(--raised);color:var(--ink);font:600 13px var(--f-body);cursor:pointer}
+.bfslot.none{border-style:dashed;background:none;color:var(--muted);cursor:default}.bfslot .sp.it{width:42px;height:42px}
+.bfbars{display:grid;gap:5px}.bfbars div{display:grid;grid-template-columns:52px minmax(0,1fr) 16px;gap:8px;align-items:center;font:600 13px var(--f-body)}
+.bfbars u{display:block;height:10px;border-radius:5px;background:var(--line-soft)}.bfbars b{display:block;height:100%;border-radius:5px}
+.bfroll{display:grid;grid-template-columns:minmax(0,1fr) 84px auto;gap:8px;align-items:end}.bfroll .btn{min-height:40px}
+.bftiers{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.bftiers div{border:2px solid var(--line);border-radius:8px;padding:5px 8px;font:600 13px var(--f-body);color:var(--muted)}
+.bftiers b{display:block;font:700 20px var(--f-display);color:var(--ink)}.bftiers .on{border-color:var(--accent);background:var(--accent-soft)}
+.bfres{display:flex;flex-wrap:wrap;gap:6px 12px;align-items:center;font:700 22px var(--f-display)}.bfres .ct{font-size:14px}
+.btn.bfchip{display:inline-flex;flex-direction:row;align-items:center;gap:6px}
+.bfeat{display:grid;gap:8px}
+.bfpk{display:grid;grid-template-columns:72px minmax(0,1fr) auto;gap:6px 14px;align-items:center;border:2px solid var(--line);border-radius:10px;padding:10px;background:var(--panel)}
+.bfpk>*{min-width:0}.bfpk p{margin:3px 0 0}.bfpk .spr{width:72px;height:72px}.bfpk .spr .sp{width:62px;height:62px}
+.bfst{display:flex;flex-wrap:wrap;gap:4px 12px;margin-top:6px;font:600 13px var(--f-body);color:var(--muted)}
+.bfst span{display:inline-flex;align-items:center;gap:4px}.bfst b{color:var(--ink)}.bfst .up b{color:var(--good)}
+@media (max-width:560px){.bfpk{grid-template-columns:60px minmax(0,1fr)}.bfpk .spr{width:60px;height:60px}.bfpk .spr .sp{width:52px;height:52px}.bfpk .btn{grid-column:1/-1}}
 </style>
 <script>try{var __t=localStorage.getItem('stl.theme');if(__t==='light'||__t==='dark')document.documentElement.setAttribute('data-theme',__t);}catch(e){}</script>
 <div class="dev"><div class="dev-top" aria-hidden="true"><span>SINNOH · TRAINER GEAR</span><span class="dev-on"><i></i>ONLINE</span></div><div class="dev-frame"><div class="shell" id="shell">
@@ -2026,11 +2063,11 @@ input,select,textarea{border-radius:9px}
 <!-- The app, in load order. These files share one scope; keep the order. -->
 <script src="js/01-core.js?v=2026-12-26-call"></script>
 <script src="js/02-species.js?v=2026-11-30-bmap2"></script>
-<script src="js/03-rolls.js?v=2026-11-30-bmap2"></script>
+<script src="js/03-rolls.js?v=2026-12-27-berry"></script>
 <script src="js/04-battle.js?v=2026-12-26-figs"></script>
 <script src="js/04b-battle-helper.js?v=2026-11-30-bmap2"></script>
 <script src="js/04c-format.js?v=2026-12-26-figs"></script>
-<script src="js/05-pokedex-contests.js?v=2026-12-26-nblock"></script>
+<script src="js/05-pokedex-contests.js?v=2026-12-27-berry"></script>
 <script src="js/05b-stage.js?v=2026-12-27-view"></script>
 <script src="js/05c-shows.js?v=2026-11-30-bmap2"></script>
 <script src="js/05d-judges.js?v=2026-11-30-bmap2"></script>
@@ -2038,13 +2075,13 @@ input,select,textarea{border-radius:9px}
 <script src="js/05f-entrants.js?v=2026-12-12-pick"></script>
 <script src="js/05g0-viewart.js?v=2026-12-27-view"></script>
 <script src="js/05g-view.js?v=2026-12-27-view"></script>
-<script src="js/06-world.js?v=2026-11-30-bmap2"></script>
+<script src="js/06-world.js?v=2026-12-27-berry"></script>
 <script src="js/07-npc.js?v=2026-11-30-bmap2"></script>
 <script src="js/07b-quick-npc.js?v=2026-11-30-bmap2"></script>
 <script src="js/08-battlemap.js?v=2026-12-27-view"></script>
 <script src="js/08b-battlemap-more.js?v=2026-11-30-bmap2"></script>
 <script src="js/09a0-badgeart.js?v=2026-12-25-pins"></script>
-<script src="js/09-sheets.js?v=2026-12-25-pinboats"></script>
+<script src="js/09-sheets.js?v=2026-12-27-berry"></script>
 <script src="js/09b-road.js?v=2026-12-25-boats"></script>
 <script src="js/09c-growth.js?v=2026-11-30-bmap2"></script>
 <script src="js/09d-dash.js?v=2026-11-30-bmap2"></script>
@@ -2052,10 +2089,11 @@ input,select,textarea{border-radius:9px}
 <script src="js/09f-timeline.js?v=2026-11-30-bmap2"></script>
 <script src="js/09h-egg-art.js?v=2026-12-10-eggart"></script>
 <script src="js/09g-eggs.js?v=2026-12-20-noloop"></script>
+<script src="js/09m-berries.js?v=2026-12-27-berry"></script>
 <script src="js/09i-clocks.js?v=2026-12-11-clocks"></script>
 <script src="js/09j-rkmake.js?v=2026-12-12-rkmake"></script>
 <script src="js/09k0-ballart.js?v=2026-12-25-bun"></script>
 <script src="js/09k-sig.js?v=2026-12-25-bun"></script>
 <script src="js/09l-feed.js?v=2026-12-20-noloop"></script>
-<script src="js/10-calendar-main.js?v=2026-12-27-view"></script>
+<script src="js/10-calendar-main.js?v=2026-12-27-berry"></script>
 </body></html>

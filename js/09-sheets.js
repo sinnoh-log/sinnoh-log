@@ -453,15 +453,16 @@ function monRead(uid,m,ro){
   const cs=ctStatsOf(m),ctot=ctStatTotal(cs);
   const itOpen=!ro&&!!S.ui.open['it'+key];
   return h`<div class="mb rd">
-    <div class="rdtop"><div class="spr big">${monPic(m)}</div>
+    <div class="rdtop"><div class="spr big">${monFig(m)}</div>
       <div class="rdtx">${rdFacts([['Species',m.species],['Gender',m.gender],['Size',[m.size,m.weight].filter(Boolean).join(', ')],['Monster die',m.die],['Nature',natureTxt(m)],['Poké Ball',m.ball],['Got it',m.caught]])||h`<p class="sub">Nothing filled in yet.</p>`}${hbNote(m.die,monDie(m))?h`<p class="sub hbn">${hbNote(m.die,monDie(m))}</p>`:''}</div>
       ${ro?'':edBtn(key)}</div>
+    ${bfPanel(m)}
     <div class="stats">${hpTile('p',id,m.hp,ro)}${tiles}</div>
     <div class="lcd acc"><span>Attack ${sgn(mod(effStat(m,'atk')))}</span><span>Sp. Attack ${sgn(mod(effStat(m,'spa')))}</span><span>Effect ${sgn(mod(effStat(m,'spe')))}</span></div>
     <div class="rdsec"><span class="fl">Status</span>${ro?h`<span>${m.status||'None'}</span>`:afflChips('p',id,'status',m.status,false,'')}${afflNotes(m.status)}</div>
     <div class="stgbox"><div class="row sp"><span class="fl">Combat stages</span>${STATS.some(s=>stg(m,s[0]))?'':h`<span class="sub">none right now</span>`}</div>${stagePanel('p',id,'stages',m,ro,'')}</div>
     ${megaPanel(uid,m,ro)}
-    <div class="rdsec rditem"><span class="fl">Held item</span>${itOpen?h`${fText('Held item','p',id,'item',m,{list:'dl-items'})}<button class="btn sm" data-act="toggle" data-key="${'it'+key}">Done</button>`:h`<span class="rdval">${m.item?h`${itemMini(m.item)}${m.item}`:'None'}</span>${ro?'':h`<button class="btn sm ghost" data-act="toggle" data-key="${'it'+key}">Change</button>`}`}</div>
+    <div class="rdsec rditem"><span class="fl">Held item</span>${itOpen?h`${fText('Held item','p',id,'item',m,{list:'dl-items'})}<button class="btn sm" data-act="toggle" data-key="${'it'+key}">Done</button>`:h`<span class="rdval">${m.item?h`${itemMini(m.item)}${m.item}`:'None'}</span>${ro?'':h`<button class="btn sm ghost" data-act="toggle" data-key="${'it'+key}">Change</button>`}${bfHeld(m)}`}</div>
     ${String(m.skills||'').trim()?h`<div class="rdsec"><span class="fl">Skills</span><span>${m.skills}</span></div>`:''}
     <div class="list"><div class="ph"><h2>Moves</h2><span class="sub">${mv.length?'Tap a move to read its effect.':''}</span></div>
       ${mv.length?mv.map((x,i)=>mvRead('p',id,'moves.'+i,hbMove(x,monDie(m)),ro,'mx'+key+'#'+i,ro||x.kind==='Style'||!String(x.name||'').trim()?'':h`<div class="row mvroll"><button class="btn sm ${S.ui.mr.key===mrKey(uid,m.id,i)?'primary':''}" data-act="b_mopen" data-uid="${uid}" data-pid="${m.id}" data-i="${i}" aria-expanded="${String(S.ui.mr.key===mrKey(uid,m.id,i))}">Roll ${x.name}</button></div>${moveForm(uid,m.id,i,x)}`)):h`<p class="sub">No moves listed yet.${ro?'':' Use Edit details to add them.'}</p>`}</div>
@@ -505,10 +506,10 @@ function moveRow(id,m,x,i,ro){
 /* the five contest stats: written on the sheet, spent in the Appeal helper on the Contests page */
 function csPanel(id,m,ro){
   const cs=ctStatsOf(m);
-  const tot=ctStatTotal(cs);
-  return h`<div class="list cspanel"><div class="ph"><h2>Contest stats</h2><span class="pill ${tot>10?'wary':''}">${tot} of 10</span></div>
+  const tot=ctStatTotal(cs),cap=bfCap(id.split('/')[0]);
+  return h`<div class="list cspanel"><div class="ph"><h2>Contest stats</h2><span class="pill ${tot>cap?'wary':''}">${tot} of ${cap}</span></div>
     <div class="csgrid">${CT_TYPES.map(t=>h`<label class="fld cs"><span class="fl">${ctChip(t)}</span><input type="number" inputmode="numeric" aria-label="${t} contest stat" ${bd('p',id,'cs.'+t.toLowerCase())} value="${cs[t]}" ${attr('data-min',0)} ${attr('data-max',30)} ${dis(ro)}></label>`)}</div>
-    <p class="sub">${tot>10?'That is more than the 10 points the handbook allows. Only scarves can push the total past 10. ':''}Points from Poffins and PokéBlocks. In a contest they can be spent on a move of the matching type; the Appeal helper on the Contests page keeps count.</p>
+    <p class="sub">${tot>cap?'That is more than the '+cap+' points the handbook allows. Only scarves can push the total past '+cap+'. ':''}Points from Poffins and PokéBlocks (Contests page, Treats). In a contest they can be spent on a move of the matching type; the Appeal helper on the Contests page keeps count.</p>
   </div>`;
 }
 
@@ -527,7 +528,7 @@ function monBody(uid,m,ro,pos,len){
   const L=clamp(num(gl.loyalty),0,5);
   return h`<div class="mb">
     ${edBar('p'+id,'Editing '+mName(m))}
-    <div class="idrow"><div class="idimg sq"><div class="spr big">${monPic(m)}</div>${imgPicker('p',id,'img',m,320,320,50000,ro)}</div>
+    <div class="idrow"><div class="idimg sq"><div class="spr big">${monFig(m)}</div>${imgPicker('p',id,'img',m,320,320,50000,ro)}</div>
     <div class="fgrid">
       ${fText('Nickname','p',id,'nick',m,{ro})}
       ${fText('Species','p',id,'species',m,{ro,list:'dl-species'})}
@@ -540,12 +541,13 @@ function monBody(uid,m,ro,pos,len){
       ${fSel('Monster die','p',id,'die',m,DICE,{ro,blank:'Not set'})}
       ${(()=>{const r=ro?null:evoRecOf(m),hd=r?ptaDie(r):'';return hd&&hd!==m.die?h`<div class="fld"><span class="fl">Handbook die</span><button class="btn sm" data-act="p_die" data-id="${id}" data-v="${hd}">Use ${hd}</button></div>`:'';})()}
       ${fText('Held item','p',id,'item',m,{ro,list:'dl-items'})}
-      ${fText('Nature','p',id,'natureName',m,{ro})}
+      ${bfNatField(id,m)}
       ${fSel('Nature raises','p',id,'up',m,STAT_OPTS,{ro,blank:'None'})}
       ${fSel('Nature lowers','p',id,'down',m,STAT_OPTS,{ro,blank:'None'})}
       ${fText('Status','p',id,'status',m,{ro,list:'dl-status'})}
       ${fText('Poké Ball','p',id,'ball',m,{ro,list:'dl-balls'})}
       ${fText('Where or how you got it','p',id,'caught',m,{ro,list:'dl-places',cls:'wide'})}
+      <div class="wide">${bfPanel(m)}</div>
       ${ro?'':fillHint(uid,m)}
     </div></div>
     <div class="stats">${hpTile('p',id,m.hp,ro)}${tiles}</div>
@@ -582,7 +584,7 @@ function monCard(uid,m,ro,pos,len){
   const epop=S.ui.evoPop&&S.ui.evoPop.pid===m.id&&S.ui.evoPop.uid===uid;
   return h`<article class="mon ${open?'open':''} ${mon?'mega':''} ${pop?'megapop':''} ${epop?'evopop':''}" ${typeVars(m)}>
     <div class="mh">
-      <div class="mt"><div class="spr">${monPic(m)}</div><div class="mtx"><h3>${mName(m)}</h3>
+      <div class="mt"><div class="spr">${monFig(m)}</div><div class="mtx"><h3>${mName(m)}</h3>
         <p class="sub">${[m.nick&&spLabel?spLabel:'',m.ball||(m.cball&&m.cball.h)?h`${sigBallMini(m)}${m.ball||'Custom ball'}`:'',m.item?h`${itemMini(m.item)}holding ${m.item}`:''].filter(x=>x!=='').map((b,i)=>h`${i?' · ':''}${b}`)}</p>
         <div class="types">${typeChips(m)}${genPill(m.gender)}${m.shiny===true?h`<span class="pill shiny"><span aria-hidden="true">✦</span> Shiny</span>`:''}${mon?h`<span class="pill mega">Mega</span>`:''}${m.status?h`<span class="pill status">${m.status}</span>`:''}${stgPills(m)}${loy!==null?h`<span class="pill gm">Loyalty ${loy}</span>`:''}</div></div>
         <button class="btn sm" data-act="toggle" data-key="${key}" aria-expanded="${String(open)}">${open?'Close':'Open'}</button></div>

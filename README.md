@@ -1505,3 +1505,13 @@ An in-world social network the GM runs. It is called **Chatter** to start (renam
 - It shows only what the table may already see: no hidden goals and no Star Points.
 - A map window or stage window left open on the GM's sign-in no longer scores players' appeals as well, so an appeal can't be counted twice.
 - *Where it is kept:* `meta/contest.vcur` (curtain) and `meta/contest.vstg` (backdrop). No rules change. Files: `js/05g-view.js`, `js/05g0-viewart.js`, `art/contest/`. Test: `tests/t_view.js`.
+
+## Favorite berries, and a treat calculator (Update 116)
+
+- **Nature is a list now.** Picking one on a Pokémon's sheet also sets the stats it raises and lowers. A nature the table made up stays in the list and leaves the stats alone.
+- **Likes and dislikes:** the sheet shows the flavor the nature likes and the one it dislikes (Player's Handbook p. 111), with the matching berries. Common berries come first; a button shows the rarer ones. A berry with both flavors is left out. A Mint changes stats, not taste, so the flavors follow the nature's name.
+- **Held berries and the Shop:** a note beside a held berry says if the Pokémon likes it, and each berry in the Shop names who in the buyer's party likes or dislikes it.
+- **Contests > Treats:** pick up to four berries, roll or type a Perform, Medicine or Sleight of Hand check, and see the treat's flavor and value and what each party Pokémon would gain (p. 170). **Feed** writes the contest points and takes the berries out of the bag; **Undo** puts the last one back. *Palette Pleaser* and *Contest Coating* on the trainer's sheet are picked up.
+- Table rulings, where the handbook is silent: a treat with a liked and a disliked flavor gets no change; when three or more flavors tie, the maker picks two; near the limit, a two-flavor treat splits the points that are left.
+- The Pokémon page uses the same sharp artwork as the battle map. Uploaded pictures stay as they are.
+- *Where it is kept:* nothing new is stored and no rules change. Code: `js/09m-berries.js`; test: `tests/t_berries.js`.

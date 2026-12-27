@@ -2092,6 +2092,7 @@ function act(b,e){
   if(d.act&&d.act.indexOf('fac_')===0){facAct(b);return;}
   if(d.act&&d.act.indexOf('sig_')===0){sigAct(b);return;}
   if(d.act&&d.act.indexOf('sn_')===0){snAct(b);return;}   /* Update 91: the social feed */   /* Update 90: custom balls and seals */
+  if(d.act&&d.act.indexOf('bf_')===0){bfAct(b);return;}   /* Update 116: Contest Treats */
   if(d.act==='zn_load'){znLoad();return;}
   if(d.act&&d.act.indexOf('fg_')===0){fgAct(b);return;}
   if(d.act==='ag_roll'){S.ui.agRoll=1+Math.floor(Math.random()*20);render();return;}
@@ -2411,6 +2412,7 @@ function onBound(t){
   if(sc==='t'&&path==='cls')edit('t',id,'adv','');
   if(sc==='t'&&/^items\.\d+\.name$/.test(path)){liveItemIcon(t);liveKeyLine(t,id);}
   if(sc==='p'&&/^mega\.(?!auto)/.test(path))edit(sc,id,'mega.auto',false);
+  if(sc==='p'&&path==='natureName')bfNatPicked(id,v);
   if(sc==='gb'&&/^foes\.[^.]+\./.test(path))foePublish(path.split('.')[1]);
   if(sc==='gt'&&path==='cls')edit('gt',id,'adv','');
   if(sc==='gt'&&/^items\.\d+\.name$/.test(path)){liveItemIcon(t);liveKeyLine(t,id,NTS()[id]);}

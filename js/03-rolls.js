@@ -762,7 +762,7 @@ function doRoll(label,m,tal){
     logRoll(e);
     S.ui.rd.cv='';
     render();
-    return;
+    return e;
   }
   const r1=rollOnce();
   let pick=r1,note='';
@@ -775,6 +775,7 @@ function doRoll(label,m,tal){
   const total=pick.base+m+tal;
   const e=chkEntry(label,total,'d20 '+pick.txt+' = '+pick.base+' + mod '+m+(tal?' + talent '+tal:'')+note);
   logRoll(e);
+  return e;
 }
 
 /* ---------- Combat reference: a short reminder, on the Battle page, of what afflictions, stages and field conditions do ----------
