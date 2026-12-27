@@ -483,7 +483,8 @@ function dexTab(){
 
 /* ----- one entry ----- */
 /* Updates 107 and 108: the field guide entry from The World of Pokémon, credited on every entry.
-   Diet, care, caution and behavior are written once per evolution family (overviewResearchLink gives the family's page).
+   Diet, care, caution, behavior and research notes are written once per evolution family (overviewResearchLink gives the family's page).
+   The Latin name is the family's too, as on the site: its per-species list has slips (Flaaffy and Bellossom are swapped).
    The text is read from the author's site when an entry is opened and is never stored in the app or its database.
    The site only offers it as script files, so they run in a sandboxed frame with no access to this page, the sign-in or
    the database. The frame sends back text only, and every tag is stripped here before it is shown. */
@@ -493,7 +494,7 @@ const dxGuideText=s=>{
   const t=String(s||'').slice(0,20000).replace(/<\s*(br|\/p|\/div)[^>]*>/gi,'\n');
   return (new DOMParser().parseFromString(t,'text/html').body.textContent||'').split(/\n+/).map(x=>x.replace(/\s+/g,' ').trim()).filter(Boolean);
 };
-const DXWFILES=['OverviewText','data/pkmnDBEntry','data/pkmnDBHabitat','data/pkmnDBDiet','data/pkmnDBCare','data/pkmnDBCaution'];
+const DXWFILES=['OverviewText','data/pkmnDBEntry','data/pkmnDBHabitat','data/pkmnDBDiet','data/pkmnDBCare','data/pkmnDBCaution','data/pkmnDBNotes'];
 /* runs inside the sandboxed frame, where the site's own lists are globals; nothing from this page is in reach */
 function dxGuideFrame(){
   const has=n=>{try{return (0,eval)('typeof '+n)!=='undefined';}catch(e){return false;}};
@@ -504,7 +505,7 @@ function dxGuideFrame(){
     const k=parseInt(get('overviewResearchLink',i),10)||0;
     let b='';try{if(k&&has('behaviorFormatter'))b=String((0,eval)('behaviorFormatter')(k));}catch(x){}
     parent.postMessage({dxg:i,o:get('overviewEntry',i),h:get('overviewHabitat',i),
-      d:k?get('overviewDiet',k):'',c:k?get('overviewCare',k):'',w:k?get('overviewCaution',k):'',b,
+      d:k?get('overviewDiet',k):'',c:k?get('overviewCare',k):'',w:k?get('overviewCaution',k):'',b,r:k?get('overviewResearch',k):'',sn:[k?get('overviewSN',k):'',get('overviewSN',i)],
       nk:get('overviewNickname',i),ht:[get('overviewHtType',i),get('overviewHtImp',i),get('overviewHtMet',i)],wt:[get('overviewWtImp',i),get('overviewWtMet',i)]},'*');
   });
   parent.postMessage({dxg:0,ok:has('overviewEntry')},'*');
@@ -536,7 +537,7 @@ addEventListener('message',e=>{
   const nt=x=>{const l=dxGuideText(x);return /[a-z]/.test(l.join(''))?l:[];},one=x=>dxGuideText(x).join(' ').slice(0,80);
   const H=(Array.isArray(d.ht)?d.ht:[]).map(one),W=(Array.isArray(d.wt)?d.wt:[]).map(one);
   DXW.t[d.dxg]={st:'ok',o:nt(d.o),h:dxGuideText(d.h),d:nt(d.d),c:nt(d.c),w:nt(d.w),
-    b:nt(String(d.b||'').replace(/<font size=2>.*?<\/font>/gi,'')),nk:one(d.nk),
+    b:nt(String(d.b||'').replace(/<font size=2>.*?<\/font>/gi,'')),nk:one(d.nk),r:nt(d.r),sn:(Array.isArray(d.sn)?d.sn:[]).map(one).find(x=>/[a-z]/.test(x))||'',
     ht:H[1]?[{Ws:'Wingspan',Lt:'Length'}[H[0]]||'Height',H[1]+(H[2]?' ('+H[2]+' m)':'')]:null,
     wt:W[0]?(/^[\d.,]+$/.test(W[0])?W[0]+' lbs'+(W[1]?' ('+W[1]+' kg)':''):W[0]+' lbs'+(W[1]?' · '+W[1]+' kg':'')):''};
   scheduleRender();
@@ -546,7 +547,7 @@ function dxGuideView(id){
   if(DXW.st==='err')return h`<p class="sub">The field guide could not be loaded. It is read from The World of Pokémon, so it needs an internet connection. <button class="btn sm" data-act="dx_gretry">Retry</button></p>${link}`;
   if(!g||g.st!=='ok')return h`<p class="sub">Loading the field guide…</p>`;
   const sec=(t,l)=>l.length?h`<h3 class="dxgh">${t}</h3>${l.map(x=>h`<p class="dxgp">${x}</p>`)}`:'';
-  const all=[['Overview',g.o],['Habitat',g.h],['Diet',g.d],['Care',g.c],['Caution',g.w],['Behavior',g.b]];
+  const all=[['Overview',g.o],['Habitat',g.h],['Diet',g.d],['Care',g.c],['Caution',g.w],['Behavior',g.b],['Research notes',g.r]];
   if(!all.some(x=>x[1].length))return h`<p class="sub">The field guide has no entry for this species.</p>${link}`;
   return h`${all.map(([t,l])=>sec(t,l))}${g.d.length||g.c.length||g.w.length?'':h`<p class="sub">The field guide has no diet, care or caution notes for this species yet.</p>`}${link}`;
 }
@@ -700,6 +701,7 @@ function dxDetail(c){
       <div class="dxinfo">
         <p class="dxno">No. ${dxNo(id)}${sinNo?' · Sinnoh '+dxNo(sinNo):''} · Gen ${DXGEN[gi][0]} (${DXGEN[gi][1]})</p>
         <h2 class="dxname">${nm}</h2>
+        ${g&&g.sn?h`<p class="dxsn2"><i lang="la">${g.sn}</i></p>`:''}
         ${g&&g.nk?h`<p class="sub">${g.nk} Pokémon</p>`:''}
         <div class="types">${chipsOf(cf.types)}</div>
         ${g&&(g.ht||g.wt)?h`<p class="dxhw">${cf.k==='b'?'':'Base form: '}${g.ht?h`${g.ht[0]} <b>${g.ht[1]}</b>`:''}${g.ht&&g.wt?' · ':''}${g.wt?h`Weight <b>${g.wt}</b>`:''}</p>`:''}
