@@ -12,8 +12,9 @@ const mv=i=>({name:phb[i],freq:'At-Will',kind:'Physical',range:'Melee',type:'Wat
 const seedFn=S=>{
   S['trainers/u1/pokemon/p1'].moves=[mv(1),mv(0),mv(6)];
   S['trainers/u1/pokemon/p1'].cs={beauty:3};
+  S['trainers/u1/pokemon/p1'].base={atk:5,def:5,spa:5,spd:5,spe:9};
   S['trainers/u3']=Object.assign(S['trainers/u3'],{noCon:false});
-  S['trainers/u3/pokemon/c1']={species:'Cherubi',nick:'',types:['Grass'],slot:'party',order:1,createdAt:1,hp:{cur:24,max:24},moves:[mv(6),mv(11)]};
+  S['trainers/u3/pokemon/c1']={species:'Cherubi',nick:'',types:['Grass'],slot:'party',order:1,createdAt:1,hp:{cur:24,max:24},base:{atk:3,def:3,spa:3,spd:3,spe:3},moves:[mv(6),mv(11)]};
   S['gm/nt_r1']={name:'Rosa Vint',cat:'rival',order:1,team:[{id:'a',sp:'Altaria',ty:['Dragon','Flying'],hp:{cur:30,max:30},base:{atk:5,def:5,spa:5,spd:5,spe:7},mv:[{name:phb[16],type:'Dragon'},{name:phb[21],type:'Flying'}],ps:[],sh:{}}]};
   S['meta/conditions']={date:'2026-07-14',rkcb:{seed:7,n:20,wk:2}};
   return S;};
@@ -55,7 +56,12 @@ const seedFn=S=>{
   // round 1
   await click(p,{act:'cs_start'});await W(p);
   c=await C();
-  ok(c.stage==='appeal'&&c.round===1&&c.cur===c.eord[0]&&c.order.join()===c.eord.join(),'the appeals start: round 1 in entry order, '+c.ents[c.cur].name+' first');
+  ok(c.stage==='appeal'&&c.round===1&&!c.cur&&c.order.length===0,'the appeals start: nobody is called until someone steps up');
+  ok(/Call Cora\s+nobody stepped up; most Heart Points/.test(await main()),'nobody has stepped up: the judges would ask Cora, who has the most Heart Points');
+  await click(p,{act:'cs_vol',e:'p_u1'});await W(p);
+  ok(/Call Mira\s+they stepped up/.test(await main()),'Mira steps up, so she goes ahead of Cora’s Heart Points');
+  await click(p,{act:'cs_next'});await W(p);
+  ok((await C()).cur==='p_u1','Call puts her on');
   const ap1=await p.evaluate(n=>{S.ui.csa={e:'p_u1',j:'0',m0:n,m1:'',tf:'0',any:'',st:'2',real:false,sum:''};render();const w=csWork(S.contest,'p_u1',S.ui.csa);return {dice:w.dice,kw:w.kw,type:w.type,v1:w.v1,stat:w.stat};},phb[1]);
   ok(ap1.kw==='Good Show!'&&ap1.type==='Beauty'&&ap1.dice===2&&ap1.v1===1&&ap1.stat===2,'Mira’s appeal: Good Show! (1d4) + 1d4 matching Beauty, 2 from the Beauty stat, Voltage 0 → 1');
   t=await main();
@@ -63,10 +69,17 @@ const seedFn=S=>{
   await click(p,{act:'cs_go',e:'p_u1'});await W(p);
   c=await C();
   let L=c.log[c.log.length-1];
-  ok(L&&L.e==='p_u1'&&L.dice===2&&L.tot===L.sum+2&&c.judges[0].v===1&&c.ents.p_u1.hp===L.tot&&c.ents.p_u1.spent.Beauty===2&&c.cur==='p_u3','the GM’s page scores it: '+L.tot+' ♥, Voltage 1, the stat spent, and Cora is next');
+  ok(L&&L.e==='p_u1'&&L.dice===2&&L.tot===L.sum+2&&c.judges[0].v===1&&c.ents.p_u1.hp===L.tot&&c.ents.p_u1.spent.Beauty===2&&c.cur==='','the GM’s page scores it: '+L.tot+' ♥, Voltage 1, the stat spent, and the next appeal is open');
 
   // a player's appeal from their own screen
-  await p.evaluate(n=>{S.me.admin=false;S.me.id='u3';S.ui.csa={};render();},phb[6]);await W(p);
+  await p.evaluate(()=>{S.me.admin=false;S.me.id='u3';S.ui.csa={};render();});await W(p);
+  ok(await p.evaluate(()=>{const b=[...document.querySelectorAll('.cswait [data-act="cs_vol"]')];return b.length===1&&b[0].dataset.e==='p_u3'&&/I want to go next/.test(b[0].innerText);}),'Cora can step up herself, and only herself');
+  await p.evaluate(()=>document.querySelector('.cswait [data-act="cs_vol"]').click());await W(p);
+  ok(await p.evaluate(()=>S.trainers.u3.ctgo.on===1&&/✋ Stepping up/.test(document.querySelector('.cswait').innerText)),'stepping up is saved on her own sheet');
+  await p.evaluate(()=>{S.me.admin=true;S.me.id='u1';render();});await W(p);
+  ok(/Call Cora\s+they stepped up/.test(await main()),'the GM sees that Cora stepped up');
+  await click(p,{act:'cs_next'});await W(p);
+  await p.evaluate(()=>{S.me.admin=false;S.me.id='u3';S.ui.csa={};render();});await W(p);
   t=await main();
   ok(/Make the appeal/.test(t)&&!/Most Heart Points with Beauty/.test(t)&&/Most appeals made/.test(t),'Cora sees her own appeal form, the revealed goal, and none of the hidden ones');
   await p.evaluate(n=>{S.ui.csa.m0=n;S.ui.csa.j='1';},phb[6]);
@@ -77,10 +90,12 @@ const seedFn=S=>{
   await p.evaluate(()=>{S.me.admin=true;S.me.id='u1';render();});await W(p,800);
   c=await C();
   L=c.log[c.log.length-1];
-  ok(L&&L.e==='p_u3'&&L.by==='pc'&&num0(L.j)===1&&c.cur===c.order[2],'the GM’s page scores Cora’s appeal by itself ('+(L&&L.tot)+' ♥ to '+(c.judges[1]||{}).n+')');
+  ok(L&&L.e==='p_u3'&&L.by==='pc'&&num0(L.j)===1&&c.cur==='','the GM’s page scores Cora’s appeal by itself ('+(L&&L.tot)+' ♥ to '+(c.judges[1]||{}).n+')');
 
   // an NPC, with real dice typed
-  const ne=c.cur;
+  await click(p,{act:'cs_next'});await W(p);
+  const ne=(await C()).cur;
+  ok(ne===c.eord[2],'with one contestant left, Call brings on Rosa');
   const nw=await p.evaluate(([e,n])=>{S.ui.csa={e,j:'1',m0:n,m1:'',tf:'0',any:'',st:'',real:true,sum:'99'};render();return csWork(S.contest,e,S.ui.csa).dice;},[ne,phb[16]]);
   await click(p,{act:'cs_go',e:ne});await W(p);
   ok(await p.evaluate(()=>S.contest.log.length)===2,'a typed total the dice cannot make is refused');
@@ -99,12 +114,36 @@ const seedFn=S=>{
   await p.evaluate(([e,n])=>{S.ui.csa={e,j:'0',m0:n,m1:'',tf:'0',any:'',st:'',real:false,sum:''};},[ne,phb[16]]);
   await click(p,{act:'cs_go',e:ne});await W(p);
 
-  // round 2: order by Heart Points, a repeated move earns nothing
+  // round 2: the handbook's order (p. 154), and a repeated move earns nothing
   await click(p,{act:'cs_round'});await W(p);
   c=await C();
-  const byHp=c.eord.slice().sort((a,z)=>c.ents[z].hp-c.ents[a].hp);
-  const hps=c.order.map(e=>c.ents[e].hp);
-  ok(c.round===2&&hps.every((v,i)=>i===0||hps[i-1]>=v)&&c.order[0]&&c.ents[c.order[0]].hp===c.ents[byHp[0]].hp&&c.done.length===0,'round 2 goes in order of Heart Points ('+hps.join(', ')+')');
+  ok(c.round===2&&!c.cur&&c.done.length===0,'round 2 opens with nobody called');
+  const next=()=>p.evaluate(()=>csNextUp(S.contest));
+  const setHp=o=>p.evaluate(o=>{const E=JSON.parse(JSON.stringify(S.contest.ents));Object.keys(o).forEach(e=>{E[e].hp=o[e];});edit('cs','contest','ents',E);},o);
+  const keep=Object.fromEntries(c.eord.map(e=>[e,c.ents[e].hp]));
+  const sp=await p.evaluate(()=>Object.fromEntries(S.contest.eord.map(e=>[e,csSpeed(S.contest,e)])));
+  const bySp=c.eord.slice().sort((a,z)=>sp[z]-sp[a]),fast=bySp[0],mid=bySp[1],slow=bySp[2];
+  ok(sp[fast]>sp[mid]&&sp[mid]>sp[slow],'the three Pokémon have different Speeds ('+bySp.map(e=>sp[e]).join(', ')+')');
+  await setHp({[fast]:1,[mid]:5,[slow]:30});
+  let n=await next();
+  ok(n.e===slow&&n.why==='hearts','nobody steps up: the most Heart Points is asked, even with the slowest Pokémon');
+  await setHp({[fast]:1,[mid]:30,[slow]:30});
+  ok((await next()).e===mid,'a tie in Heart Points goes to the higher Speed');
+  await click(p,{act:'cs_vol',e:fast});await click(p,{act:'cs_vol',e:slow});await W(p);
+  n=await next();
+  ok(n.e===fast&&n.why==='speed','two step up: the faster Pokémon goes first, though it has the fewest Heart Points');
+  await click(p,{act:'cs_vol',e:fast});await W(p);
+  n=await next();
+  ok(n.e===slow&&n.why==='only','taking it back leaves the other volunteer');
+  await click(p,{act:'cs_vol',e:slow});await setHp(keep);await W(p);
+
+  // a Scrambler: next round is random and must be followed
+  const scr=await p.evaluate(()=>{const was=JSON.parse(JSON.stringify(S.contest));edit('cs','contest','scr',1);csStartRound(3);render();
+    const C=S.contest,o={so:C.so,scr:C.scr,cur:C.cur,order:C.order.slice(),n:C.eord.length,now:document.querySelectorAll('[data-act="cs_now"],[data-act="cs_vol"]').length};
+    csAct({dataset:{act:'cs_skip'}});o.next=S.contest.cur;csStartRound(4);o.after=[S.contest.so,S.contest.cur];
+    S.csUndo.pop();Object.keys(S.contest).forEach(k=>{if(k!=='on'&&k!=='id')edit('cs','contest',k,was[k]===undefined?null:was[k]);});render();return o;});
+  ok(scr.so===1&&scr.scr===0&&scr.order.length===scr.n&&new Set(scr.order).size===scr.n&&scr.cur===scr.order[0]&&scr.next===scr.order[1],'after a Scrambler everyone follows the random order');
+  ok(scr.now===0&&scr.after[0]===0&&scr.after[1]==='','nobody can step up or jump in that round, and the round after is open again');
   await p.evaluate(()=>{edit('cs','contest','cur','p_u1');});
   await p.evaluate(n=>{S.ui.csa={e:'p_u1',j:'0',m0:n,m1:'',tf:'0',any:'',st:'',real:false,sum:''};},phb[1]);
   await click(p,{act:'cs_go',e:'p_u1'});await W(p);
@@ -119,7 +158,7 @@ const seedFn=S=>{
   c=await C();
   L=c.log[c.log.length-1];
   ok(el.v1===5&&L.rs===1&&c.judges[0].el===true&&el.parts.some(x=>/reaches 5/.test(x.why)),'reaching 5 Voltage Electrifies the judge and adds 3d4');
-  const x2=await p.evaluate(()=>{const w=csWork(S.contest,S.contest.order.find(e=>e!=='p_u3'&&e!=='p_u1'),{j:0,m0:S.contest.ents[S.contest.order.find(e=>e!=='p_u3'&&e!=='p_u1')].mons[0].mv[0].n});return w.x2;});
+  const x2=await p.evaluate(()=>{const w=csWork(S.contest,S.contest.eord.find(e=>e!=='p_u3'&&e!=='p_u1'),{j:0,m0:S.contest.ents[S.contest.eord.find(e=>e!=='p_u3'&&e!=='p_u1')].mons[0].mv[0].n});return w.x2;});
   ok(x2===true,'later appeals to an Electrified judge double');
 
   // the variations, worked on a small made-up contest
@@ -147,7 +186,7 @@ const seedFn=S=>{
   for(let r=0;r<40;r++){
     const s=await p.evaluate(()=>({round:S.contest.round,cur:S.contest.cur,all:(S.contest.done||[]).length>=S.contest.eord.length}));
     if(s.round>=5&&s.all)break;
-    if(s.all)await click(p,{act:'cs_round'});else await click(p,{act:'cs_skip'});
+    if(s.all)await click(p,{act:'cs_round'});else{if(!s.cur)await click(p,{act:'cs_next'});await click(p,{act:'cs_skip'});}
     await W(p,250);
   }
   ok(await p.evaluate(()=>S.contest.round===5),'five rounds');

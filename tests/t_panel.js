@@ -30,7 +30,7 @@ const seedFn=S=>{
   await click(p,{act:'cs_open'});await W(p,700);
   let t=await main();
   ok(/Scoreboard/i.test(t)&&/R1/.test(t)&&/R5/.test(t)&&/★ now/.test(t)&&/Leading/.test(t),'the GM sees a scoreboard with a column per round, ★ now and Leading');
-  ok(/Turn order/i.test(t)&&/entry order/.test(t),'the turn order says round 1 goes in entry order');
+  ok(/Turn order/i.test(t)&&/in any order as they step up/.test(t),'the turn order gives the handbook’s rule');
   ok(!/Crowd excitement/i.test(t)&&/Crowd/.test(t)&&/0\/10/.test(t),'no excitement bar; the Audience Participation crowd meter shows');
   ok(/GM panel/.test(t)&&/Player view/.test(t)&&/Start the appeals/.test(t),'the GM panel and Player view switch, and the round controls at the top');
 
@@ -64,10 +64,8 @@ const seedFn=S=>{
   ok(live.stars.p_u1>=3&&(live.lead.p_u1||[]).some(l=>/Beauty moves/.test(l.t)),'★ now: Mira leads '+live.stars.p_u1+' goals, Most Heart Points with Beauty moves among them');
   t=await main();
 
-  // next round's order, as it stands
-  const pre=await p.evaluate(()=>csOrderFor(S.contest,2));
-  t=await main();
-  ok(/Round 2, as the scores stand now/.test(t),'the turn order previews round 2');
+  // who has gone and who is still to go
+  ok(/Round 1 so far/.test(t)&&/Still to appeal/.test(t)&&await p.evaluate(()=>document.querySelectorAll('.cswait li').length===2),'the turn order shows Mira done and two still to appeal');
 
   // the GM nudges a judge and the crowd; Undo names each
   ok(await p.evaluate(()=>document.querySelectorAll('.judge [data-act="cs_pv"]').length===6),'each judge’s card has − and + for the GM');
@@ -85,11 +83,10 @@ const seedFn=S=>{
   ok(await p.evaluate(c=>S.contest.crowd===c,cr0),'and Undo takes it back');
 
   // the others appeal (skip), then the next round, and Undo the round start
-  await click(p,{act:'cs_skip'});await W(p,250);await click(p,{act:'cs_skip'});await W(p,250);
-  const exp=await p.evaluate(()=>csOrderFor(S.contest,2));
+  for(let i=0;i<2;i++){await click(p,{act:'cs_next'});await W(p,250);await click(p,{act:'cs_skip'});await W(p,250);}
   await click(p,{act:'cs_round'});await W(p);
   c=await C();
-  ok(c.round===2&&c.order.join()===exp.join(),'round 2 starts in the order the preview showed');
+  ok(c.round===2&&!c.cur&&c.done.length===0,'round 2 starts open, with nobody called');
   t=await main();
   ok(/Undo: starting round 2/.test(t),'Undo names the round start');
   await click(p,{act:'cs_undo'});await W(p);
@@ -132,10 +129,11 @@ const seedFn=S=>{
   for(let i=2;i<=7;i++){await p.evaluate(i=>{S.ui.cs.nnt='r'+i;},i);await click(p,{act:'cs_npcadd'});await W(p,300);}
   await click(p,{act:'cs_open'});await W(p,700);
   await click(p,{act:'cs_start'});await W(p);
-  const n8=await p.evaluate(()=>({e:S.contest.eord.length,rows:document.querySelectorAll('.cssbt tbody tr').length,ord:document.querySelectorAll('.csord li').length}));
-  ok(n8.e===8&&n8.rows===8&&n8.ord===16,'eight contestants: eight scoreboard rows, and eight in this round’s and next round’s order ('+JSON.stringify(n8)+')');
+  const n8=await p.evaluate(()=>({e:S.contest.eord.length,rows:document.querySelectorAll('.cssbt tbody tr').length,ord:document.querySelectorAll('.cswait li').length}));
+  ok(n8.e===8&&n8.rows===8&&n8.ord===8,'eight contestants: eight scoreboard rows, and eight still to appeal ('+JSON.stringify(n8)+')');
   if(process.env.SHOT){
-    for(let i=0;i<3;i++){await p.evaluate(()=>{const e=S.contest.cur,E=S.contest.ents[e];S.ui.csa={e,j:String(Math.floor(Math.random()*3)),m0:csMonMoves(E,0)[0].n,m1:'',tf:'0',any:'',st:'',real:false,sum:''};});await p.evaluate(()=>document.querySelector('[data-act="cs_go"]').click());await W(p);}
+    for(let i=0;i<3;i++){await click(p,{act:'cs_next'});await W(p);await p.evaluate(()=>{const e=S.contest.cur,E=S.contest.ents[e];S.ui.csa={e,j:String(Math.floor(Math.random()*3)),m0:csMonMoves(E,0)[0].n,m1:'',tf:'0',any:'',st:'',real:false,sum:''};});await p.evaluate(()=>document.querySelector('[data-act="cs_go"]').click());await W(p);}
+    await p.evaluate(()=>S.contest.eord.filter(e=>S.contest.done.indexOf(e)<0).slice(0,2).forEach(e=>csAct({dataset:{act:'cs_vol',e}})));
     await p.setViewportSize({width:1280,height:2200});await W(p);await p.screenshot({path:process.env.SHOT,fullPage:false});
   }
   ok(errs.length===0,'no page errors ('+errs.slice(0,3).join(' | ')+')');
