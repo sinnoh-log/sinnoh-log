@@ -1520,4 +1520,4 @@ An in-world social network the GM runs. It is called **Chatter** to start (renam
 ## Latin names and research notes (Update 118)
 
 - Each Pokédex entry shows the species' **Latin name** under its name, and the Field guide panel ends with **Research notes**. Both come from The World of Pokémon, like the rest of the field guide, and are not stored.
-- Research notes are written once per evolution family. A species without them leaves that part out.
+- Both are given once per evolution family, so Piplup, Prinplup and Empoleon share them. About 120 species, mostly legendaries, have neither on the site, and their entries leave them out.

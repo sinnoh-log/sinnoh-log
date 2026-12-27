@@ -3,7 +3,7 @@ const {open}=require('./lib.js');
 let bad=0;const ok=(n,c,x)=>{if(!c)bad++;console.log((c?'PASS ':'FAIL ')+n+(c||x===undefined?'':' '+JSON.stringify(x)));};
 const FILES={
   OverviewText:`var overviewResearchLink=[];overviewResearchLink[393]='393';overviewResearchLink[394]='393';overviewResearchLink[144]='';
-    var overviewSN=[];overviewSN[393]='Testus birdus';overviewSN[144]='ARTICUNO';
+    var overviewSN=[];overviewSN[393]='Testus birdus';overviewSN[394]='Wrongus slipus';overviewSN[144]='ARTICUNO';
     var overviewNickname=[];overviewNickname[393]='Testbird';
     var overviewHtType=[],overviewHtImp=[],overviewHtMet=[],overviewWtImp=[],overviewWtMet=[];
     overviewHtType[393]='Ht';overviewHtImp[393]='9′09″';overviewHtMet[393]='9.9';overviewWtImp[393]='88.8';overviewWtMet[393]='7.7';

@@ -483,7 +483,8 @@ function dexTab(){
 
 /* ----- one entry ----- */
 /* Updates 107 and 108: the field guide entry from The World of Pokémon, credited on every entry.
-   Diet, care, caution and behavior are written once per evolution family (overviewResearchLink gives the family's page).
+   Diet, care, caution, behavior and research notes are written once per evolution family (overviewResearchLink gives the family's page).
+   The Latin name is the family's too, as on the site: its per-species list has slips (Flaaffy and Bellossom are swapped).
    The text is read from the author's site when an entry is opened and is never stored in the app or its database.
    The site only offers it as script files, so they run in a sandboxed frame with no access to this page, the sign-in or
    the database. The frame sends back text only, and every tag is stripped here before it is shown. */
@@ -504,7 +505,7 @@ function dxGuideFrame(){
     const k=parseInt(get('overviewResearchLink',i),10)||0;
     let b='';try{if(k&&has('behaviorFormatter'))b=String((0,eval)('behaviorFormatter')(k));}catch(x){}
     parent.postMessage({dxg:i,o:get('overviewEntry',i),h:get('overviewHabitat',i),
-      d:k?get('overviewDiet',k):'',c:k?get('overviewCare',k):'',w:k?get('overviewCaution',k):'',b,r:k?get('overviewResearch',k):'',sn:[get('overviewSN',i),k?get('overviewSN',k):''],
+      d:k?get('overviewDiet',k):'',c:k?get('overviewCare',k):'',w:k?get('overviewCaution',k):'',b,r:k?get('overviewResearch',k):'',sn:[k?get('overviewSN',k):'',get('overviewSN',i)],
       nk:get('overviewNickname',i),ht:[get('overviewHtType',i),get('overviewHtImp',i),get('overviewHtMet',i)],wt:[get('overviewWtImp',i),get('overviewWtMet',i)]},'*');
   });
   parent.postMessage({dxg:0,ok:has('overviewEntry')},'*');
