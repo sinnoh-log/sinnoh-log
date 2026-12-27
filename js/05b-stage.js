@@ -11,6 +11,8 @@
      trainers/<uid>.ctap
                     a player's appeal, sent from their own screen when it is their turn. The GM's page scores it (the same sums
                     as the Appeal helper, ctCalc) and writes the result, so the GM's page must be open during the contest.
+     trainers/<uid>.ctgo
+                    a player stepping up for the next appeal (Update 113).
    The site rolls the d4s, or the appealer types the total of real dice. NPC coordinators: the GM picks the move and judge.
    Variations: Double Performance (two Pokémon, one move's contest type with the other's keyword), Super Contest (a random
    type each round), Festival (each judge a different favoured type each round), High Voltage (judges start at 1; a rise
@@ -173,7 +175,7 @@ function csApply(eid,ap,by){
   if(cr.pay){entry.cr=cr.pay;entry.crr=cr.rolled;}
   if(C.var&&C.var.ap)edit('cs','contest','crowd',cr.crowd);
   const done=(C.done||[]).concat([eid]);
-  const next=(C.order||[]).find(x=>done.indexOf(x)<0)||'';
+  const next=C.so?(C.order||[]).find(x=>done.indexOf(x)<0)||'':'';   /* otherwise whoever steps up, or the GM calls */
   edit('cs','contest','judges',judges);
   edit('cs','contest','ents',Object.assign({},C.ents,{[eid]:E}));
   edit('cs','contest','ready',ready);
@@ -201,23 +203,46 @@ function csPoll(){
   setTimeout(()=>{if(csApply(ap.e,ap,'pc'))render();},0);
 }
 /* ----- rounds ----- */
-function csOrderFor(C,round){
-  const ents=csEnts();
-  if(round<=1)return ents.slice();
-  if(C.scr){const a=ents.slice();for(let i=a.length-1;i>0;i--){const k=Math.floor(Math.random()*(i+1));[a[i],a[k]]=[a[k],a[i]];}return a;}
-  const spd=e=>{const E=C.ents[e];if(E.k!=='pc')return num(E.spd);const mo=(E.mons||[])[0],m=mo&&getLocal('p',E.u+'/'+mo.pid);return m?spdOf(Object.assign({id:mo.pid},m)):0;};
-  return ents.slice().sort((a,z)=>num(C.ents[z].hp)-num(C.ents[a].hp)||spd(z)-spd(a));
+/* Who appeals next (handbook p. 154, Update 113). Contestants go in any order as they step up. If several want to go at once,
+   the fastest Pokémon goes first. If nobody does, the judges ask whoever has the most Heart Points, Speed breaking ties.
+   After a Scrambler, the next round has a random order that everyone must follow: C.so is on and C.order holds it.
+   Stepping up is kept on the player's sheet, trainers/<uid>.ctgo {id, r, on}, and for an NPC in contest.vol[eid]. */
+function csSpeed(C,e){
+  const E=C.ents[e];
+  if(E.k!=='pc')return num(E.spd);
+  const mo=(E.mons||[])[0],m=mo&&getLocal('p',E.u+'/'+mo.pid);
+  return m?spdOf(Object.assign({id:mo.pid},m)):0;
 }
-function csFestTypes(){const a=CT_TYPES.slice();for(let i=a.length-1;i>0;i--){const k=Math.floor(Math.random()*(i+1));[a[i],a[k]]=[a[k],a[i]];}return a;}
+function csWants(C,e){
+  const E=C.ents[e];
+  if(E.k!=='pc')return !!(C.vol||{})[e];
+  const g=S.trainers[E.u]&&S.trainers[E.u].ctgo;
+  return !!(g&&g.on&&g.id===C.id&&num(g.r)===num(C.round));
+}
+/* contestants still to appeal this round, apart from whoever is appealing now */
+const csWaiting=C=>csEnts().filter(e=>(C.done||[]).indexOf(e)<0&&e!==C.cur);
+/* {e, why}: why is 'order' (Scrambler), 'only' (the one volunteer), 'speed' (the fastest volunteer) or 'hearts' (nobody stepped up) */
+function csNextUp(C){
+  const wait=csWaiting(C);
+  if(!wait.length)return {e:'',why:''};
+  if(C.so)return {e:(C.order||[]).find(e=>wait.indexOf(e)>=0)||'',why:'order'};
+  const vol=wait.filter(e=>csWants(C,e)),bySpeed=(a,z)=>csSpeed(C,z)-csSpeed(C,a);
+  if(vol.length)return {e:vol.sort(bySpeed)[0],why:vol.length>1?'speed':'only'};
+  return {e:wait.sort((a,z)=>num(C.ents[z].hp)-num(C.ents[a].hp)||bySpeed(a,z))[0],why:'hearts'};
+}
+function csShuffle(list){const a=list.slice();for(let i=a.length-1;i>0;i--){const k=Math.floor(Math.random()*(i+1));[a[i],a[k]]=[a[k],a[i]];}return a;}
+const csFestTypes=()=>csShuffle(CT_TYPES);
 function csStartRound(r){
   const C=CSC();
   const fest=C.var&&C.var.fest?csFestTypes():null;
   const judges=(C.judges||[]).map((J,k)=>Object.assign({},J,{hold:false,exc:false},fest?{fav:fest[k]}:{}));
   edit('cs','contest','judges',judges);
   if(C.var&&C.var.sup)edit('cs','contest','rt',csRnd(CT_TYPES));
-  const ord=csOrderFor(C,r);
+  const ord=C.scr?csShuffle(csEnts()):[];
   edit('cs','contest','round',r);
   edit('cs','contest','order',ord);
+  edit('cs','contest','so',C.scr?1:0);
+  edit('cs','contest','vol',{});
   edit('cs','contest','done',[]);
   edit('cs','contest','cur',ord[0]||'');
   edit('cs','contest','scr',0);
@@ -403,7 +428,7 @@ function csOpen(){
   const vr={};CS_VARK.forEach(k=>{vr[k]=!!D.var[k];});
   const C={v:2,on:true,id:'c'+Date.now().toString(36),hall:D.hall,name:hall?hall.n+' Contest':'Contest',type:D.var.sup?'':D.type,var:vr,
     stage:'intro',round:0,rt:'',judges:D.judges.map(J=>({n:String(J.n||'Judge').trim()||'Judge',k:String(J.k||''),r:String(J.r||''),fav:D.type,v:hv?1:0,el:false,hold:false,exc:false})),
-    ents,eord,order:[],done:[],cur:'',log:[],ready:{},scr:0,gl:{},aw:null,rec:0,at:Date.now(),
+    ents,eord,order:[],so:0,vol:{},done:[],cur:'',log:[],ready:{},scr:0,gl:{},aw:null,rec:0,at:Date.now(),
     pre:csPreList(D),pi:0,pr:{},sk:Object.assign({},D.sk),theme:String(D.theme||''),tdc:clamp(Math.round(num(D.tdc))||15,5,40),tw:Object.assign({},D.tw),
     pairs,rsd:{},crowd:0,cfav:vr.ap?csRnd(CT_TYPES):''};
   Object.keys(C).forEach(k=>edit('cs','contest',k,C[k]));
@@ -445,7 +470,7 @@ function csBoardHtml(C,gm){
   return h`<ol class="score">${sorted.map((e,i)=>{const E=C.ents[e],now=C.cur===e,done=(C.done||[]).indexOf(e)>=0;
     const pr=(C.pairs||[]).find(p=>p.indexOf(e)>=0),riv=pr?C.ents[pr[0]===e?pr[1]:pr[0]]:null;
     return h`<li class="${now?'now':''}"><span class="bn">${i+1}</span><div><b>${E.name}</b> <span class="sub">${[0,1].map(k=>csMonName(E,k)).filter(Boolean).join(' & ')}${riv?' · vs '+riv.name:''}</span>${C.var&&C.var.ta&&E.ta?h` <span class="pill">Trainer Appeal used</span>`:''}${now?h` <span class="pill good">Appealing</span>`:done&&C.stage==='appeal'?h` <span class="pill">Done</span>`:''}
-      ${gm&&C.stage==='appeal'&&!now&&!done?h` <button class="btn sm ghost" data-act="cs_now" data-e="${e}">Goes now</button>`:''}
+      ${gm&&C.stage==='appeal'&&!C.so&&!now&&!done?h` <button class="btn sm ghost" data-act="cs_now" data-e="${e}">Goes now</button>`:''}
       ${gm&&C.stage==='intro'?h` <button class="btn sm ghost" data-act="cs_bonus" data-e="${e}" title="Add 1d4 Heart Points for the introduction">+1d4 intro</button>`:''}
       ${gm&&C.stage==='intro'?sigIntroBtn(C,e,E):''}
       ${gm&&C.stage==='intro'?h` <label class="fld csih"><span class="fl">Intro ♥</span><input type="number" inputmode="numeric" min="0" max="99" data-csx="ih" data-e="${e}" value="${S.ui.csih&&S.ui.csih[e]!=null?S.ui.csih[e]:num(E.ihp)}" aria-label="${E.name}’s introduction Heart Points"></label>`:''}
@@ -583,12 +608,12 @@ function csLiveView(){
     ${gm&&C.stage==='appeal'?h`<div class="fside"><h3>Star Points so far, by judge and goal <span class="pill gm">GM only</span></h3>${csAwardsHtml(C,true)}</div>`:''}
     <div class="field2">
       <div class="fside"><h3>Heart Points</h3>${csBoardHtml(C,gm)}</div>
-      ${csOrderHtml(C)}
+      ${csOrderHtml(C,gm)}
       <div class="fside"><h3>${C.stage==='appeal'?(C.cur?'Appeal · '+(C.ents[C.cur]||{}).name:'Between appeals'):C.stage==='intro'?'Introductions':C.stage==='pre'?'Before the appeals':'Final standings'}</h3>
         ${C.stage==='pre'||(C.stage==='intro'&&(C.pre||[]).length)?h`<ol class="cspl">${(C.pre||[]).map((k,i)=>h`<li class="${C.stage==='pre'&&i===num(C.pi)?'now':((C.pr||{})[k]||{}).done?'done':''}">${csPreName(k)}${((C.pr||{})[k]||{}).done?' ✓':''}</li>`)}<li>The appeals: five rounds</li></ol>`:''}
         ${C.stage==='appeal'&&C.cur&&(gm||myE)?csFormHtml(C,C.cur,gm):''}
         ${C.stage==='appeal'&&C.cur&&!gm&&!myE?h`<p class="sub">${(C.ents[C.cur]||{}).name} is appealing.</p>`:''}
-        ${C.stage==='appeal'&&!C.cur?h`<p class="sub">${(C.done||[]).length>=ents.length?'Everyone has appealed this round.':'Waiting for the GM to call the next appeal.'}</p>`:''}
+        ${C.stage==='appeal'&&!C.cur?h`<p class="sub">${(C.done||[]).length>=ents.length?'Everyone has appealed this round.':'Who steps up next? Contestants appeal in any order.'}</p>`:''}
         ${gm&&C.stage==='intro'?h`<div class="row"><button class="btn sm" data-act="cs_ihset">Set the typed intro Heart Points</button><span class="sub">Type each contestant’s introduction Heart Points in their Intro ♥ box (from real dice or your ruling), then set them all at once. A typed number replaces what they had for the introduction.</span></div>`:''}
         ${C.stage==='intro'?h`<p class="sub">Each trainer may make one Insight check on a judge: the GM reveals a goal for a success. Some halls also give Heart Points for the introduction.</p>`:''}
         ${C.stage==='awards'||C.stage==='done'?csRankHtml(C):''}
@@ -600,13 +625,20 @@ function csLiveView(){
     ${C.stage!=='appeal'&&(C.log||[]).length?h`<details class="clrd"><summary>Every appeal</summary>${csLogHtml(C,true)}</details>`:''}
   </div>`;
 }
+/* the GM's button between appeals: who the handbook says goes next, and why */
+function csCallBtn(C){
+  const nx=csNextUp(C),E=C.ents[nx.e];
+  if(!E)return '';
+  const why={order:'next in the Scrambler’s order',only:'they stepped up',speed:'the fastest who stepped up',hearts:'nobody stepped up; most Heart Points'}[nx.why];
+  return h`<button class="btn primary sm" data-act="cs_next">Call ${E.name}</button><span class="sub">${why}</span>`;
+}
 function csGmBar(C){
   const R=num(C.round),all=(C.done||[]).length>=csEnts().length,last=(C.log||[]).slice(-1)[0];
   const ask=S.ui.confirm==='cs|close';
   return h`<div class="row csgm">
     ${C.stage==='intro'?((C.pre||[]).length?h`<button class="btn primary sm" data-act="cs_pre">Start: ${csPreName(C.pre[0])}</button>`:h`<button class="btn primary sm" data-act="cs_start">Start the appeals</button>`):''}
-    ${C.stage==='appeal'?h`${!C.cur&&!all?h`<button class="btn sm" data-act="cs_next">Next appealer</button>`:''}
-      ${all?(R<5?h`<button class="btn primary sm" data-act="cs_round">Start round ${R+1}</button>`:h`<button class="btn primary sm" data-act="cs_awards">Reveal the awards</button>`):h`<button class="btn sm ghost" data-act="cs_skip">Skip ${C.cur?(C.ents[C.cur]||{}).name:'the next one'}</button>`}
+    ${C.stage==='appeal'?h`${!C.cur&&!all?csCallBtn(C):''}
+      ${all?(R<5?h`<button class="btn primary sm" data-act="cs_round">Start round ${R+1}</button>`:h`<button class="btn primary sm" data-act="cs_awards">Reveal the awards</button>`):C.cur?h`<button class="btn sm ghost" data-act="cs_skip">Skip ${(C.ents[C.cur]||{}).name}</button>`:''}
       ${last&&num(last.r)===R&&num(last.cb)<2?h`<button class="btn sm ghost" data-act="cs_cre" title="The GM may add one or two d4 for a creative appeal">+1d4 creativity to ${last.n}</button>`:''}
 `:''}
     ${C.stage==='awards'&&!C.rec?h`<div class="sendout"><b>Record the results</b><span class="sub">Ticks the ${(ribHalls().find(x=>x.k===C.hall)||{n:'hall'}).n} Ribbon in the winner’s case (players only), adds an honor, and logs the contest circuit rankings: Won a contest ribbon for the winner, Placed second for the runner-up.</span><div class="row"><button class="btn primary sm" data-act="cs_rec">Record ribbon and rankings</button></div></div>`:''}
@@ -630,6 +662,14 @@ function csAct(b){
     if(E.k!=='pc'||!canEditT(E.u)||C.cur!==d.e){toast('It is not your appeal.');return;}
     edit('t',E.u,'ctap',ap);
     toast('Appeal sent. The GM’s screen scores it in a moment.',true);
+    render();return;
+  }
+  if(d.act==='cs_vol'){   /* step up for the next appeal, or change your mind */
+    const E=(C.ents||{})[d.e];
+    if(!E||C.stage!=='appeal'||C.so||csWaiting(C).indexOf(d.e)<0)return;
+    const on=!csWants(C,d.e);
+    if(E.k!=='pc'){if(gm)edit('cs','contest','vol',Object.assign({},C.vol||{},{[d.e]:on?1:0}));}
+    else if(S.trainers[E.u]&&(gm||canEditT(E.u)))edit('t',E.u,'ctgo',{id:C.id,r:num(C.round),on:on?1:0});
     render();return;
   }
   if(!gm)return;
@@ -661,9 +701,9 @@ function csAct(b){
     case 'cs_tw':if(D){D.tw[d.k]=!!b.checked;render();}break;
     case 'cs_psave':if(D){csSavePreset(D);D.note='Saved for this hall (your preset).';toast('Saved as the '+((ribHalls().find(x=>x.k===D.hall)||{}).n||'hall')+' preset.',true);render();}break;
     case 'cs_round':csSnap('starting round '+(num(C.round)+1));csRivalBonus(num(C.round));csStartRound(num(C.round)+1);render();break;
-    case 'cs_next':{csSnap('calling the next appeal');const nx=(C.order||[]).find(x=>(C.done||[]).indexOf(x)<0)||'';edit('cs','contest','cur',nx);render();break;}
+    case 'cs_next':{csSnap('calling the next appeal');edit('cs','contest','cur',csNextUp(C).e);S.ui.csa={};render();break;}
     case 'cs_now':csSnap(((C.ents||{})[d.e]||{}).name+' going now');edit('cs','contest','cur',d.e);S.ui.csa={};render();break;
-    case 'cs_skip':{if(!C.cur)break;csSnap('skipping '+((C.ents||{})[C.cur]||{}).name);const done=(C.done||[]).concat([C.cur]);edit('cs','contest','done',done);edit('cs','contest','cur',(C.order||[]).find(x=>done.indexOf(x)<0)||'');render();break;}
+    case 'cs_skip':{if(!C.cur)break;csSnap('skipping '+((C.ents||{})[C.cur]||{}).name);const done=(C.done||[]).concat([C.cur]);edit('cs','contest','done',done);edit('cs','contest','cur',C.so?(C.order||[]).find(x=>done.indexOf(x)<0)||'':'');render();break;}
     case 'cs_cre':{const lg=(C.log||[]).slice(),x=lg[lg.length-1];if(!x)break;csSnap('creativity for '+x.n);const r=rnd(4),add=x.x2?r*2:r;lg[lg.length-1]=Object.assign({},x,{cb:num(x.cb)+1,tot:num(x.tot)+add});const E=C.ents[x.e];
       /* creativity also lifts the crowd */
       const cr=csCrowdAfter(C,1);if(cr.pay){lg[lg.length-1].cr=num(x.cr)+cr.pay;lg[lg.length-1].tot+=cr.pay;}if(C.var&&C.var.ap)edit('cs','contest','crowd',cr.crowd);

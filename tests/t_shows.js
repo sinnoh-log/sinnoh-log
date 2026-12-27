@@ -117,7 +117,7 @@ const seedFn=S=>{
   ok(L.cr>0&&c.crowd===0&&c.ents.p_u1.hp===hp0+L.tot,'a Beauty appeal that raises the Voltage fills the crowd (8 + 2 + 1 + 1): +'+L.cr+' and the meter empties');
   await p.evaluate(()=>{edit('cs','contest','cur','p_u1');});
   ok(await p.evaluate(()=>{S.ui.csa={};render();return !/Add a Trainer Appeal/.test(document.getElementById('main').innerText);}),'a Trainer Appeal is once per contest');
-  await p.evaluate(()=>{edit('cs','contest','cur','');});
+  await p.evaluate(()=>{edit('cs','contest','cur',S.contest.eord.find(e=>S.contest.ents[e].k==='pc'&&e!=='p_u1'));});
   await click(p,{act:'cs_skip'});await W(p);
   await p.evaluate(n=>{edit('cs','contest','cur',n);},nid);
   await click(p,{act:'cs_skip'});await W(p);

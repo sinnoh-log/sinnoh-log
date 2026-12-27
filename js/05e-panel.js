@@ -5,7 +5,7 @@
      - a scoreboard: every contestant's Heart Points before the appeals and in each round, the total, and (GM only) the Star
        Points they would get if the contest ended now, with the goals they lead. The GM can show the Star Points to the table
        (a snapshot, never the goals themselves);
-     - the turn order: this round's, and next round's as the scores stand (or random after a Scrambler);
+     - who has appealed this round, who is still to go and who is stepping up (or the random order after a Scrambler);
      - round controls at the top of the stage: start, next, skip, next round, awards, and an Undo that also takes back a round
        start, a skip, an introduction bonus, creativity or a nudge, naming what it undoes;
      - a Player view, so the GM sees exactly what the table sees, and back;
@@ -91,25 +91,26 @@ function csScoreTable(C,gm){
   ${gm?h`<div class="row"><span class="sub">★ now counts each judge’s hidden goals as the appeals stand (Option B), with your overrides. Players never see the goals.</span>
     ${st==='appeal'||st==='intro'||st==='pre'?h`<button class="btn sm ghost" data-act="cs_sst">${C.sst?'Update the Star Points the table sees':'Show Star Points to the table'}</button>${C.sst?h`<button class="btn sm ghost" data-act="cs_ssth">Hide them</button>`:''}`:''}</div>`:''}`;
 }
-/* ----- the turn order ----- */
-function csOrderChips(C,list,prevIdx){
+/* ----- who goes next (Update 113): there is no fixed order unless a Scrambler set one; the rule is csNextUp in 05b-stage.js ----- */
+function csOrderChips(C,list){
   return h`<ol class="csord">${list.map((e,i)=>{
     const E=(C.ents||{})[e]||{},done=(C.done||[]).indexOf(e)>=0,now=C.cur===e;
-    const was=prevIdx?prevIdx.indexOf(e):-1,mv=was<0?'':was>i?'up':was<i?'down':'same';
-    return h`<li class="${prevIdx?'':now?'now':done?'done':''}"><span class="bn">${i+1}</span><b>${E.name||'?'}</b>${prevIdx&&mv?h`<span class="csmv ${mv}" aria-label="${mv==='up'?'moves up':mv==='down'?'moves down':'same place'}">${mv==='up'?'▲':mv==='down'?'▼':'='}</span>`:''}${!prevIdx&&done?' ✓':''}<span class="sub">♥ ${num(E.hp)}</span></li>`;
+    return h`<li class="${now?'now':done?'done':''}"><span class="bn">${i+1}</span><b>${E.name||'?'}</b>${done?' ✓':''}<span class="sub">♥ ${num(E.hp)}</span></li>`;
   })}</ol>`;
 }
-function csOrderHtml(C){
+function csOrderHtml(C,gm){
   const R=num(C.round),st=C.stage,ents=csEnts();
-  if(st==='intro'||st==='pre')return h`<div class="fside"><h3>Turn order</h3><p class="sub">Round 1 goes in entry order.</p>${csOrderChips(C,ents)}</div>`;
+  const rule=h`<p class="sub">Contestants appeal in any order as they step up. If several want to go, the fastest Pokémon goes first. If nobody does, the judges ask whoever has the most Heart Points (Speed breaks ties).</p>`;
+  if(st==='intro'||st==='pre')return h`<div class="fside"><h3>Turn order</h3>${rule}</div>`;
   if(st!=='appeal')return '';
-  const cur=(C.order||[]).filter(e=>C.ents[e]);
-  let nxt='';
-  if(R<5){
-    if(C.scr)nxt=h`<p class="sub">Next round: <b>random</b>, because a Scrambler was used this round.</p>`;
-    else nxt=h`<p class="sub">Round ${R+1}, as the scores stand now (most Heart Points first, Speed breaks ties):</p>${csOrderChips(C,csOrderFor(C,R+1),cur)}`;
-  }else nxt=h`<p class="sub">This is the final round.</p>`;
-  return h`<div class="fside"><h3>Turn order</h3><p class="sub">Round ${R}${R===1?' (entry order)':''}:</p>${csOrderChips(C,cur)}${nxt}</div>`;
+  const nxt=R>=5?h`<p class="sub">This is the final round.</p>`:C.scr?h`<p class="sub">Next round: <b>random</b>, because a Scrambler was used this round. Everyone must follow it.</p>`:'';
+  if(C.so)return h`<div class="fside"><h3>Turn order</h3><p class="sub">Round ${R}: the Scrambler’s random order. Everyone must follow it.</p>${csOrderChips(C,(C.order||[]).filter(e=>C.ents[e]))}${nxt}</div>`;
+  const gone=(C.done||[]).filter(e=>C.ents[e]).concat(C.cur&&C.ents[C.cur]?[C.cur]:[]),wait=csWaiting(C);
+  return h`<div class="fside"><h3>Turn order</h3>${rule}
+    ${gone.length?h`<p class="sub">Round ${R} so far:</p>${csOrderChips(C,gone)}`:''}
+    ${wait.length?h`<p class="sub">Still to appeal:</p><ul class="csord cswait">${wait.map(e=>{
+      const E=C.ents[e],w=csWants(C,e),mine=gm||(!S.me.admin&&E.k==='pc'&&canEditT(E.u));
+      return h`<li class="${w?'vol':''}"><b>${E.name}</b><span class="sub">♥ ${num(E.hp)}${gm?' · Speed '+csSpeed(C,e):''}</span>${mine?h`<button class="btn sm ${w?'primary':'ghost'}" data-act="cs_vol" data-e="${e}" aria-pressed="${String(w)}">${w?'✋ Stepping up':gm?'Wants to go':'I want to go next'}</button>`:w?h`<span class="pill good">✋ Stepping up</span>`:''}</li>`;})}</ul>`:''}${nxt}</div>`;
 }
 /* ----- the crowd meter (Audience Participation), with the GM's nudges; the excitement bar was taken out at Marquise's ask ----- */
 function csHypeHtml(C,gm){
