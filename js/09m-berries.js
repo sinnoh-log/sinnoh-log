@@ -153,7 +153,7 @@ function bfTreatView(){
   <section class="bfbox"><div class="row sp"><h3>Add berries</h3>${seg('bf_src',o.src,[['bag',S.me.admin?tName(t)+'’s bag':'Your bag'],['all','All berries']],'Which berries')}</div>
     <div class="row evchips">${[['','Any flavor']].concat(BF_K.map(k=>[k,BF_FL[k][0]])).map(([k,l])=>h`<button class="btn sm chk bfchip" data-act="bf_fl" data-v="${k}" aria-pressed="${String(o.fl===k)}">${k?bfDot(k):''}${l}</button>`)}</div>
     ${list.length?h`<div class="bfl">${list.map(b=>h`<button class="bfadd" data-act="bf_add" data-v="${b.n}" ${dis(n>=BF_MAX||(o.src==='bag'&&left(b.n)<1))}>${itemMini(b.n)}<span>${b.n}</span>${o.src==='bag'?h`<span class="sub">×${left(b.n)}</span>`:''}${bfDots(b)}</button>`)}</div>`:h`<p class="sub">${o.fl?'No '+BF_FL[o.fl][0].toLowerCase()+' berries in the bag.':'No berries in the bag. Switch to All berries to plan a treat.'}</p>`}</section>
-  <div class="row sp"><h3>Who gets it?</h3>${o.undo?h`<button class="btn sm" data-act="bf_undo">Undo</button>`:''}</div>
+  <div class="row sp bfwho"><h3>Who gets it?</h3>${o.undo?h`<button class="btn sm" data-act="bf_undo">Undo</button>`:''}</div>
   ${o.msg?h`<p role="status"><b>${o.msg}</b></p>`:h`<p class="sub">Contest points from treats are permanent, up to ${bfCap(uid)} in total.</p>`}
   ${partyOf(uid).length?h`<div class="bfeat">${partyOf(uid).map(m=>bfEater(uid,m,{f,v,chef,n,ro}))}</div>`:h`<p class="sub">No Pokémon in the party.</p>`}`;
 }
