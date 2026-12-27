@@ -32,7 +32,7 @@ function bmCfg(){
   const obj=o=>o&&typeof o==='object'&&!Array.isArray(o)?o:{};
   return {v:d.v,w,h:hh,blank:!!d.blank,gx,ox,oy,cols:Math.max(1,Math.floor((w-ox)/gx+1e-6)),rows:Math.max(1,Math.floor((hh-oy)/gx+1e-6)),
     grid:d.grid!==false,name:String(d.name||''),src:d.blank?'':(adm?S.bmGmSrc:S.bmSrc),live:adm?!!d.live:true,adm,
-    ter:Array.isArray(d.ter)?d.ter.map(String):[],tsh:d.tsh!==false,wt:d.wt!==false,mk:obj(d.mk),tp:obj(d.tp),
+    ter:Array.isArray(d.ter)?d.ter.map(String):[],tsh:d.tsh!==false,tq:!d.blank&&d.tq===true,wt:d.wt!==false,mk:obj(d.mk),tp:obj(d.tp),
     fg:d.fg===true,fa:d.fa!==false,fv:clamp(Math.round(num(d.fv))||6,1,30),fw:d.fw!==false,
     fz:adm&&Array.isArray(d.fz)?d.fz.map(String):[],fr:!adm&&Array.isArray(d.fr)?d.fr.map(String):[],
     /* Updates 75 and 76: hazards, light, terrain stages and the look of a blank grid */
@@ -313,7 +313,7 @@ function bmSync(){
   let hz=g.hzs===false||!Array.isArray(g.hz)?[]:g.hz.map(String);
   if(fe)hz=bmTerPack(hz.map((r,y)=>{let o='';for(let x=0;x<r.length;x++)o+=((fe[y]||'')[x]||'.')==='.'?'.':r[x];return o;}));
   else hz=bmTerPack(hz);
-  const want={on:true,v:g.v,w:num(g.w),h:num(g.h),blank:!!g.blank,gx:Math.max(4,num(g.gx)||50),ox:num(g.ox),oy:num(g.oy),grid:g.grid!==false,name:String(g.name||''),f:pubF,tn:pubTn,ter,wt:g.wt!==false,mk:mkPub,tp:tpPub,fg:!!fe,fr:fe||[],
+  const want={on:true,v:g.v,w:num(g.w),h:num(g.h),blank:!!g.blank,gx:Math.max(4,num(g.gx)||50),ox:num(g.ox),oy:num(g.oy),grid:g.grid!==false,name:String(g.name||''),f:pubF,tn:pubTn,ter,tq:g.tq===true,wt:g.wt!==false,mk:mkPub,tp:tpPub,fg:!!fe,fr:fe||[],
     hz,th:typeof g.th==='string'?g.th:'',lt:['d','k','t'].indexOf(g.lt)>=0?g.lt:'b'};
   const cur=S.bmap||{};
   Object.keys(want).forEach(k=>{if(JSON.stringify(cur[k])!==JSON.stringify(want[k]))edit('bm','bmap',k,want[k]);});
@@ -813,6 +813,7 @@ function bmSetup(cfg){
       ${g.blank?h`<div class="fgrid">${bmThemeSel('th',g.th,false)}</div>`:''}
       <label class="row"><input type="checkbox" ${bd('bg','bmap','grid')} ${g.grid!==false?raw('checked'):''}><span>Show the grid lines</span></label>
       <label class="row"><input type="checkbox" ${bd('bg','bmap','tsh')} ${g.tsh!==false?raw('checked'):''}><span>Show painted terrain to the players</span></label>
+      ${g.blank?'':h`<label class="row"><input type="checkbox" ${bd('bg','bmap','tq')} ${g.tq===true?raw('checked'):''}><span>The picture already shows the terrain: keep the painted squares out of sight (they still count)</span></label>`}
       <label class="row"><input type="checkbox" ${bd('bg','bmap','wt')} ${g.wt!==false?raw('checked'):''}><span>Walls stop tokens from moving onto or through them</span></label>
       <p class="sub">Paint Wall squares with Paint terrain. Attack shapes stop at walls too (you can turn that off for a single shape). Players are only stopped by walls they can see. Hold Shift while dragging or tapping to move a token through a wall yourself.</p></div>
     ${has?bmLightSettings(g,cfg):''}
@@ -1101,7 +1102,7 @@ const BM_TER=[['W','Water'],['D','Rough ground'],['B','Wall'],['H','Hazard'],['C
 const BM_TERK={};BM_TER.forEach(t=>{BM_TERK[t[0]]=t[1];});
 const BM_MK=[['note','Note','i'],['trap','Trap','!'],['item','Item','★'],['exit','Exit','E'],['goal','Objective','◆'],['start','Start','S'],['lamp','Lamp','✶']];
 const BM_MKD={};BM_MK.forEach(m=>{BM_MKD[m[0]]=m;});
-const BM_TPMAX=6,BM_MKMAX=40,BM_FMMAX=8,BM_SCENES=6;
+const BM_TPMAX=6,BM_MKMAX=40,BM_FMMAX=8,BM_SCENES=12;
 const bmLibOk=()=>!!(typeof CFG!=='undefined'&&CFG&&S.me.admin);
 const bmFt=n=>n*5;
 
@@ -1372,14 +1373,15 @@ function bmTerDefs(cfg){
     +'</defs>';
 }
 function bmTerSvg(cfg){
-  if(!cfg.ter.length&&!(cfg.adm&&S.ui.bm.tool==='paint'))return '';
+  const paint=cfg.adm&&S.ui.bm.tool==='paint';
+  if(!paint&&(cfg.tq||!cfg.ter.length))return '';   /* tq (Update 119): the picture shows the terrain itself */
   return h`<svg class="bmter" viewBox="0 0 ${cfg.w} ${cfg.h}" preserveAspectRatio="none" aria-hidden="true">${raw(bmTerDefs(cfg))}<g id="bmter">${raw(bmTerRuns(cfg,cfg.ter))}</g></svg>`;
 }
 function bmLegend(cfg){
   const present=new Set();
   cfg.ter.forEach(r=>{for(const ch of r)if(BM_TERK[ch])present.add(ch);});
   const all=cfg.adm&&S.ui.bm.tool==='paint';
-  const list=BM_TER.filter(t=>all||present.has(t[0]));
+  const list=BM_TER.filter(t=>all||(!cfg.tq&&present.has(t[0])));
   const hz=bmHzLegend(cfg);
   if(!list.length&&!hz.length)return '';
   const g=cfg.gx;
@@ -1551,7 +1553,7 @@ async function bmSceneSave(){
   id=id||('s'+Date.now().toString(36));
   const col=S.db.collection('config'),oldN=num((S.bmLib[id]||{}).n);
   const meta={kind:'bscene',name,at:Date.now(),v:g.v,w:num(g.w),h:num(g.h),blank:!!g.blank,n,gx:num(g.gx)||50,ox:num(g.ox),oy:num(g.oy),grid:g.grid!==false,
-    ter:Array.isArray(g.ter)?g.ter:[],tsh:g.tsh!==false,wt:g.wt!==false,fg:g.fg===true,fa:g.fa!==false,fv:clamp(Math.round(num(g.fv))||6,1,30),fw:g.fw!==false,fz:bmFogHand(g.fz),mk:g.mk&&typeof g.mk==='object'?JSON.parse(JSON.stringify(g.mk)):{},fm:g.fm&&typeof g.fm==='object'?JSON.parse(JSON.stringify(g.fm)):{},
+    ter:Array.isArray(g.ter)?g.ter:[],tsh:g.tsh!==false,tq:g.tq===true,wt:g.wt!==false,fg:g.fg===true,fa:g.fa!==false,fv:clamp(Math.round(num(g.fv))||6,1,30),fw:g.fw!==false,fz:bmFogHand(g.fz),mk:g.mk&&typeof g.mk==='object'?JSON.parse(JSON.stringify(g.mk)):{},fm:g.fm&&typeof g.fm==='object'?JSON.parse(JSON.stringify(g.fm)):{},
     lt:['d','k','t'].indexOf(g.lt)>=0?g.lt:'b',ltt:g.ltt===true,th:typeof g.th==='string'?g.th:'',st:g.st&&typeof g.st==='object'?JSON.parse(JSON.stringify(g.st)):{},stc:String(g.stc||''),hzs:g.hzs!==false};
   setStatus('busy');
   try{
@@ -1587,12 +1589,54 @@ async function bmSceneUse(id){
     for(let i=n;i<oldN;i++)await gcol.doc('bmi_'+i).delete();
   }catch(e){fail(e);return;}
   const doc={v,name:String(sc.name||'Battle map'),w:num(sc.w),h:num(sc.h),blank:!!sc.blank,n,gx:num(sc.gx)||50,ox:num(sc.ox),oy:num(sc.oy),grid:sc.grid!==false,live:false,f:{},tp:{},
-    ter:Array.isArray(sc.ter)?sc.ter.slice():[],tsh:sc.tsh!==false,wt:sc.wt!==false,fg:sc.fg===true,fa:sc.fa!==false,fv:clamp(Math.round(num(sc.fv))||6,1,30),fw:sc.fw!==false,fz:Array.isArray(sc.fz)?sc.fz.slice():[],mk:sc.mk&&typeof sc.mk==='object'?JSON.parse(JSON.stringify(sc.mk)):{},fm:sc.fm&&typeof sc.fm==='object'?JSON.parse(JSON.stringify(sc.fm)):{},
+    ter:Array.isArray(sc.ter)?sc.ter.slice():[],tsh:sc.tsh!==false,tq:sc.tq===true,wt:sc.wt!==false,fg:sc.fg===true,fa:sc.fa!==false,fv:clamp(Math.round(num(sc.fv))||6,1,30),fw:sc.fw!==false,fz:Array.isArray(sc.fz)?sc.fz.slice():[],mk:sc.mk&&typeof sc.mk==='object'?JSON.parse(JSON.stringify(sc.mk)):{},fm:sc.fm&&typeof sc.fm==='object'?JSON.parse(JSON.stringify(sc.fm)):{},
     hz:[],hzs:sc.hzs!==false,lt:['d','k','t'].indexOf(sc.lt)>=0?sc.lt:'b',ltt:sc.ltt===true,th:typeof sc.th==='string'?sc.th:'',st:sc.st&&typeof sc.st==='object'?JSON.parse(JSON.stringify(sc.st)):{},stc:String(sc.stc||'')};
   putLocal('bg','bmap',doc);save('bg','bmap',doc,{create:true});
   const u=S.ui.bm;
   u.sel='';u.msel='';u.tsel='';u.tp=[];u.tool='';u.ruler=false;u.setup=true;
   toast('"'+doc.name+'" is the battle map now. Show it to the players when you are ready.',true);
+  render();
+}
+/* a map pack (Update 119): a file of ready-made maps, each with its picture, grid, terrain and markers. They go into the library;
+   a map of the same name is replaced. Format sinnoh-map-pack: {maps:[{name,w,h,gx,ox,oy,img,ter,tq,mk}]}, img a JPEG data URL. */
+function bmPackMap(m){
+  if(!m||typeof m!=='object'||!String(m.name||'').trim()||!imgSrc(m.img))return null;
+  const w=num(m.w),hh=num(m.h),gx=num(m.gx);
+  if(!(w>=50&&w<=6000&&hh>=50&&hh<=6000&&gx>=4))return null;
+  const mk={};
+  Object.keys(m.mk&&typeof m.mk==='object'?m.mk:{}).slice(0,BM_MKMAX).forEach((k,i)=>{
+    const o=m.mk[k]||{};
+    mk['p'+i]={x:Math.max(0,Math.round(num(o.x))),y:Math.max(0,Math.round(num(o.y))),k:BM_MKD[o.k]?o.k:'note',l:String(o.l||'').slice(0,40),vis:num(o.vis)>0?1:0};
+    if(o.k==='lamp')mk['p'+i].r=clamp(Math.round(num(o.r))||4,1,12);
+  });
+  return {name:String(m.name).trim().slice(0,40),w,h:hh,gx,ox:clamp(num(m.ox),0,w),oy:clamp(num(m.oy),0,hh),tq:m.tq===true,mk,
+    ter:(Array.isArray(m.ter)?m.ter:[]).slice(0,200).map(r=>String(r).slice(0,200).replace(/[^WDBHC.]/g,'.'))};
+}
+async function bmPackImport(file){
+  if(!bmLibOk()||!file)return;
+  let d=null;
+  try{d=JSON.parse(await file.text());}catch(e){}
+  const list=d&&d.format==='sinnoh-map-pack'&&Array.isArray(d.maps)?d.maps.map(m=>({m:bmPackMap(m),img:m&&m.img})).filter(x=>x.m):[];
+  if(!list.length){toast('That is not a map pack.');return;}
+  const idOf=n=>Object.keys(S.bmLib).find(k=>S.bmLib[k].name===n);
+  const fresh=new Set(list.map(x=>x.m.name).filter(n=>!idOf(n))).size,have=Object.keys(S.bmLib).length;
+  if(have+fresh>BM_SCENES){toast('The library holds '+BM_SCENES+' maps, and this pack needs room for '+fresh+'. Delete '+(have+fresh-BM_SCENES)+' to make room.');return;}
+  setStatus('busy');toast('Adding '+list.length+(list.length===1?' map…':' maps…'),true);
+  const col=S.db.collection('config'),t0=Date.now();
+  try{
+    for(let j=0;j<list.length;j++){
+      const m=list[j].m,img=list[j].img,id=idOf(m.name)||('s'+(t0+j).toString(36)),oldN=num((S.bmLib[id]||{}).n),n=Math.ceil(img.length/BM_CH),v=t0+j;
+      const meta=Object.assign({kind:'bscene',at:t0-j,v,blank:false,n,grid:true,tsh:true,wt:true,fg:false,fa:true,fv:6,fw:true,fz:[],fm:{},lt:'b',ltt:false,th:'',st:{},stc:'',hzs:true},m);
+      const jobs=[];
+      for(let i=0;i<n;i++)jobs.push(col.doc('bsi_'+id+'_'+i).set({kind:'bsimg',d:img.slice(i*BM_CH,(i+1)*BM_CH),v}));
+      for(let i=n;i<oldN;i++)jobs.push(col.doc('bsi_'+id+'_'+i).delete());
+      await Promise.all(jobs);
+      await col.doc('bsc_'+id).set(meta);
+      S.bmLib[id]=meta;
+    }
+  }catch(e){fail(e);render();return;}
+  if(!Q.size)setStatus('saved');
+  toast(list.length+(list.length===1?' map is':' maps are')+' in the library. Tap "Use this map" on the one you want.',true);
   render();
 }
 async function bmSceneDel(id){
@@ -1671,6 +1715,7 @@ function bmSetup2(cfg){
     ${bmLibOk()?h`<div class="bmlib"><b>Saved maps</b>
       <p class="sub">Keep up to ${BM_SCENES} maps, with their grid, terrain, markers and formations, to swap between. Only you can see the library.</p>
       ${lids.length?h`<ul class="bmlist">${lids.map(id=>{const s=lib[id];const key='bm|su|'+id;return h`<li><span><b>${s.name}</b> <span class="sub">${s.blank?'Blank grid':'Picture'}, ${Math.max(1,Math.floor((num(s.w)-num(s.ox))/(num(s.gx)||50)+1e-6))} by ${Math.max(1,Math.floor((num(s.h)-num(s.oy))/(num(s.gx)||50)+1e-6))} squares</span></span><span class="row"><button type="button" class="btn sm ${S.ui.confirm===key?'armed':'primary'}" data-act="bm_scuse" data-id="${id}">${S.ui.confirm===key?'Tap again to replace the current map':'Use this map'}</button><button type="button" class="btn sm ghost ${S.ui.confirm==='bm|sd|'+id?'armed':''}" data-act="bm_scdel" data-id="${id}">${S.ui.confirm==='bm|sd|'+id?'Tap again to delete':'Delete'}</button></span></li>`;})}</ul>`:h`<p class="sub">Nothing saved yet.</p>`}
+      <div class="row"><button type="button" class="btn sm" data-act="bm_pack">Import a map pack</button><span class="sub">Adds a file of ready-made maps to the library.</span></div>
       ${cur?h`<div class="row"><label class="fld"><span class="fl">Save the current map as</span><input type="text" maxlength="40" data-u="bm.sn" data-nr value="${u.sn}" placeholder="${String(g.name||'Battle map')}"></label><button type="button" class="btn sm" data-act="bm_scsave">Save to the library</button></div>
         <p class="sub">Using a saved map replaces the current one, its terrain and its markers. Save the current one first if you want to keep it. A name you have used already is replaced.</p>`:''}</div>`:''}`;
 }
@@ -1713,6 +1758,7 @@ function bm2Act(b,e){
     case 'bm_fmuse':if(gm)bmFmUse(d.id);break;
     case 'bm_fmdel':if(gm)ntTwice('bm|fd|'+d.id,()=>bmFmDel(d.id));break;
     case 'bm_scsave':if(gm)bmSceneSave();break;
+    case 'bm_pack':{const fp=$('#bmpackfile');if(gm&&fp)fp.click();break;}
     case 'bm_scuse':if(gm){if(bmG().v)ntTwice('bm|su|'+d.id,()=>bmSceneUse(d.id));else bmSceneUse(d.id);}break;
     case 'bm_scdel':if(gm)ntTwice('bm|sd|'+d.id,()=>bmSceneDel(d.id));break;
     default:bm3Act(b,e);

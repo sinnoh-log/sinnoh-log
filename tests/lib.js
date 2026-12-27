@@ -42,11 +42,12 @@ function seed(){
   S['meta/pta_contest']={v:1,j:JSON.stringify(phb.slice(0,200).map((m,i)=>[m.n,cts[i%5],kws[i%4],'']))};
   return S;
 }
-async function open({admin=false,uid='u1',tab='overview',w=1280,h=900,seedFn}={}){
+async function open({admin=false,uid='u1',tab='overview',w=1280,h=900,seedFn,cfg}={}){
   const b=await chromium.launch();const ctx=await b.newContext({viewport:{width:w,height:h}});const p=await ctx.newPage();
   const errs=[];p.on('pageerror',e=>errs.push('PAGEERR '+e.message));p.on('console',m=>{if(m.type()==='error'&&!/net::|Failed to load|vendor|404/i.test(m.text()))errs.push('CONSOLE '+m.text());});
   const S=seedFn?seedFn(seed()):seed();
   await p.addInitScript(({S,admin,uid,tab})=>{window.__SEED=S;window.__ADMIN=admin;window.__UID=uid;try{localStorage.setItem('stl.tab',tab);localStorage.setItem('stl.view',uid);}catch(e){}},{S,admin,uid,tab});
+  if(cfg)await p.addInitScript(()=>{window.APP_CFG={};});   /* as on the real site: the map library needs it */
   await p.addInitScript({content:fs.readFileSync(path.join(__dirname,'fake.js'),'utf8')});
   await p.goto(await serve()+'/index.html');
   await p.waitForTimeout(2500);
