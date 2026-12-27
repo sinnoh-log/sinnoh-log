@@ -188,7 +188,7 @@ function csApply(eid,ap,by){
 /* a player's appeal, sent from their screen, is scored on the GM's page while it is open */
 let csPollKey='';
 function csPoll(){
-  if(!S.me.admin)return;
+  if(!S.me.admin||S.mapWin)return;   /* a map or stage window is a second page of the GM's: only the first one scores */
   const C=CSC();
   if(!C.on||C.stage!=='appeal'||!C.cur)return;
   const E=(C.ents||{})[C.cur];
@@ -430,7 +430,7 @@ function csOpen(){
     stage:'intro',round:0,rt:'',judges:D.judges.map(J=>({n:String(J.n||'Judge').trim()||'Judge',k:String(J.k||''),r:String(J.r||''),fav:D.type,v:hv?1:0,el:false,hold:false,exc:false})),
     ents,eord,order:[],so:0,vol:{},done:[],cur:'',log:[],ready:{},scr:0,gl:{},aw:null,rec:0,at:Date.now(),
     pre:csPreList(D),pi:0,pr:{},sk:Object.assign({},D.sk),theme:String(D.theme||''),tdc:clamp(Math.round(num(D.tdc))||15,5,40),tw:Object.assign({},D.tw),
-    pairs,rsd:{},crowd:0,cfav:vr.ap?csRnd(CT_TYPES):''};
+    pairs,rsd:{},vcur:0,vstg:'',crowd:0,cfav:vr.ap?csRnd(CT_TYPES):''};
   Object.keys(C).forEach(k=>edit('cs','contest',k,C[k]));
   edit('cg','contest','ncs',ncs);
   csNpcSaveStats(D);
@@ -602,6 +602,7 @@ function csLiveView(){
       <div class="row"><b>${C.name}</b> <span class="pill">${stageTxt}</span>${C.var&&C.var.sup?h`<span class="pill">Super Contest${C.rt?': '+C.rt:''}</span>`:C.type?ctChip(C.type):''}${C.var&&C.var.dbl?h`<span class="pill">Double Performance</span>`:''}${C.var&&C.var.fest?h`<span class="pill">Festival</span>`:''}${C.var&&C.var.hv?h`<span class="pill">High Voltage</span>`:''}${V.ta?h`<span class="pill">Trainer Appeal</span>`:''}${V.rs?h`<span class="pill">Rival Showcase</span>`:''}${CS_TW.filter(t=>tw[t[0]]).map(t=>h`<span class="pill" title="${t[2]}">${t[1]}</span>`)}</div></div>
     ${adm?csPanelBar(C):''}
     ${gm?csGmBar(C):''}
+    ${csvHtml(C,gm)}
     ${csHypeHtml(C,gm)}
     ${csJudgesHtml(C,gm)}
     <div class="fside cssbw"><h3>Scoreboard</h3>${csScoreTable(C,gm)}</div>
@@ -740,6 +741,7 @@ function csInput(t){
       if(m&&!n.mons.some((o,oi)=>oi!==num(d.m)&&o.mid===m.id)){n.mons[num(d.m)]=csNpcMon(m);if(num(d.m)===0)n.spd=csNpcMon(m).spd;}break;}
     case 'pair':if(D){const e=d.e,old=D.pairs[e];if(old&&D.pairs[old]===e)delete D.pairs[old];delete D.pairs[e];
       if(t.value){const o=t.value,oo=D.pairs[o];if(oo)delete D.pairs[oo];D.pairs[e]=o;D.pairs[o]=e;}}break;
+    case 'vstg':edit('cs','contest','vstg',CSV_HALLS[t.value]?t.value:'');break;   /* the stage view's backdrop (Update 115) */
     case 'psk':{const C=CSC(),k=String(d.k||''),key=k.indexOf('x:')===0?k.slice(2):k;edit('cs','contest','sk',Object.assign({},C.sk||{},{[key]:t.value}));break;}
     case 'pd':S.ui.csp.d[d.e]=t.value;return;
     case 'pdm':S.ui.csp.dm[d.e]=t.value;return;

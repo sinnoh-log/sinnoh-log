@@ -852,7 +852,7 @@ document.addEventListener('fullscreenchange',()=>{
    from the database, so the first window keeps the controls. The player view never shows hidden foes or fogged squares,
    even when the GM is the one signed in. ----- */
 S.mapWin='';
-function bmWinMode(){const h=String(location.hash||'');return h==='#mapwin'?'p':h==='#mapwin-gm'?'g':'';}
+function bmWinMode(){const h=String(location.hash||'');return h==='#mapwin'?'p':h==='#mapwin-gm'?'g':h==='#stagewin'?'s':'';   /* s: the contest stage window (05g-view.js) */}
 function bmWinOpen(){
   const url=location.href.replace(/#.*$/,'')+'#mapwin';
   const w=window.open(url,'sinnoh-battle-map','popup,width=1280,height=800');
