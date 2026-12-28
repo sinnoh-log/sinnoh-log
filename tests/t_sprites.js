@@ -1,0 +1,38 @@
+/* Update 121: a picture that fails to load is taken from the mirror, and one that fails everywhere is tried again. Pictures are served by the test. */
+const {open}=require('./lib.js');
+let bad=0;const ok=(n,c,x)=>{if(!c)bad++;console.log((c?'PASS ':'FAIL ')+n+(c||x===undefined?'':' '+JSON.stringify(x)));};
+const PNG=Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==','base64');
+(async()=>{
+  const {b,p,errs}=await open({admin:true,uid:'u1',tab:'overview'});
+  let main=true,mirror=true;const asked=[];
+  const serve=up=>r=>{asked.push(r.request().url());return up()?r.fulfill({status:200,contentType:'image/png',headers:{'access-control-allow-origin':'*','cache-control':'no-store'},body:PNG}):r.fulfill({status:429,headers:{'cache-control':'no-store'},body:''});};
+  await p.context().route('https://raw.githubusercontent.com/**',serve(()=>main));
+  await p.context().route('https://cdn.jsdelivr.net/**',serve(()=>mirror));
+  const go=async gen=>{asked.length=0;await p.evaluate(g=>{SPR_BAD.clear();S.tab='dex';S.ui.dx.sel=0;S.ui.dx.gen=g;render();document.querySelectorAll('.dxgrid img').forEach(i=>{i.loading='eager';});},gen);await p.waitForTimeout(1200);};
+  const st=()=>p.evaluate(()=>{const c=[...document.querySelectorAll('.dxgrid .dxc')],i=c.map(x=>x.querySelector('img')).filter(Boolean);
+    return {cards:c.length,shown:i.filter(x=>x.complete&&x.naturalWidth).length,mirror:i.filter(x=>x.src.includes('jsdelivr')).length};});
+  await go(5);let t=await st();
+  ok('all is well: every picture from the main source',t.cards===60&&t.shown===60&&!t.mirror,t);
+  ok('and the mirror is not asked',!asked.some(u=>u.includes('jsdelivr')));
+  main=false;await go(6);t=await st();
+  ok('main source down: every picture from the mirror',t.cards>0&&t.shown===t.cards&&t.mirror===t.cards,t);
+  asked.length=0;await p.evaluate(()=>render());await p.waitForTimeout(800);t=await st();
+  ok('a redraw goes straight to the mirror',t.shown===t.cards&&!asked.some(u=>u.includes('githubusercontent')),t);
+  mirror=false;await go(8);t=await st();
+  ok('both down: no pictures',t.cards===60&&t.shown===0,t);
+  const w=await p.evaluate(()=>{const v=[...SPR_BAD.m.values()][0].t-Date.now();const a=[];for(let i=0;i<9;i++){SPR_BAD.add('x');a.push(SPR_BAD.m.get('x').t-Date.now());}SPR_BAD.m.delete('x');return {v,a};});
+  ok('the first wait is 20 seconds at most',w.v>0&&w.v<=20000,w);
+  ok('later waits grow, up to 5 minutes',w.a[1]>w.a[0]*1.9&&w.a[8]<=300000&&w.a[8]>299000,w);
+  main=true;await p.waitForTimeout(21500);
+  await p.evaluate(()=>document.querySelectorAll('.dxgrid img').forEach(i=>{i.loading='eager';}));await p.waitForTimeout(800);t=await st();
+  ok('back up: the pictures return by themselves',t.shown===60,t);
+  main=false;await go(7);t=await st();ok('down again',t.shown===0,t);
+  main=true;await p.evaluate(()=>dispatchEvent(new Event('online')));await p.waitForTimeout(400);
+  await p.evaluate(()=>document.querySelectorAll('.dxgrid img').forEach(i=>{i.loading='eager';}));await p.waitForTimeout(800);t=await st();
+  ok('coming back online brings them back at once',t.cards>0&&t.shown===t.cards,t);
+  main=false;mirror=true;
+  const it=await p.evaluate(async()=>{SPR_BAD.clear();const d=document.createElement('div');d.innerHTML=itemPic('Oran Berry').s;document.body.append(d);await new Promise(r=>setTimeout(r,900));const i=d.querySelector('img');const o=!!i&&i.src.includes('jsdelivr')&&i.naturalWidth>0;d.remove();return o;});
+  ok('bag items use the mirror too',it);
+  ok('no page errors',!errs.length,errs);
+  await b.close();process.exit(bad?1:0);
+})();

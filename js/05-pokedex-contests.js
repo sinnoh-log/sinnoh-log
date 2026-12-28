@@ -28,7 +28,7 @@ const dxKeyOf=id=>{if(!DXK)DXK=DEXA.map(dexKey);return DXK[id-1];};
 const DXTY=[];
 const dxTypes=id=>DXTY[id]||(DXTY[id]=dexInfo(id).types.filter(Boolean));
 const dxNo=n=>String(n).padStart(3,'0');
-const dxArt=id=>[SPR_BASE+'other/official-artwork/'+id+'.png'].concat(spriteSrcs(id)).filter(u=>!SPR_BAD.has(u));
+const dxArt=id=>sprOk([SPR_BASE+'other/official-artwork/'+id+'.png'].concat(spriteSrcs(id)));
 
 /* ----- what the viewing trainer knows ----- */
 const dxUid=()=>S.me.admin?S.viewUid:S.me.id;
@@ -656,7 +656,7 @@ const dxArtOf=(sid,shiny)=>{
   const A=SPR_BASE+'other/official-artwork/';
   const l=shiny?[A+'shiny/'+sid+'.png']:[];
   l.push(A+sid+'.png');
-  return l.concat(spriteSrcs(sid,shiny)).filter((u,i,a)=>a.indexOf(u)===i&&!SPR_BAD.has(u));
+  return sprOk(l.concat(spriteSrcs(sid,shiny)));
 };
 function dxFormList(id){
   const tp=n=>{const r=ptaRec(n);return r&&r.ty?r.ty.filter(Boolean):null;};
