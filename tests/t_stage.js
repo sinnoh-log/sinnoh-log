@@ -213,6 +213,7 @@ const seedFn=S=>{
   const R=await p.evaluate(()=>({rib:!!(S.trainers.u1.ribbons||{}).hearthome,aw:Object.values(S.awards).some(a=>a.uid==='u1'&&a.type==='Contest Ribbon'&&a.ribbon==='hearthome'),
     rk:rkWith('con',()=>rkLog().filter(e=>e.u==='u1'&&e.e==='ribbon').length),rk2:rkWith('con',()=>rkLog().filter(e=>e.u==='u3'&&e.e==='second').length),done:S.contest.stage}));
   ok(R.rib&&R.aw,'Mira’s Hearthome ribbon is ticked, with a Contest Ribbon honor');
+  ok(await p.evaluate(()=>{const m=(S.trainers.u1.mm||[]).find(q=>q.t==='rib');return !!m&&m.h==='hearthome'&&!!m.sp&&m.pid===(Object.values(S.contest.ents).find(e=>e.u==='u1').mons[0]||{}).pid;}),'and her ribbon reveal is waiting, with the Pokémon that performed');
   ok(R.rk===1&&R.rk2===1&&R.done==='done','the contest circuit rankings log Won a contest ribbon for Mira and Placed second for Cora');
   await click(p,{act:'cs_close'});await click(p,{act:'cs_close'});await W(p);
   ok(await p.evaluate(()=>!S.contest.on&&tabCount('contest')===0),'Close the contest takes it off the stage');

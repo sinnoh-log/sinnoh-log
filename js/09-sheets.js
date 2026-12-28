@@ -143,6 +143,7 @@ function overviewTab(){
           ${story.length?story.map(e=>h`<article class="entry"><h3>${e.title||'Untitled entry'}</h3><div class="meta"><span>Session ${num(e.session)||'?'}</span>${e.place?h`<span>${e.place}</span>`:''}</div>${e.body?h`<p class="prewrap">${String(e.body).slice(0,320)}${String(e.body).length>320?'…':''}</p>`:''}</article>`):h`<p class="sub">Nothing written yet. Session notes go in the Journal.</p>`}</section>
       </div>
       <aside class="ov-side">
+        ${mmPanel()}
         <section class="panel"><div class="ph"><h2>Activity</h2></div>
           ${feed.length?h`<ul class="feed">${feed.map(i=>h`<li><span class="k">${i.kind}</span><p>${i.text}</p><span class="when">${ago(i.ts)}</span></li>`)}</ul>`:h`<p class="sub">Activity from the table shows up here.</p>`}</section>
         <section class="panel"><div class="ph"><h2>Open leads</h2><button class="btn sm" data-act="tab" data-tab="leads">Open</button></div>

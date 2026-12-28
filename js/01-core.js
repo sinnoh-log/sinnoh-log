@@ -815,8 +815,8 @@ function figSrcs(srcs){
   });
   return sprOk(out);
 }
-function figTrim(img){
-  const k=Math.min(1,FIG_MAX/Math.max(img.naturalWidth,img.naturalHeight,1));
+function figTrim(img,max){
+  const k=Math.min(1,(max||FIG_MAX)/Math.max(img.naturalWidth,img.naturalHeight,1));
   const w=Math.max(1,Math.round(img.naturalWidth*k)),ht=Math.max(1,Math.round(img.naturalHeight*k));
   const c=document.createElement('canvas');c.width=w;c.height=ht;
   const g=c.getContext('2d',{willReadFrequently:true});

@@ -129,7 +129,7 @@ async function dashHatch(k){
   if(!S.trainers[e.uid]){toast('That trainer is gone. Remove the egg instead.');return;}
   S.ui.give=Object.assign(S.ui.give||{},{uid:e.uid,sp:e.sp,nick:'',gender:e.gender||'',caught:'Hatched from an egg'+(e.from?' from '+e.from:'')+(clToday()?' on '+clNice(clToday()):'')});
   const pid=await giveMon();
-  if(pid)await eggHatchExtras(e.uid,pid,e);
+  if(pid){await eggHatchExtras(e.uid,pid,e);mmHatch(e.uid,pid);}
   tlLogHatch(e);
   edit('gd','dash','eggs',dashEggs().filter(x=>x.k!==k));
   render();
