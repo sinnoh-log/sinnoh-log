@@ -116,7 +116,7 @@ function monSprites(m){
     if(si.sid!==si.id)spriteSrcs(si.id,sy).forEach(u=>out.push(u));
     if(sy){spriteSrcs(si.sid).forEach(u=>out.push(u));}
   }
-  return out.filter((u,i)=>out.indexOf(u)===i&&!SPR_BAD.has(u));
+  return sprOk(out);
 }
 
 /* ---------- auto-fill from the species name ---------- */

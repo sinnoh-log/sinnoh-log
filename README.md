@@ -1529,3 +1529,9 @@ An in-world social network the GM runs. It is called **Chatter** to start (renam
 - **The picture already shows the terrain:** a new map setting for drawn maps. Painted walls, water and rough ground keep working (movement, attack shapes, line of sight) but are not drawn over the picture. They appear while the GM paints terrain.
 - Packs are kept out of the repository, because they can hold spoilers.
 - *Where it is kept:* `config/bsc_<id>` and `config/bsi_<id>_<n>`, like any saved map, plus `tq` on the map. No rules change. Code: `bmPackImport` in `js/08-battlemap.js`; test: `tests/t_mappack.js`.
+
+## Pictures that come back (Update 121)
+
+- A Pokémon or item picture that failed to load once, such as during a short connection drop, used to stay blank until the page was reloaded. Now the app tries a **second source** (jsDelivr's copy of the same PokeAPI pictures) straight away.
+- If both fail, it tries again by itself after 20 seconds, then less often, and at once when the device is back online.
+- *Where it is kept:* nothing new is stored and no rules change. Code: `SPR_BAD` and `sprOk` in `js/01-core.js`; test: `tests/t_sprites.js`.
