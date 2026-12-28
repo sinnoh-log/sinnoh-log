@@ -67,9 +67,12 @@ const seedFn=S=>{
   await p.evaluate(()=>{setTab('contest');});await W(p);
   await p.locator('[data-act="ct_view"][data-v="treat"]').click();await W(p);
   const add=n=>p.locator('[data-act="bf_add"][data-v="'+n+'"]').click();
-  ok(await p.locator('.bfadd').count()===3,'the bag view lists only the berries carried');
+  ok(await p.locator('.bfadd').count()===67,'every berry can be added, carried or not');
+  await p.locator('[data-act="bf_src"][data-v="bag"]').click();await W(p);
+  ok(await p.locator('.bfadd').count()===3,'“In the bag” lists only the berries carried');
   await add('Pecha');await add('Magost');await add('Nanab');await W(p);
-  ok(await p.locator('[data-act="bf_add"][data-v="Magost"]').isDisabled(),'you can’t use more of a berry than you have');
+  await add('Magost');await W(p);ok(/Not enough Magost in the bag/.test(await p.locator('.ctbody').innerText()),'a berry the bag is short of can still go in, with a note');
+  await p.locator('[data-act="bf_rm"][data-v="3"]').click();await W(p);
   ok(await p.locator('[data-act="bf_feed"]:enabled').count()===0,'nobody can be fed before the skill check');
   ok(/Perform \(\+6\)/.test(await p.locator('select[data-u="bft.skill"]').innerText()),'the skill bonus comes from the trainer sheet');
   const res=p.locator('input[data-u="bft.roll"]');await res.click();await p.keyboard.type('16');await W(p);
@@ -93,12 +96,44 @@ const seedFn=S=>{
   ok(+await res.inputValue()>=7,'Roll fills in the result');
   await p.evaluate(()=>{edit('t','u1','features',[{name:'Palette Pleaser',text:''},{name:'Contest Coating',text:''}]);render();});await W(p);
   ok(await p.locator('input[data-u="bft.chef"]').isChecked()&&/of 12 points/.test(await p.locator('.bfpk').first().innerText()),'Palette Pleaser and Contest Coating on the sheet are picked up');
+  /* a player feeds another trainer's Pokémon */
+  const cook=async()=>{await p.locator('[data-act="bf_clear"]').click();await p.locator('[data-act="bf_add"][data-v="Aspear"]').click();await p.locator('input[data-u="bft.chef"]').uncheck();await p.locator('input[data-u="bft.roll"]').fill('15');await W(p);};
+  const other=p.locator('[data-act="bf_feed"][data-uid="u2"]').first();
+  ok(await p.locator('[data-act="bf_feed"]').first().getAttribute('data-uid')==='u1'&&await other.count()===1,'a player sees every trainer’s Pokémon, their own first');
+  await cook();
+  const was=JSON.stringify(await get(p,'trainers/u2/pokemon/q1'));
+  await p.evaluate(()=>{window.__rf=refFor;refFor=(a,b)=>a==='p'?{update:async()=>{const e=new Error('no');e.code='permission-denied';throw e;}}:window.__rf(a,b);});
+  await other.click();await W(p,900);
+  ok(/isn’t switched on yet/.test(await p.locator('.ctbody').innerText())&&JSON.stringify(await get(p,'trainers/u2/pokemon/q1'))===was&&await p.locator('.bfslot:not(.none)').count()===1,'without the new rule they are told so and nothing is used up');
+  await p.evaluate(()=>{refFor=window.__rf;});
+  await other.click();await W(p,900);
+  const fed=await get(p,'trainers/u2/pokemon/q1'),old=JSON.parse(was);
+  ok(fed.cs.tough===3,'with it, the contest points are saved');
+  fed.cs=old.cs;ok(JSON.stringify(fed)===JSON.stringify(old),'and nothing else on that Pokémon changes');
+  await p.locator('[data-act="bf_undo"]').click();await W(p,900);
+  ok((await get(p,'trainers/u2/pokemon/q1')).cs.tough===0,'the player can undo it');
+  if(SHOP){await cook();await p.screenshot({path:SHOP+'/player.png',fullPage:true});}
   ok(!errs.length,'no page errors '+JSON.stringify(errs.slice(0,2)));
   await b.close();
   /* the GM cooks for the trainer being viewed */
   const g=await open({admin:true,uid:'u2',tab:'contest',seedFn});
-  await g.p.evaluate(()=>{S.viewUid='u1';S.ui.ct.v='treat';render();});await W(g.p);
-  ok(/Mira’s bag/.test(await g.p.locator('.ctbody').innerText())&&await g.p.locator('.bfpk').count()===3,'the GM sees the chosen trainer’s bag and party');
+  const G=g.p;await G.evaluate(()=>{S.viewUid='u1';S.ui.ct.v='treat';render();});await W(G);
+  ok(await G.locator('.bfpk').count()===4,'the GM sees every trainer’s Pokémon');
+  ok(await G.locator('select[data-u="bft.bag"]').inputValue()==='','and uses nobody’s bag unless they choose one');
+  await G.locator('[data-act="bf_add"][data-v="Aspear"]').click();await G.locator('input[data-u="bft.roll"]').fill('15');await W(G);
+  const before=JSON.stringify((await get(G,'trainers/u1')).items);
+  await G.locator('[data-act="bf_feed"][data-uid="u2"]').click();await W(G,900);
+  ok((await get(G,'trainers/u2/pokemon/q1')).cs.tough===3&&JSON.stringify((await get(G,'trainers/u1')).items)===before,'a berry nobody carries feeds another trainer’s Pokémon and no bag changes');
+  await G.locator('[data-act="bf_undo"]').click();await W(G,900);
+  ok((await get(G,'trainers/u2/pokemon/q1')).cs.tough===0&&JSON.stringify((await get(G,'trainers/u1')).items)===before,'Undo takes the points back and adds no berries');
+  await G.locator('select[data-u="bft.bag"]').selectOption('u1');await G.locator('[data-act="bf_clear"]').click();await G.locator('[data-act="bf_add"][data-v="Pecha"]').click();await W(G);
+  await G.locator('[data-act="bf_feed"][data-uid="u2"]').click();await W(G,900);
+  ok((await get(G,'trainers/u1')).items[0].qty===2&&(await get(G,'trainers/u2/pokemon/q1')).cs.cute===3,'berries can come out of one trainer’s bag for another’s Pokémon');
+  await G.evaluate(()=>{edit('p','u1/p3','slot','box');render();});await W(G);
+  ok(await G.locator('.bfpk').count()===3,'boxed Pokémon stay out of the way');
+  await G.locator('input[data-u="bft.box"]').check();await G.locator('select[data-u="bft.to"]').selectOption('u1');await W(G);
+  ok(await G.locator('.bfpk').count()===3&&await G.locator('[data-act="bf_feed"][data-uid="u2"]').count()===0,'until asked for, and the list can be cut to one trainer');
+  if(SHOP){await G.locator('select[data-u="bft.to"]').selectOption('');await G.locator('[data-act="bf_add"][data-v="Aspear"]').click();await G.locator('input[data-u="bft.roll"]').fill('15');await W(G,1200);await G.screenshot({path:SHOP+'/gm.png',fullPage:true});}
   ok(!g.errs.length,'no page errors for the GM '+JSON.stringify(g.errs.slice(0,2)));
   await g.b.close();
   console.log(fails?fails+' FAILED':'all good');process.exit(fails?1:0);

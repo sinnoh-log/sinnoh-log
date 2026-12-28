@@ -8,7 +8,8 @@ rules_version = '2';
 //            NPC secrets and place notes. Players never receive that data.
 //   Player   a signed-in person with a document at members/<their account ID>. A person can create
 //            that document for themselves only by supplying the current table code.
-//            Can read the shared table, change their own trainer sheet and Pokémon, add entries,
+//            Can read the shared table, change their own trainer sheet and Pokémon, change the contest
+//            stats (nothing else) of other trainers' Pokémon by feeding them treats, add entries,
 //            change or delete journal entries, timeline events and map pins they added themselves,
 //            edit people and leads (delete only their own), and keep private notes only they can read.
 //   Anyone else (not signed in, or signed in without joining): no access beyond the join check.
@@ -117,6 +118,11 @@ service cloud.firestore {
         allow read: if isMember();
         allow create, update: if isMember() && (isSelf(uid) || isGM())
           && request.resource.data.owner == uid;
+        // Anyone at the table may feed another trainer's Pokémon a contest treat: only its contest stats can change.
+        allow update: if isMember()
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['cs'])
+          && request.resource.data.cs is map
+          && request.resource.data.cs.keys().hasOnly(['cool', 'tough', 'beauty', 'clever', 'cute']);
         allow delete: if isMember() && (isSelf(uid) || isGM());
       }
     }
