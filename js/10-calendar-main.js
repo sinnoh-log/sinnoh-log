@@ -468,7 +468,7 @@ const clAllPresetNames=()=>CL_PRESET.map(p=>p[0]).concat(CL_HOLY.map(p=>p[0]),CL
                                        field trainers turned into rivals, and each player's place by week.
    Results count in full for 52 weeks and at half until week 78. Players move only by what the GM records; the field and the
    rivals also battle (or enter contests) every week in a simulation replayed from the seed. */
-const RK_EVENTS=[['trial','Passed a Gym Trial',5],['badge','Won a Gym badge',25],['solo','Won a Gym badge solo',30],['gymloss','Lost a Gym challenge',-10],['up','Beat a higher-ranked trainer',10],['down','Beat a lower-ranked trainer',5],['loss','Lost a public battle',-5],['viral','A moment went viral',5],['scandal','Scandal or bad press',-15],['break','Won against their label',10],['tleague','Won a League tournament',20],['ttown','Won a town tournament',10],['tfinal','Reached a tournament final',8],['ttop4','Reached a tournament’s top four',4],['other','Something else',0]];
+const RK_EVENTS=[['trial','Passed a Gym Trial',5],['badge','Won a Gym badge',25],['solo','Won a Gym badge solo',30],['gymloss','Lost a Gym challenge',-10],['up','Beat a higher-ranked trainer',10],['down','Beat a lower-ranked trainer',5],['loss','Lost a public battle',-5],['viral','A moment went viral',5],['scandal','Scandal or bad press',-15],['tleague','Won a League tournament',20],['ttown','Won a town tournament',10],['tfinal','Reached a tournament final',8],['ttop4','Reached a tournament’s top four',4],['other','Something else',0]];
 const RK_TIERS=[[300,'Top 10','Headline matches, the Champion’s attention, enemies'],[200,'Top 50','Interviews, agency offers, Ace recruiters watching'],[100,'Top 150','Sponsor offers start; Halfway Cup seeding'],[50,'Ranked','A name on the board; local fans'],[-Infinity,'Unranked rookie','Nothing yet']];
 const RK_LABELS=['Aggressor','Defender','Generalist','Trickster','Specialist','Showman'];
 const RK_CURVE=[[50,300],[100,150],[200,50],[300,10],[400,1]];
@@ -479,10 +479,9 @@ const RK_CLABELS=['Cool','Beauty','Cute','Clever','Tough','All-rounder'];
 const RK_CSAMPLE=[{n:'Celeste Arnaud',p:250,s:'Beauty',h:'Hearthome; last year’s Grand Festival finalist'},{n:'Rory Pendleton',p:160,s:'Cool',h:'Veilstone'},{n:'Lena Okabe',p:110,s:'Clever',h:'Jubilife; a coordinator who battles'},{n:'Mai Takeda',p:80,s:'Cute',h:'Floaroma'},{n:'Jules Ferro',p:30,s:'',h:'Solaceon; a rookie this season'}];
 /* the two boards: where each keeps its data, and what it counts */
 const RK_C={
-  gym:{d:'rk',b:'rkb',unit:'RP',name:'Gym circuit',events:RK_EVENTS,tiers:RK_TIERS,labels:RK_LABELS,sample:RK_SAMPLE,labWord:'Style',def:'badge',
+  gym:{d:'rk',b:'rkb',unit:'RP',name:'Gym circuit',events:RK_EVENTS,tiers:RK_TIERS,labels:RK_LABELS,sample:RK_SAMPLE,def:'badge',
     intro:'Every Gym battle, Trial and public battle on the circuit is broadcast, and Ranking Points decide Conference seeds, sponsors and who the recruiters watch. The League posts the standings weekly.',
-    note:'After a trainer’s second Gym, the commentators give them a style label. Rivals and Gym Leaders prepare for it, so winning against type pays.',
-    rec:r=>r.bd+' badge'+(r.bd===1?'':'s'),ph:'Beat Gardenia in Eterna',qph:'Veilstone, Defender, Ortega…'},
+    rec:r=>r.bd+' badge'+(r.bd===1?'':'s'),ph:'Beat Gardenia in Eterna',qph:'Veilstone, Ortega…'},
   con:{d:'rkc',b:'rkcb',unit:'CP',name:'Contest circuit',events:RK_CEVENTS,tiers:RK_CTIERS,labels:RK_CLABELS,sample:RK_CSAMPLE,labWord:'Specialty',def:'ribbon',
     intro:'Every contest at every hall is broadcast too, and Contest Points decide Grand Festival seeds, sponsors and which halls want a coordinator headlining.',
     note:'Commentators tag each coordinator with the category they win in. Judges expect it, so winning outside it pays.',
@@ -715,9 +714,9 @@ function rkEst(p){
 }
 const rkTier=p=>rkC().tiers.find(t=>p>=t[0]);
 const rkSgn=n=>n>0?'+'+n:n<0?'−'+Math.abs(n):'0';
-/* Update 62: battle styles on the Gym circuit are the GM's; players see no Style column, cannot search by style and
-   are not told about the labels. Contest specialties still show. */
-const rkShowLab=()=>!!S.me.admin||rkC()!==RK_C.gym;
+/* Update 122: battle styles (Aggressor, Defender…) are off the Gym circuit for everyone. The stored and generated labels stay
+   as hidden data because team growth picks species and moves by them. Contest specialties still show. */
+const rkShowLab=()=>rkC()!==RK_C.gym;
 function rkLabSel(attr,cur){
   return h`<select class="clcatsel" ${raw(attr)} aria-label="${rkC().labWord}"><option value="">No label yet</option>${rkC().labels.map(l=>h`<option ${l===cur?raw('selected'):''}>${l}</option>`)}</select>`;
 }
@@ -990,7 +989,7 @@ function rkTab(){
     <p class="sub">${C.intro}</p>
     ${pcs.length&&big?h`<div class="rkme">${pcs.map(r=>h`<span><b>${r.name}</b> <span class="mono">#${r.pos}</span> <span class="sub">of ${rows.length} · ${r.pts} ${C.unit}</span></span>`)}</div>`:''}
     ${big?h`<div class="shtabs" role="group" aria-label="Which trainers">${seg('near','Near us')}${seg('known','People we know'+(known?' ('+known+')':''))}${seg('all','Everyone')}</div>
-      <label class="fld"><span class="fl">Search by name, town${rkShowLab()?' or '+C.labWord.toLowerCase():''}</span><input type="search" data-u="rk.q" value="${u.q}" placeholder="${rkShowLab()?C.qph:C.qph.replace(/, Defender/,'')}"></label>`:''}
+      <label class="fld"><span class="fl">Search by name, town${rkShowLab()?' or '+C.labWord.toLowerCase():''}</span><input type="search" data-u="rk.q" value="${u.q}" placeholder="${C.qph}"></label>`:''}
     <div id="rklist">${rkBoardHtml()}</div>
     <p class="sub">${big&&u.view==='near'&&!u.q?'Showing the five trainers above and below each player. ':''}Tap a name for their ${gymC?'record and head-to-head':'contest results'}.</p>
   </section>
@@ -1002,7 +1001,7 @@ function rkTab(){
     <p class="sub">Week ${num(b.wk)} of the season. Running a week records where each player stands for The climb, and the ${b.seed?'field and tracked rivals':'tracked rivals'} ${gymC?'battle each other and take on the Gyms':'enter the week’s contests'}. Players only move when you record their results.</p>
     <div class="row"><button class="btn sm primary" data-act="rk_week">Run the week</button>${num(b.wk)?h`<button class="btn sm ghost" data-act="rk_unweek">Undo a week</button>`:''}${b.seed?h`<button class="btn sm ghost" data-act="rk_bgclear">Remove the field</button>`:''}</div>
     ${b.seed?h`<p class="sub">${num(b.n)} background ${gymC?'trainers':'coordinators'} on the board.</p>`
-      :h`<p class="sub">Fill the board with a few hundred generated ${gymC?'trainers':'coordinators'} so the players can see where they stand in all of Sinnoh. Each has a name, home town, ${C.labWord.toLowerCase()} and last season’s ${C.unit}, and they ${gymC?'battle':'compete'} every time you run a week.</p>
+      :h`<p class="sub">Fill the board with a few hundred generated ${gymC?'trainers':'coordinators'} so the players can see where they stand in all of Sinnoh. Each has a name, home town${rkShowLab()?', '+C.labWord.toLowerCase():''} and last season’s ${C.unit}, and they ${gymC?'battle':'compete'} every time you run a week.</p>
       <div class="row"><button class="btn sm" data-act="rk_bgfill" data-n="300">Add 300</button><button class="btn sm ghost" data-act="rk_bgfill" data-n="150">Add 150</button></div>`}
   </section>
   <section class="panel"><div class="ph"><h2>${gymC?'Other results':'Record a result'}</h2><span class="sub">Only you see this</span></div>
@@ -1024,7 +1023,7 @@ function rkTab(){
   <section class="panel"><div class="ph"><h2>What the standings get you</h2></div>
     ${cxTable([C.unit,'Standing','What it gets you'],C.tiers.map((t,i)=>[i===C.tiers.length-1?'0–49':t[0]+(i?'–'+(C.tiers[i-1][0]-1):'+'),t[1],t[2]]))}
     ${gm?cxTable(['Result',C.unit],C.events.filter(e=>e[0]!=='other').map(e=>[e[1],rkSgn(e[2])])):''}
-    <p class="sub">Results count in full for a year, at half for six months more, then drop off. ${rkShowLab()?C.note:''}${gm&&C===RK_C.gym?' Players do not see style labels; use them in the story when you like.':''}</p>
+    <p class="sub">Results count in full for a year, at half for six months more, then drop off. ${rkShowLab()?C.note:''}</p>
   </section>
   ${gm?h`<section class="panel"><div class="ph"><h2>Rivals</h2><span class="sub">${rkNpcs().length}</span></div>
     ${rkNpcs().length?h`<ul class="mini-list">${rkNpcs().map(n=>h`<li><div class="row sp"><span><b>${n.n}</b> <span class="sub">${n.b!=null?'from the field':'started at '+num(n.p)+' '+C.unit}${n.h?' · '+n.h:''}</span></span><span class="row">${n.nt&&NTS()[n.nt]?h`<button class="btn sm" data-act="rk_ntopen" data-id="${n.nt}">NPC sheet</button>`:h`<button class="btn sm" data-act="rk_mk" data-id="n_${n.k}">Make an NPC sheet</button>`}<button class="btn sm ghost" data-act="rk_ndel" data-k="${n.k}">Remove</button></span></div></li>`)}</ul>`:h`<p class="sub">Rivals are the trainers the players keep running into. They ${gymC?'battle':'compete'} every week like the field, and you can record their results by hand too.</p>`}
@@ -1033,7 +1032,7 @@ function rkTab(){
       <label class="fld"><span class="fl">Name</span><input type="text" data-u="rk.nn" value="${u.nn}" data-nr></label>
       <label class="fld"><span class="fl">Last season’s ${C.unit}</span><input type="number" step="1" data-u="rk.np" value="${u.np}" placeholder="0" data-nr></label>
       <label class="fld"><span class="fl">Home or note</span><input type="text" data-u="rk.nh" value="${u.nh}" placeholder="Veilstone" data-nr></label>
-      <label class="fld"><span class="fl">${C.labWord}</span><select data-u="rk.ns" data-nr><option value="">None yet</option>${C.labels.map(l=>h`<option ${l===u.ns?raw('selected'):''}>${l}</option>`)}</select></label></div>
+      ${rkShowLab()?h`<label class="fld"><span class="fl">${C.labWord}</span><select data-u="rk.ns" data-nr><option value="">None yet</option>${C.labels.map(l=>h`<option ${l===u.ns?raw('selected'):''}>${l}</option>`)}</select></label>`:''}</div>
     <div class="row"><button class="btn sm" data-act="rk_nadd">Add the rival</button>${rkB().seed&&rkNpcs().some(n=>n.b==null)?h`<button class="btn sm ghost" data-act="rk_fold" title="Each rival replaces the field trainer with the closest points, so the board keeps its size">Put rivals in the field</button>`:''}${rkNpcs().some(n=>C.sample.some(s=>s.n===n.n))?'':h`<button class="btn sm ghost" data-act="rk_sample">Add five sample rivals</button>`}</div>
   </section>`:''}`;
 }
@@ -1091,7 +1090,7 @@ function rkAct(b){
     case 'rk_nadd':{
       const n=String(u.nn||'').trim();
       if(!n){toast('Give the rival a name.');break;}
-      rkSave({npc:rkNpcs().concat([{k:rkKey(),n,p:Math.round(num(u.np)),s:u.ns||'',h:String(u.nh||'').trim()}])});
+      rkSave({npc:rkNpcs().concat([{k:rkKey(),n,p:Math.round(num(u.np)),s:rkShowLab()?u.ns||'':'',h:String(u.nh||'').trim()}])});
       u.nn='';u.np='';u.ns='';u.nh='';render();break;}
     case 'rk_ntopen':{if(NTS()[d.id]){S.ui.nt.open[d.id]=true;ntEnsure(d.id);S.ui.q.npc=ntName(NTS()[d.id]);setTab('npc');}break;}
     case 'rk_fold':{const f=rkFold(rkC()===RK_C.con?'con':'gym');toast(f?f+' rival'+(f===1?' takes':'s take')+' the place of field trainers. The board keeps its size.':'Every rival is already in the field.',true);render();break;}
