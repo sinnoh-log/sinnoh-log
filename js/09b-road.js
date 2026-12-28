@@ -92,12 +92,13 @@ function rdbPath(a,b){
 }
 const rdbEdgeDays=e=>e.sea?Math.max(1,Math.ceil(e.sea[2]/24)):trMid(e.leg)*TRAVEL_SCALE;
 const rdbRouteName=id=>PD_BY[id]?PD_BY[id].name:id;
-/* the badges a trainer holds, by Gym (index into RK_GYMS) and the week won. A rival paced to the players has a count only. */
+/* the badges a trainer holds, by Gym (index into RK_GYMS) and the week won. A rival paced to the players has a count only.
+   A coordinator's count is ribbons, which can pass eight (Update 123); it stands in for at most the eight Gyms here. */
 function rdbHeld(r,W){
-  const h=r.held||{},n=Object.keys(h).length;
-  if(n===num(r.bd))return h;
+  const h=r.held||{},n=Object.keys(h).length,bd=Math.min(num(r.bd),RK_GYMS.length);
+  if(n===bd)return h;
   const o={};
-  for(let j=0;j<num(r.bd);j++)o[j]=W-2-(num(r.bd)-1-j)*4-Math.floor(rdbH(r.name,40+j,3)*3);
+  for(let j=0;j<bd;j++)o[j]=W-2-(bd-1-j)*4-Math.floor(rdbH(r.name,40+j,3)*3);
   return o;
 }
 /* where a trainer on the board is on a given day: {nodes, route, sea, txt (where they are), jt (their journey)} */
