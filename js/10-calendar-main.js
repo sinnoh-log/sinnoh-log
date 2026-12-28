@@ -1948,6 +1948,7 @@ function render(){
   if(S.ui.toTop){S.ui.toTop=false;window.scrollTo(0,0);}else window.scrollTo(0,y);
   ensureNames();
   try{csPoll();}catch(e){}
+  try{mmCheck();}catch(e){}   /* a big moment this player has not seen (Update 124) */
   try{dxMigrate();}catch(e){}   /* a player's contest appeal, scored on the GM's page (Update 66) */
 }
 async function ensureNames(){
@@ -2023,8 +2024,10 @@ function giveAwards(){
     const id=S.db.collection('awards').doc().id;
     newDoc('aw',id,{uid,type:a.type,title,note:a.note||'',badge:a.type==='Gym Badge'?a.badge:'',ribbon:rib?rib.k:'',levelUp:!!a.levelUp,session:num(S.meta.session)||1,d:clToday()||'',by:S.me.id,createdAt:now});
     const t=S.trainers[uid];
+    const had=a.type==='Gym Badge'?!!(t&&t.badges&&t.badges[a.badge]):!!(rib&&t&&t.ribbons&&t.ribbons[rib.k]);   /* already in the case: no second reveal */
     if(a.type==='Gym Badge'&&a.badge){edit('t',uid,'badges.'+a.badge,true);edit('t',uid,'bdate.'+a.badge,clToday());const p={uid,key:a.badge};S.ui.pop=p;setTimeout(()=>{if(S.ui.pop===p)S.ui.pop=null;},1400);}
     if(rib){edit('t',uid,'ribbons.'+rib.k,true);const p={uid,key:'r:'+rib.k};S.ui.pop=p;setTimeout(()=>{if(S.ui.pop===p)S.ui.pop=null;},1400);}
+    if(!had){if(a.type==='Gym Badge'&&a.badge)mmBadge(uid,a.badge);else if(rib)mmRibbon(uid,rib.k);}
     if(a.levelUp&&t)edit('t',uid,'level',clamp(num(t.level||1)+1,1,20));
   });
   a.uids={};a.title='';a.note='';
@@ -2104,6 +2107,7 @@ function act(b,e){
   if(d.act&&d.act.indexOf('tm_')===0){tmAct(b);return;}
   if(d.act&&d.act.indexOf('br_')===0){brAct(b);return;}
   if(d.act&&d.act.indexOf('eg_')===0){egAct(b);return;}
+  if(d.act&&d.act.indexOf('mm_')===0){mmAct(d);return;}   /* Update 124: big moments */
   if(d.act&&d.act.indexOf('fac_')===0){facAct(b);return;}
   if(d.act&&d.act.indexOf('sig_')===0){sigAct(b);return;}
   if(d.act&&d.act.indexOf('sn_')===0){snAct(b);return;}   /* Update 91: the social feed */   /* Update 90: custom balls and seals */
@@ -2257,6 +2261,7 @@ function act(b,e){
       const turnOn=!(t.badges&&t.badges[d.key]);
       edit('t',d.uid,'badges.'+d.key,turnOn);
       edit('t',d.uid,'bdate.'+d.key,turnOn?clToday():'');
+      if(turnOn)mmBadge(d.uid,d.key);else mmDrop(d.uid,'badge:'+d.key);
       if(turnOn){const p={uid:d.uid,key:d.key};S.ui.pop=p;setTimeout(()=>{if(S.ui.pop===p)S.ui.pop=null;},1400);}
       else S.ui.pop=null;
       render();break;}

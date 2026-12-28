@@ -1549,3 +1549,15 @@ An in-world social network the GM runs. It is called **Chatter** to start (renam
 - **Pick coordinators** and saved teams marked "At ribbons" use the same number, so a coordinator who wins ribbons now reaches their later saved teams.
 - Players are not changed: their ribbons are still only the ones they have won. Points and places stay as they were.
 - *Where it is kept:* nothing new is stored; it is worked out from the starting points each time. No rules change. Code: `rkPast` and `rkConTot` in `js/10-calendar-main.js`; test: `tests/t_conrib.js`.
+
+## Big moments (Update 124)
+
+A full-screen reveal plays when an egg hatches, a Pokémon evolves, or a trainer wins a Gym badge or a contest ribbon. The GM records these exactly as before: Hatch, the badge and ribbon cases, Awards and the contest stage all set it off, and so does a player's own Evolve button.
+
+- **Its player** sees it by itself, at once or the next time they open the app, one after another if several are waiting. They tap the egg open and can name the hatchling there. It never interrupts typing, and Skip or Escape closes it for good. Closing the browser halfway plays it again next time.
+- **Everyone else** gets a Watch button in the Big moments panel on the Overview. Players see what it is only after its owner has watched it; the GM can watch any time. Watching changes nothing.
+- Taking a badge or ribbon back, or undoing an evolution, takes its reveal back too. Awarding something the trainer already has plays nothing. With reduced motion turned on, the animations are left out.
+
+*Where it is kept:* `trainers/<uid>.mm` (the last 12 moments) and `trainers/<uid>.mmsn` (the ones its player has seen). No rules change. Nothing from before this update plays.
+
+*Code:* `js/09n-moments.js`; styles under "Update 124" in `index.html`. *Test:* `t_moments.js`.

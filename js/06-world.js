@@ -1511,6 +1511,7 @@ function ribAct(b){
       if(!t||!canEditT(d.uid))return;
       const on=!(t.ribbons&&t.ribbons[d.key]);
       edit('t',d.uid,'ribbons.'+d.key,on);
+      if(on)mmRibbon(d.uid,d.key);else mmDrop(d.uid,'rib:'+d.key);
       if(on){const p={uid:d.uid,key:'r:'+d.key};S.ui.pop=p;setTimeout(()=>{if(S.ui.pop===p)S.ui.pop=null;},1400);}
       else S.ui.pop=null;
       render();break;}

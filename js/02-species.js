@@ -1379,6 +1379,7 @@ async function evoGo(uid,pid){
   const pop={uid,pid};
   S.ui.evoPop=pop;
   setTimeout(()=>{if(S.ui.evoPop===pop){S.ui.evoPop=null;scheduleRender();}},1800);
+  mmEvo(uid,pid,undo.from,nm,undo.stone&&undo.stone.name);   /* Update 124: the big moment */
   const bits=[nm+' evolved into '+rec.n+'!'];
   if(undo.stone)bits.push('Used up 1 '+undo.stone.name+'.');
   if(mf)bits.push(mf+' details added.');
@@ -1398,6 +1399,7 @@ function evoUndo(uid,pid){
   }
   edit('p',id,'evoUndo',null);
   edit('p',id,'evoLog',(Array.isArray(m.evoLog)?m.evoLog:[]).filter(x=>x&&x.at!==U.at));
+  mmDrop(uid,'evo:'+pid);
   toast('Back to '+U.from+'.',true);
   render();
 }
