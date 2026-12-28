@@ -219,6 +219,8 @@ function mmAct(d){
     case 'mm_next':mmNext();break;
     case 'mm_close':mmClose();break;
     case 'mm_page':mmClose('pokemon');break;
+    case 'mm_remove':mmRemove(d.uid,d.k);break;
+    case 'mm_restore':mmRestore();break;
     case 'mm_noname':if(MM){MM.step=4;mmDraw();}break;
     case 'mm_watch':{const m=mmOf(d.uid).find(x=>x.k===d.k);if(m&&(S.me.admin||d.uid===S.me.id||mmSeenOf(d.uid).includes(m.k)))mmOpen(d.uid,m,false);break;}
   }
@@ -232,13 +234,37 @@ function mmLine(uid,m){
   if(m.t==='badge')return h`<b>${who}</b> won the <b>${(BADGES.find(b=>b[0]===m.b)||['','Gym'])[1]} Badge</b>`;
   return h`<b>${who}</b> won the <b>${m.hn} Ribbon</b>`;
 }
+/* Update 125: the GM can take a moment off the list; the last one removed can be put back until the page is reloaded. Only the
+   reveal goes: the badge, ribbon or Pokémon stays as it is. */
+function mmRemove(uid,k){
+  const L=mmOf(uid),i=L.findIndex(x=>x.k===k);
+  if(!S.me.admin||i<0)return;
+  S.ui.mmGone={uid,m:L[i],seen:mmSeenOf(uid).includes(k)};
+  edit('t',uid,'mm',L.filter(x=>x.k!==k));
+  render();
+}
+function mmRestore(){
+  const g=S.ui.mmGone;
+  if(!S.me.admin||!g||!S.trainers[g.uid])return;
+  S.ui.mmGone=null;
+  const L=mmOf(g.uid);
+  /* a newer moment about the same thing takes its place */
+  if(!L.some(x=>x.k===g.m.k||x.r===g.m.r)){
+    edit('t',g.uid,'mm',L.concat([g.m]).sort((a,b)=>num(a.at)-num(b.at)).slice(-MM_MAX));
+    /* seen before: its player is not shown it again */
+    const sn=mmSeenOf(g.uid);
+    if(g.seen&&!sn.includes(g.m.k))edit('t',g.uid,'mmsn',sn.concat([g.m.k]));
+  }
+  render();
+}
 function mmPanel(){
-  const L=[];
+  const L=[],g=S.me.admin&&S.ui.mmGone&&S.trainers[S.ui.mmGone.uid]?S.ui.mmGone:null;
   tids().forEach(uid=>mmOf(uid).forEach(m=>L.push({uid,m,sn:mmSeenOf(uid).includes(m.k)})));
-  if(!L.length)return '';
+  if(!L.length&&!g)return '';
   L.sort((a,b)=>num(b.m.at)-num(a.m.at));
   return h`<section class="panel" id="moments"><div class="ph"><h2>Big moments</h2></div>
+    ${g?h`<div class="mmgone" role="status"><span>Removed: ${mmLine(g.uid,g.m)}</span><button class="btn sm" data-act="mm_restore">Undo</button></div>`:''}
     <ul class="mini-list mmlist">${L.slice(0,6).map(({uid,m,sn})=>sn||S.me.admin||uid===S.me.id
-      ?h`<li><span>${mmLine(uid,m)}<span class="sub">${ago(m.at)}${S.me.admin&&!sn&&uid!==S.me.id?' · not watched by their player yet':''}</span></span><button class="btn sm" data-act="mm_watch" data-uid="${uid}" data-k="${m.k}">Watch</button></li>`
+      ?h`<li><span>${mmLine(uid,m)}<span class="sub">${ago(m.at)}${S.me.admin&&!sn&&uid!==S.me.id?' · not watched by their player yet':''}</span></span><span class="mmdo"><button class="btn sm" data-act="mm_watch" data-uid="${uid}" data-k="${m.k}">Watch</button>${S.me.admin?h`<button class="btn sm ghost" data-act="mm_remove" data-uid="${uid}" data-k="${m.k}" title="Take this off the list. The badge, ribbon or Pokémon stays.">Remove</button>`:''}</span></li>`
       :h`<li><span><b>${tName(S.trainers[uid])}</b> has a big moment waiting<span class="sub">You can watch once they have seen it.</span></span></li>`)}</ul></section>`;
 }

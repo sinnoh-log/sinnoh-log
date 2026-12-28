@@ -1557,6 +1557,7 @@ A full-screen reveal plays when an egg hatches, a Pokémon evolves, or a trainer
 - **Its player** sees it by itself, at once or the next time they open the app, one after another if several are waiting. They tap the egg open and can name the hatchling there. It never interrupts typing, and Skip or Escape closes it for good. Closing the browser halfway plays it again next time.
 - **Everyone else** gets a Watch button in the Big moments panel on the Overview. Players see what it is only after its owner has watched it; the GM can watch any time. Watching changes nothing.
 - Taking a badge or ribbon back, or undoing an evolution, takes its reveal back too. Awarding something the trainer already has plays nothing. With reduced motion turned on, the animations are left out.
+- The GM can Remove any moment from the panel (Update 125). An unwatched one then never plays for its player. Undo puts back the last one removed, until the page is reloaded. Only the reveal goes: the badge, ribbon or Pokémon stays.
 
 *Where it is kept:* `trainers/<uid>.mm` (the last 12 moments) and `trainers/<uid>.mmsn` (the ones its player has seen). No rules change. Nothing from before this update plays.
 
