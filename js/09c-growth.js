@@ -443,7 +443,7 @@ function grDesk(){
     <details class="clrd"><summary>How team growth works</summary><ul class="tprules">
       <li><b>When.</b> One check each time a trainer wins a badge (when you run a week, or when a rival paced to the players follows them), and one for everyone when the party’s average badge count goes up.</li>
       <li><b>How often.</b> 0–2 badges: every check grows the team. 3–5: half the time. 6–7: rarely. 8: never. Nobody grows past six fully evolved Pokémon.</li>
-      <li><b>What.</b> Catch a Pokémon from the routes between home and their latest Gym, leaning to their favourite type and style (now and then one from another region); evolve one (natural any time; stones, items and places at 3+ badges; the last of three stages at 4+; pseudo-legends at 6+); learn a stronger move (rivals); or swap the weakest of a full team.</li>
+      <li><b>What.</b> Catch a Pokémon from the routes between home and their latest Gym, leaning to their favourite type (now and then one from another region); evolve one (natural any time; stones, items and places at 3+ badges; the last of three stages at 4+; pseudo-legends at 6+); learn a stronger move (rivals); or swap the weakest of a full team.</li>
       <li><b>Rivals</b> with an NPC sheet wait here for you; a rival’s Quick NPC rank rises with their badges (2 Skilled, 4 Experienced, 6 Ace). <b>Field trainers</b> change on their own; road battles meet the team they have.</li>
     </ul></details>
   </section>`;

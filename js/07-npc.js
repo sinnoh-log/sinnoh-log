@@ -1140,7 +1140,7 @@ function ntRankPanel(id,nt){
   const L=ntRanks(id),on=new Set(L.map(x=>x.b)),u=S.ui.nt;
   return h`<div class="mgate"><span class="fl">Rankings</span>
     ${L.length?h`<ul class="mini-list">${L.map(({b,l,r})=>{const x=ntRankInfo(b,r),C=RK_C[b];return h`<li><div class="row sp"><span><b>${l}</b> ${x?h`<span class="pill">#${x.pos}</span> <span class="mono">${x.pts} ${C.unit}</span>${b==='gym'?h` <span class="sub">${x.bd} badge${x.bd===1?'':'s'}</span>`:''}`:''}
-        <label class="fld inl"><span class="fl">${C.labWord}</span><select data-ntlab="${id}" data-b="${b}" data-k="${r.k}"><option value="">None yet</option>${C.labels.map(v=>h`<option ${v===r.s?raw('selected'):''}>${v}</option>`)}</select></label></span>
+        ${b==='con'?h`<label class="fld inl"><span class="fl">${C.labWord}</span><select data-ntlab="${id}" data-b="${b}" data-k="${r.k}"><option value="">None yet</option>${C.labels.map(v=>h`<option ${v===r.s?raw('selected'):''}>${v}</option>`)}</select></label>`:''}</span>
         ${b==='gym'?ntPaceRow(id,r):''}
         <span class="row"><button class="btn sm" data-act="nt_rkgo" data-b="${b}" data-k="${r.k}">Open in rankings</button><button class="btn sm ghost" data-act="nt_rkrm" data-b="${b}" data-k="${r.k}">Take off the board</button></span></div></li>`;})}</ul>
       <p class="sub">The name and hometown follow this sheet: rename the NPC and the rankings change with it.</p>`:h`<p class="sub">Not on the rankings. Add them and they battle (or enter contests) every week with the field.</p>`}

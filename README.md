@@ -1075,7 +1075,7 @@ A GM-only **GM Dashboard** page (first item under Game Master in the menu, with 
 ## Battle styles are the GM's (Update 62)
 
 - On the Gym circuit rankings, players no longer see the Style column, cannot search by style, and are not shown the note about style labels.
-- The GM still sees, sets and searches styles, with a reminder that players don't see them. Road battles and team growth still use them behind the scenes.
+- The GM still sees, sets and searches styles, with a reminder that players don't see them. Road battles and team growth still use them behind the scenes. (Update 122 took them off the GM's rankings too.)
 - Contest circuit specialties are unchanged and still visible.
 - This hides styles on screen only; the labels stay in the shared rankings record. `tests/t_styles.js` checks it.
 
@@ -1535,3 +1535,17 @@ An in-world social network the GM runs. It is called **Chatter** to start (renam
 - A Pokémon or item picture that failed to load once, such as during a short connection drop, used to stay blank until the page was reloaded. Now the app tries a **second source** (jsDelivr's copy of the same PokeAPI pictures) straight away.
 - If both fail, it tries again by itself after 20 seconds, then less often, and at once when the device is back online.
 - *Where it is kept:* nothing new is stored and no rules change. Code: `SPR_BAD` and `sprOk` in `js/01-core.js`; test: `tests/t_sprites.js`.
+
+## No battle styles on the rankings (Update 122)
+
+- The **Gym circuit** rankings no longer show battle styles (Aggressor, Defender, Generalist, Trickster, Specialist, Showman) to anyone, the GM included: no Style column, no style search, no Style choice when adding a rival or on an NPC sheet's Rankings box, and no "Won against their label" result.
+- **Contest circuit** specialties (Cool, Beauty, Cute, Clever, Tough) are unchanged.
+- *Where it is kept:* styles already saved, and the ones the generated field has, stay as hidden data, because team growth uses them to pick Pokémon and moves; everyone's team stays as it was. Nothing is deleted and no rules change. Code: `rkShowLab` in `js/10-calendar-main.js`; test: `tests/t_styles.js`.
+
+## Ribbons that match the points (Update 123)
+
+- On the **Contest circuit** rankings, the field and tracked rivals started with last season's points but showed 0 ribbons. They now show the **ribbons and contests behind those points** (up to 8 ribbons from last season), plus everything from this season.
+- Tapping a name splits it: *This season* and *Last season*.
+- **Pick coordinators** and saved teams marked "At ribbons" use the same number, so a coordinator who wins ribbons now reaches their later saved teams.
+- Players are not changed: their ribbons are still only the ones they have won. Points and places stay as they were.
+- *Where it is kept:* nothing new is stored; it is worked out from the starting points each time. No rules change. Code: `rkPast` and `rkConTot` in `js/10-calendar-main.js`; test: `tests/t_conrib.js`.

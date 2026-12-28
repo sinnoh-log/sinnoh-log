@@ -54,7 +54,7 @@ async function rkmMake(c,id){
   const q={on:true,r:rank,cls:c==='con'?'performer':'typeace',ty:c==='con'?'':ty,vc:'',vt:'skilled',boss:'',sq:0,ch:''};
   const where=c==='con'?'Contest':'Gym';
   newDoc('gt',nid,{name,role:c==='con'?'Coordinator':'Trainer on the Gym circuit',cat:c==='con'?'coord':'rival',place:String(r0.home||'').split(/[;,]/)[0].trim(),
-    notes:'Made from the '+where+' rankings ('+(r0.lab?r0.lab+', ':'')+'#'+r0.pos+', '+Math.round(num(r0.pts))+' '+RK_C[c].unit+').',secret:'',cls:'',adv:'',
+    notes:'Made from the '+where+' rankings ('+(c==='con'&&r0.lab?r0.lab+', ':'')+'#'+r0.pos+', '+Math.round(num(r0.pts))+' '+RK_C[c].unit+').',secret:'',cls:'',adv:'',
     level:RKM_LVL[rank]||10,hp:{cur:20,max:20},stats:{atk:2,def:2,spa:2,spd:2,spe:2},talents:{},features:[],items:[],megaUsed:false,team,
     rev:{on:false,role:false,place:false,notes:false,pic:false,cls:false,stats:false,items:false},img:'',order:t0,createdAt:t0,q});
   /* link it to the rival (a field trainer becomes one first) */

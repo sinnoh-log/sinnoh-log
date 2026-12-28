@@ -1,5 +1,5 @@
-/* Battle styles are the GM's (Update 62): players see no Style column on the Gym circuit, cannot search by style and are
-   not told about style labels. The GM sees and edits them as before; contest specialties still show to everyone. */
+/* No battle styles on the Gym circuit (Update 122; Update 62 had already hidden them from players): no column, search, note or
+   pickers for anyone. Contest specialties still show to everyone. */
 const {open}=require('./lib');
 let fails=0;const ok=(c,m)=>{console.log((c?'PASS ':'FAIL ')+m);if(!c)fails++;};
 const STYLES=/Aggressor|Defender|Generalist|Trickster|Specialist|Showman/g;
@@ -26,8 +26,10 @@ const look=async p=>{
   ({b,p,errs}=await open({admin:true,uid:'u1',tab:'rank',seedFn}));
   await p.waitForTimeout(1500);
   r=await look(p);
-  ok(r.col==='#|Trainer|RP|Style|Record'&&r.labs>10&&r.found>0,'the GM still sees, edits and searches styles');
-  ok(await p.evaluate(()=>{S.ui.rk.c='gym';render();return /Players do not see style labels/.test(document.getElementById('main').innerText);}),'and is reminded that players do not see them');
+  ok(r.col==='#|Trainer|RP|Record'&&r.cells===4&&r.labs===0&&!r.note&&r.found===0,'the GM: no Style column, style names, note or style search on the Gym circuit either');
+  ok(await p.evaluate(()=>{S.ui.rk.c='gym';render();const g=!document.querySelector('[data-u="rk.ns"],[data-rklab],[data-rknlab],[data-u="rk.ev"] option[value="break"]');S.ui.rk.c='con';render();return g&&!!document.querySelector('[data-u="rk.ns"]')&&!!document.querySelector('[data-rklab]');}),'the GM: no style pickers or label result on the Gym circuit, and the Contest circuit keeps its specialty pickers');
+  ok(r.con==='#|Trainer|CP|Specialty|Record','the GM: the Contest circuit still shows specialties');
+  ok(await p.evaluate(()=>rkWith('gym',()=>rkRows().some(x=>x.lab))),'the hidden styles are still there for team growth');
   ok(errs.length===0,'no page errors for the GM');
   await b.close();
   console.log(fails?fails+' FAILED':'ALL PASSED');
