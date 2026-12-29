@@ -1562,3 +1562,12 @@ A full-screen reveal plays when an egg hatches, a Pokémon evolves, or a trainer
 *Where it is kept:* `trainers/<uid>.mm` (the last 12 moments) and `trainers/<uid>.mmsn` (the ones its player has seen). No rules change. Nothing from before this update plays.
 
 *Code:* `js/09n-moments.js`; styles under "Update 124" in `index.html`. *Test:* `t_moments.js`.
+
+## Chatter accounts for players without a trainer sheet (Update 126)
+
+Anyone at the table can now post on Chatter, even without a trainer sheet, once you give them an account.
+
+- **Chatter > Accounts:** add an account (or edit one) and pick the player under **Played by**. The list shows every trainer and every member who has joined the table, marked "(no trainer sheet)" where that applies. One account per player: picking a player for one account takes them off any other. Their card says who plays it.
+- **The player** then sees the composer, likes, reposts and replies exactly like a player with a sheet, posting as that account. Without an account they are told to ask you for one. Their posts still wait under **Waiting for you**.
+- A player with a sheet can be given a different account the same way; their old posts keep their old name.
+- *Where it is kept:* a sheetless player's likes, reposts and sent posts go in a new small document, `chatter/<their account ID>`; players with a sheet still use the `sn` field on it. **This update changes the database rules** (one new block, `chatter`): publish the new `firestore.rules` in the Firebase console (Firestore → Rules → paste → Publish). Until you do, players with a sheet work as before, and a sheetless player's likes and posts are refused. `tests/t_feed.js` checks it.

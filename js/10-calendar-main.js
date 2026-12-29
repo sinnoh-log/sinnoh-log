@@ -1956,6 +1956,7 @@ async function ensureNames(){
   const want=new Set(Object.keys(S.trainers));
   [S.people,S.journal,S.leads,S.timeline,S.pins].forEach(c=>Object.keys(c).forEach(k=>{if(c[k].addedBy)want.add(c[k].addedBy);}));
   Object.keys(S.members).forEach(u=>want.add(u));
+  Object.keys(S.chatter||{}).forEach(u=>want.add(u));
   S.peers.forEach(p=>{if(p.by)want.add(p.by);});
   const need=[...want].filter(u=>!(u in S.names));
   if(!need.length)return;

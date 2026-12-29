@@ -51,8 +51,18 @@ function snAccs(){
   tids().forEach(uid=>{if(!L.some(a=>a.uid===uid))L.push(snAccClean({k:'pc_'+uid,n:tName(S.trainers[uid]),h:snSlug(tName(S.trainers[uid])),kind:'pc',uid,bio:''}));});
   return L;
 }
-const snAcc=k=>snAccs().find(a=>a.k===k)||snAccClean({k:k||'x',n:'Deleted account',h:'deleted'});
-const snPcAcc=uid=>snAccs().find(a=>a.uid===uid)||snAccClean({k:'pc_'+uid,n:tName(S.trainers[uid]),kind:'pc',uid});
+const snAcc=k=>snAccs().find(a=>a.k===k)||(String(k).indexOf('pc_')===0?snAccClean({k,n:snWhoName(String(k).slice(3)),kind:'pc'}):snAccClean({k:k||'x',n:'Deleted account',h:'deleted'}));
+const snWhoName=uid=>S.trainers[uid]?tName(S.trainers[uid]):(S.names&&S.names[uid])||'Player';
+const snPcAcc=uid=>snAccs().find(a=>a.uid===uid)||snAccClean({k:'pc_'+uid,n:snWhoName(uid),kind:'pc',uid});
+/* the account this player posts as: their trainer's, or one the GM gave them (Update 126) */
+const snMyAcc=()=>S.me.id?snAccs().find(a=>a.uid===S.me.id)||null:null;
+/* everyone the GM can give an account to: the table's trainers and every member who has joined */
+function snPeople(){
+  const ids=new Set(tids());
+  Object.keys(S.members||{}).forEach(u=>ids.add(u));
+  Object.keys(S.chatter||{}).forEach(u=>ids.add(u));
+  return [...ids].map(u=>[u,snWhoName(u)+(S.trainers[u]?'':' (no trainer sheet)')]);
+}
 
 /* ----- posts ----- */
 function snPostClean(p){
@@ -87,7 +97,7 @@ function snChange(fn){
 const snFmt=n=>n>=1e6?(Math.round(n/1e5)/10).toString().replace(/\.0$/,'')+'M':n>=1e4?Math.round(n/1e3)+'K':n>=1e3?(Math.round(n/100)/10).toString().replace(/\.0$/,'')+'K':String(Math.round(n));
 function snTable(k){
   let l=0,r=0;
-  tids().forEach(uid=>{const s=(S.trainers[uid]||{}).sn||{};if(s.lk&&s.lk[k])l++;if(s.rp&&s.rp[k])r++;});
+  snUids().forEach(uid=>{const s=snOf(uid);if(s.lk&&s.lk[k])l++;if(s.rp&&s.rp[k])r++;});
   return{l,r};
 }
 /* how far a post has climbed: half its final count on its first day, most of it within three days */
@@ -115,7 +125,7 @@ function snPubList(){
   const live=snLive();
   const used=new Set();
   live.forEach(p=>used.add(p.a));
-  const acc=snAccs().filter(a=>used.has(a.k)||a.kind==='pc');
+  const acc=snAccs().filter(a=>used.has(a.k)||a.kind==='pc'||a.uid);
   return{acc,posts:live.map(p=>{const o=Object.assign({},p);delete o.gm;return o;})};
 }
 function snPubSoon(){
@@ -164,20 +174,39 @@ function snImgDrop(k){
 }
 
 /* ----- the players' side ----- */
-const snMine=()=>{const t=S.me.id&&S.trainers[S.me.id];const s=t&&t.sn;return s&&typeof s==='object'?s:{};};
+/* Where a player's likes, reposts and sent posts live: on their trainer sheet (sn) if they have one, otherwise in
+   chatter/<uid> (Update 126), so a player the GM gave an account can join in without a sheet. Both are read together. */
+const snUids=()=>{const ids=new Set(tids());Object.keys(S.chatter||{}).forEach(u=>ids.add(u));return [...ids];};
+function snOf(uid){
+  const a=(S.trainers[uid]||{}).sn,b=((S.chatter||{})[uid]||{}).sn;
+  const A=a&&typeof a==='object'?a:{},B=b&&typeof b==='object'?b:{};
+  if(!b)return A;if(!a)return B;
+  const sub=[];
+  (Array.isArray(B.sub)?B.sub:[]).concat(Array.isArray(A.sub)?A.sub:[]).forEach(x=>{
+    if(!x||!x.k)return;const i=sub.findIndex(y=>y.k===x.k);
+    if(i<0)sub.push(x);else if(!sub[i].st&&x.st)sub[i]=x;   /* the copy the GM has decided on wins */
+  });
+  return{lk:Object.assign({},B.lk,A.lk),rp:Object.assign({},B.rp,A.rp),sub:sub.sort((x,y)=>num(x.ts)-num(y.ts))};
+}
+function snWrite(uid,v){
+  if(S.trainers[uid])edit('t',uid,'sn',v);else edit('ch',uid,'sn',v);
+}
+const snMine=()=>S.me.id?snOf(S.me.id):{};
+const snCanJoin=()=>!!(S.me.id&&snMyAcc());
+const SN_NOACC='Ask the GM to give you a Chatter account, then you can join in.';
 function snMineSet(key,v){
-  if(!S.me.id||!S.trainers[S.me.id])return;
-  edit('t',S.me.id,'sn',Object.assign({},snMine(),{[key]:v}));
+  if(!snCanJoin())return;
+  snWrite(S.me.id,Object.assign({},snMine(),{[key]:v}));
 }
 function snToggle(which,k){
-  if(!S.me.id||!S.trainers[S.me.id]){toast('Make a trainer sheet first, then you can join in.');return;}
+  if(!snCanJoin()){toast(SN_NOACC);return;}
   const m=Object.assign({},snMine()[which]||{});
   if(m[k])delete m[k];else m[k]=1;
   snMineSet(which,m);render();
 }
 function snSend(re){
   const u=S.ui.sn;
-  if(!S.me.id||!S.trainers[S.me.id]){toast('Make a trainer sheet first, then you can post.');return;}
+  if(!snCanJoin()){toast(SN_NOACC);return;}
   const x=snTxt(re?u.rx:u.x,800);
   if(!x){toast('Write something first.');return;}
   const sub=(Array.isArray(snMine().sub)?snMine().sub:[]).slice(-39);
@@ -192,20 +221,20 @@ function snSend(re){
 /* every player post still waiting for the GM */
 function snPending(){
   const out=[];
-  tids().forEach(uid=>{const s=(S.trainers[uid]||{}).sn;(s&&Array.isArray(s.sub)?s.sub:[]).forEach(x=>{if(x&&x.k&&!x.st)out.push(Object.assign({uid},x));});});
+  snUids().forEach(uid=>{const s=snOf(uid);(Array.isArray(s.sub)?s.sub:[]).forEach(x=>{if(x&&x.k&&!x.st)out.push(Object.assign({uid},x));});});
   return out.sort((a,b)=>num(a.ts)-num(b.ts));
 }
 function snDecide(uid,k,ok,edit1){
-  const t=S.trainers[uid];const s=t&&t.sn;const sub=s&&Array.isArray(s.sub)?s.sub.slice():[];
+  const s=snOf(uid);const sub=Array.isArray(s.sub)?s.sub.slice():[];
   const i=sub.findIndex(x=>x&&x.k===k);if(i<0)return;
   const x=sub[i];
-  if(!ok){sub[i]=Object.assign({},x,{st:'no'});edit('t',uid,'sn',Object.assign({},s,{sub}));toast('Not posted. '+tName(t)+' sees that it was turned down.',true);render();return;}
+  if(!ok){sub[i]=Object.assign({},x,{st:'no'});snWrite(uid,Object.assign({},s,{sub}));toast('Not posted. '+snWhoName(uid)+' sees that it was turned down.',true);render();return;}
   const pk=rkKey();
   const p=snPostClean({k:pk,a:snPcAcc(uid).k,x:x.x,re:x.re||'',q:x.q||'',cl:x.cl||null,heat:'mild',at:clToday()||x.at||'',ts:Date.now(),st:edit1?'draft':'live',src:uid+'|'+k});
   if(edit1&&p.st==='draft'){p.at='';}
   snChange(L=>L.push(p));
   sub[i]=Object.assign({},x,{st:'ok',pk});
-  edit('t',uid,'sn',Object.assign({},s,{sub}));
+  snWrite(uid,Object.assign({},s,{sub}));
   if(edit1){snEditOpen(pk,p);toast('It is a draft now. Change what you like, then publish.',true);}
   else toast('Posted for everyone.',true);
   render();
@@ -251,7 +280,7 @@ function snCard(p,L,o){
       ${snClip(p)}
       ${p.q?snQuote(p.q,L):''}
       ${gm&&p.gm?h`<p class="sngm"><b>GM note:</b> ${p.gm}</p>`:''}
-      ${gm&&p.src?h`<p class="sub">Sent by ${tName(S.trainers[p.src.split('|')[0]])}’s player.</p>`:''}
+      ${gm&&p.src?h`<p class="sub">Sent by ${snWhoName(p.src.split('|')[0])}.</p>`:''}
       <div class="snbar" role="group" aria-label="Post actions">
         <button class="snbtn" data-act="sn_open" data-k="${p.k}" aria-expanded="${String(open)}" title="Replies">💬 <span class="mono">${snFmt(c.c)}</span></button>
         <button class="snbtn ${rp?'on':''}" data-act="sn_rp" data-k="${p.k}" aria-pressed="${String(rp)}" title="Repost">🔁 <span class="mono">${snFmt(c.r)}</span></button>
@@ -270,11 +299,11 @@ function snCard(p,L,o){
   </article>`;
 }
 function snThread(p,reps,L){
-  const me=S.me.id&&S.trainers[S.me.id];
+  const me=snMyAcc();
   return h`<div class="snthread">
     ${reps.map(r=>snCard(r,L,{reply:true}))}
     ${!reps.length?h`<p class="sub">No replies yet.</p>`:''}
-    ${S.me.admin?'':me?h`<div class="sncompose small"><textarea data-u="sn.rx" data-nr rows="2" maxlength="800" placeholder="Reply as ${tName(me)}…">${raw('\n')}${S.ui.sn.rx||''}</textarea><button class="btn sm primary" data-act="sn_send" data-re="${p.k}">Send to the GM</button></div>`:''}
+    ${S.me.admin?'':me?h`<div class="sncompose small"><textarea data-u="sn.rx" data-nr rows="2" maxlength="800" placeholder="Reply as ${me?me.n:''}…">${raw('\n')}${S.ui.sn.rx||''}</textarea><button class="btn sm primary" data-act="sn_send" data-re="${p.k}">Send to the GM</button></div>`:''}
   </div>`;
 }
 function snTrending(L){
@@ -296,11 +325,10 @@ function snMyPosts(){
   return h`<details class="panel snmine" ${sub.some(x=>!x.st)?raw('open'):''}><summary><b>What you sent</b> <span class="sub">${sub.filter(x=>!x.st).length} waiting</span></summary><ul class="mini-list">${sub.slice().reverse().slice(0,12).map(row)}</ul></details>`;
 }
 function snCompose(){
-  const u=S.ui.sn,me=S.me.id&&S.trainers[S.me.id];
-  if(!me)return h`<p class="sub">Make a trainer sheet to post and reply.</p>`;
-  const a=snPcAcc(S.me.id);
+  const u=S.ui.sn,a=snMyAcc();
+  if(!a)return h`<p class="sub">${SN_NOACC}</p>`;
   return h`<section class="panel sncompose">${snAvatar(a)}<div class="sncw">
-    <textarea data-u="sn.x" data-nr rows="3" maxlength="800" placeholder="What’s happening, ${tName(me)}?">${raw('\n')}${u.x||''}</textarea>
+    <textarea data-u="sn.x" data-nr rows="3" maxlength="800" placeholder="What’s happening, ${a.n}?">${raw('\n')}${u.x||''}</textarea>
     <label class="row"><input type="checkbox" data-u="sn.cl" ${u.cl?raw('checked'):''}><span>Add a clip</span></label>
     ${u.cl?h`<div class="fgrid"><label class="fld"><span class="fl">Length</span><input type="text" data-u="sn.len" data-nr value="${u.len||''}" placeholder="0:42" maxlength="8"></label><label class="fld wide"><span class="fl">What the clip shows</span><input type="text" data-u="sn.cd" data-nr value="${u.cd||''}" placeholder="e.g. Tessa's Dragon Rage lights up the whole arena" maxlength="400"></label></div>`:''}
     <div class="row"><button class="btn sm primary" data-act="sn_send">Send to the GM</button><span class="sub">Posting as @${a.h}. The GM OKs posts before everyone sees them.</span></div>
@@ -366,6 +394,7 @@ function snAccEditor(){
     ${tx('n','Name','e.g. Jubilife TV News','',60)}${tx('h','Handle','e.g. JubilifeTV','',20)}
     <label class="fld"><span class="fl">Kind</span><select data-u="sna.kind" data-nr>${SN_KIND.filter(x=>x[0]!=='pc'||e.kind==='pc').map(([k,l])=>h`<option value="${k}" ${e.kind===k?raw('selected'):''}>${l}</option>`)}</select></label>
     <label class="fld"><span class="fl">Colour</span><input type="color" data-u="sna.c" data-nr value="${e.c||'#2A5BD0'}"></label>
+    <label class="fld"><span class="fl">Played by</span><select data-u="sna.uid" data-nr><option value="">Nobody (only you post as it)</option>${snPeople().map(([u,l])=>h`<option value="${u}" ${e.uid===u?raw('selected'):''}>${l}</option>`)}</select></label>
     ${tx('bio','Bio','','wide',240)}
     <label class="row"><input type="checkbox" data-u="sna.v" data-nr ${e.v?raw('checked'):''}><span>Verified ✓</span></label>
   </div><div class="row"><button class="btn primary sm" data-act="sn_asave">Save</button><button class="btn sm ghost" data-act="sn_aclose">Cancel</button></div></article>`;
@@ -376,6 +405,7 @@ function snAccSave(){
   const L=snAccs().filter(a=>a.kind!=='pc'||(Array.isArray(snG().acc)&&snG().acc.some(x=>x.k===a.k))||a.k===e.k);
   const a=snAccClean({k:e.k,n:e.n,h:e.h||e.n,bio:e.bio,c:e.c,v:e.v,kind:e.kind,uid:e.uid});
   const i=L.findIndex(x=>x.k===a.k);if(i>=0)L[i]=a;else L.unshift(a);
+  if(a.uid)L.forEach((x,j)=>{if(x.k!==a.k&&x.uid===a.uid)L[j]=Object.assign({},x,{uid:''});});   /* one account per player */
   if(L.some(x=>x.k!==a.k&&x.h.toLowerCase()===a.h.toLowerCase())){toast('Another account already uses @'+a.h+'.');return;}
   edit('gs','feed','acc',L.map(snAccClean));
   if(!Array.isArray(snG().posts))edit('gs','feed','posts',snPosts());   /* the first change saves the starter drafts too */
@@ -385,9 +415,9 @@ function snAccounts(){
   const L=snAccs(),posts=snPosts(),e=S.ui.sna;
   const n=k=>posts.filter(p=>p.a===k).length;
   return h`<section class="panel"><div class="ph"><h2>Accounts</h2><span class="sub">${L.length} accounts</span><button class="btn sm primary" data-act="sn_anew">Add an account</button></div>
-    <p class="sub">Each trainer at the table gets an account by themselves. Edit one to change its handle or bio.</p>
+    <p class="sub">Each trainer at the table gets an account by themselves. To let a player without a trainer sheet post, add an account (or edit one) and pick them under Played by. Edit any account to change its handle or bio.</p>
     ${e.k&&e.isNew?snAccEditor():''}
-    <div class="snaccs">${L.map(a=>e.k===a.k&&!e.isNew?snAccEditor():h`<article class="snaccard">${snAvatar(a)}<div><p><b>${a.n}</b>${a.v?h` <span class="snv">✓</span>`:''} <span class="snh">@${a.h}</span></p><p class="sub">${(SN_KIND.find(x=>x[0]===a.kind)||[])[1]} · ${n(a.k)} ${n(a.k)===1?'post':'posts'}</p>${a.bio?h`<p class="sntx">${a.bio}</p>`:''}
+    <div class="snaccs">${L.map(a=>e.k===a.k&&!e.isNew?snAccEditor():h`<article class="snaccard">${snAvatar(a)}<div><p><b>${a.n}</b>${a.v?h` <span class="snv">✓</span>`:''} <span class="snh">@${a.h}</span></p><p class="sub">${(SN_KIND.find(x=>x[0]===a.kind)||[])[1]}${a.uid?' · played by '+snWhoName(a.uid):''} · ${n(a.k)} ${n(a.k)===1?'post':'posts'}</p>${a.bio?h`<p class="sntx">${a.bio}</p>`:''}
       <div class="row"><button class="btn sm" data-act="sn_aedit" data-k="${a.k}">Edit</button><button class="btn sm ghost" data-act="sn_new" data-a="${a.k}">Post as</button>${a.kind!=='pc'&&!n(a.k)?h`<button class="btn sm ghost ${S.ui.confirm==='sna|'+a.k?'danger':''}" data-act="sn_adel" data-k="${a.k}">${S.ui.confirm==='sna|'+a.k?'Tap again to delete':'Delete'}</button>`:''}</div></div></article>`)}</div>
   </section>`;
 }
