@@ -118,7 +118,7 @@ const S={
   ready:false,noDb:false,db:null,user:null,dl:null,
   me:{id:null,admin:false,canWrite:true},
   tab:'overview',viewUid:null,
-  megaOk:{},battle:{},battleGm:{},trainers:{},pokemon:{},people:{},journal:{},leads:{},notes:{},meta:Object.assign({},DEF_META),gmLoy:{},gmNpc:{},gmNt:{},npcPub:{},shopPub:{},shopGm:{},roadGm:{},teamGm:{},dashGm:{},contest:{},contestGm:{},eggPub:{},feedGm:{},feedPub:{},snImgGm:{},
+  megaOk:{},battle:{},battleGm:{},trainers:{},pokemon:{},people:{},journal:{},leads:{},notes:{},meta:Object.assign({},DEF_META),gmLoy:{},gmNpc:{},gmNt:{},npcPub:{},shopPub:{},shopGm:{},roadGm:{},teamGm:{},dashGm:{},contest:{},contestGm:{},eggPub:{},feedGm:{},feedPub:{},chatter:{},snImgGm:{},
   awards:{},timeline:{},pins:{},banner:{},cond:{},places:{},gmPl:{},placeId:null,members:{},invite:null,mapChunks:{},mapSrc:'',room:null,peers:[],avatars:{},
   pick:null,names:{},save:{cls:'',text:'Saved'},rolls:[],_tsig:'',
   ui:{open:{},flip:{},sheetTab:'',lbx:null,adv:'normal',q:{},f:{places:'all'},zoom:1,mapSub:'places',sub:'party',confirm:null,writeFail:false,rollHidden:false,toTop:false,pinMode:'',selPin:null,navOpen:false,inv:{code:null},acct:{name:null,msg:''},delT:{uid:null,text:''},pop:null,megaPop:null,
@@ -219,7 +219,7 @@ const PD_BY={};PD.forEach(f=>{PD_BY[f.id]=f;});
 const PLACES=PD.map(f=>f.name).sort();
 
 /* ---------- store: refs, local copies, write queue ---------- */
-const SET_ALWAYS=new Set(['meta','gl','gn','bn','pl','gp','mg','bt','gb','gt','np','bm','bg','sh','sg','gr','gf','gd','cd','cs','cg','eg','gs','fd']);
+const SET_ALWAYS=new Set(['meta','gl','gn','bn','pl','gp','mg','bt','gb','gt','np','bm','bg','sh','sg','gr','gf','gd','cd','cs','cg','eg','gs','fd','ch']);
 function refFor(sc,id){
   const db=S.db;
   switch(sc){
@@ -256,6 +256,7 @@ function refFor(sc,id){
     case 'eg':return db.collection('meta').doc('eggs');
     case 'gs':return db.collection('gm').doc('feed');
     case 'fd':return db.collection('meta').doc('feed');
+    case 'ch':return db.collection('chatter').doc(id);
   }
 }
 function getLocal(sc,id){
@@ -293,6 +294,7 @@ function getLocal(sc,id){
     case 'eg':return S.eggPub;
     case 'gs':return S.feedGm;
     case 'fd':return S.feedPub;
+    case 'ch':return S.chatter[id];
   }
 }
 function putLocal(sc,id,d){
@@ -330,6 +332,7 @@ function putLocal(sc,id,d){
     case 'eg':S.eggPub=d;break;
     case 'gs':S.feedGm=d;break;
     case 'fd':S.feedPub=d;break;
+    case 'ch':S.chatter[id]=d;break;
   }
 }
 function dropLocal(sc,id){
@@ -413,7 +416,7 @@ function withPending(sc,id,d){
 function edit(sc,id,path,v){
   let doc=getLocal(sc,id);
   if(!doc){
-    if(sc==='gl'||sc==='gn'||sc==='pl'||sc==='gp'||sc==='mg'||sc==='bt'||sc==='gb'||sc==='np'||sc==='bm'||sc==='sh'||sc==='sg'||sc==='gr'||sc==='gf'||sc==='gd'||sc==='cd'||sc==='cs'||sc==='cg'||sc==='eg'||sc==='gs'||sc==='fd'){doc={};putLocal(sc,id,doc);}
+    if(sc==='gl'||sc==='gn'||sc==='pl'||sc==='gp'||sc==='mg'||sc==='bt'||sc==='gb'||sc==='np'||sc==='bm'||sc==='sh'||sc==='sg'||sc==='gr'||sc==='gf'||sc==='gd'||sc==='cd'||sc==='cs'||sc==='cg'||sc==='eg'||sc==='gs'||sc==='fd'||sc==='ch'){doc={};putLocal(sc,id,doc);}
     else return;
   }
   const parts=path.split('.');
@@ -527,6 +530,8 @@ function startWatches(){
     if(s.exists)S.feedPub=withPending('fd','feed',s.data());
     else if(!Q.has('fd|feed'))S.feedPub={};
   },'feed');
+  /* Chatter for players without a trainer sheet (Update 126): their likes, reposts and posts waiting for the GM */
+  watch(db.collection('chatter'),s=>{S.chatter=snapMap(s,'ch',S.chatter);},'chatter');
   watch(db.collection('meta').doc('npcs'),s=>{
     if(s.exists)S.npcPub=withPending('np','npcs',s.data());
     else if(!Q.has('np|npcs'))S.npcPub={};

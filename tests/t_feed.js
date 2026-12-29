@@ -89,6 +89,52 @@ const navHas=(p,s)=>p.evaluate(s=>[...document.querySelectorAll('.nv')].some(x=>
   ok(!errs.length,'no page errors (approve) '+JSON.stringify(errs.slice(0,2)));
   await b.close();
 
+  /* ----- Update 126: a player with no trainer sheet, given an account by the GM ----- */
+  const store3=await (async()=>{
+    const {b:b0,p:p0}=await open({admin:false,uid:'u9',tab:'feed',seedFn:S=>Object.assign(S,store2,{'members/u9':{code:'x',joinedAt:1}})});
+    await W(p0,1200);
+    ok(/Ask the GM to give you a Chatter account/.test(await txt(p0)),'a player with no sheet and no account is told to ask the GM');
+    await click(p0,{act:'sn_lk',k:live.k});await W(p0,900);
+    ok(!(await get(p0,'chatter/u9')),'and cannot like yet');
+    const o=await p0.evaluate(()=>{const o={};window.__store.forEach((v,k)=>{o[k]=v;});return o;});
+    await b0.close();return o;})();
+  ({b,p,errs}=await open({admin:true,uid:'u1',tab:'feed',seedFn:S=>Object.assign(S,store3)}));
+  await W(p,1200);
+  await p.evaluate(()=>{S.members=Object.assign({},S.members,{u9:{joinedAt:1}});});   /* the live site loads members/ for the GM (CFG); the test page has no CFG */
+  await click(p,{act:'sn_v',v:'acc'});await W(p,300);
+  await click(p,{act:'sn_anew'});await W(p,300);
+  ok(await p.evaluate(()=>!!document.querySelector('select[data-u="sna.uid"] option[value="u9"]')),'the GM can pick the sheetless player under Played by');
+  await p.evaluate(()=>Object.assign(S.ui.sna,{n:'Rue the Reporter',h:'RueReports',kind:'person',uid:'u9'}));
+  await click(p,{act:'sn_asave'});await W(p,900);
+  ok(((await get(p,'gm/feed')).acc||[]).some(a=>a.h==='RueReports'&&a.uid==='u9'),'the account is saved as played by them');
+  await W(p,600);
+  ok(((await get(p,'meta/feed')).acc||[]).some(a=>a.uid==='u9'),'and published to the table so they can find it');
+  const store4=await p.evaluate(()=>{const o={};window.__store.forEach((v,k)=>{o[k]=v;});return o;});
+  await b.close();
+  ({b,p,errs}=await open({admin:false,uid:'u9',tab:'feed',seedFn:S=>Object.assign(S,store4)}));
+  await W(p,1200);
+  ok(/What’s happening, Rue the Reporter/.test(await p.evaluate(()=>document.querySelector('textarea[data-u="sn.x"]').placeholder)),'they now post as their account');
+  await click(p,{act:'sn_lk',k:live.k});await W(p,900);
+  await p.evaluate(()=>{S.ui.sn.x='Exclusive: the Day Care Ditto was seen in Veilstone #FindWobble';});
+  await click(p,{act:'sn_send'});await W(p,900);
+  const ch=await get(p,'chatter/u9');
+  ok(ch&&ch.sn&&ch.sn.lk[live.k]&&ch.sn.sub.length===1,'their like and post are saved in chatter/u9 (no trainer sheet made)');
+  ok(!(await get(p,'trainers/u9')),'no trainer sheet was created');
+  ok(!errs.length,'no page errors (sheetless player) '+JSON.stringify(errs.slice(0,2)));
+  const store5=await p.evaluate(()=>{const o={};window.__store.forEach((v,k)=>{o[k]=v;});return o;});
+  await b.close();
+  ({b,p,errs}=await open({admin:true,uid:'u1',tab:'feed',seedFn:S=>Object.assign(S,store5)}));
+  await W(p,1200);
+  await click(p,{act:'sn_v',v:'wait'});await W(p,300);
+  ok(/Rue the Reporter/.test(await txt(p))&&/Exclusive/.test(await txt(p)),'the GM sees it waiting, under their account');
+  await click(p,{act:'sn_ok',uid:'u9',k:ch.sn.sub[0].k});await W(p,900);
+  const g9=await get(p,'gm/feed'),rue=g9.acc.find(a=>a.uid==='u9');
+  ok(g9.posts.some(x=>x.src==='u9|'+ch.sn.sub[0].k&&x.a===rue.k&&x.st==='live'),'approving posts it from their account');
+  ok((await get(p,'chatter/u9')).sn.sub[0].st==='ok','their copy is marked approved');
+  ok(await p.evaluate(k=>snTable(k).l,live.k)===2,'their like counts with the table’s likes');
+  ok(!errs.length,'no page errors (GM approves sheetless) '+JSON.stringify(errs.slice(0,2)));
+  await b.close();
+
   console.log(fails?fails+' FAILED':'all passed');
   process.exit(fails?1:0);
 })().catch(e=>{console.log('FAIL crashed: '+e.message);process.exit(1);});

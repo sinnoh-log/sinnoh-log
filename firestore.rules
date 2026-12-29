@@ -172,6 +172,15 @@ service cloud.firestore {
       allow write: if isGM();
     }
 
+    // Chatter, the in-world social feed (Update 126): likes, reposts and posts waiting for the GM's OK,
+    // for a player who has no trainer sheet. Everyone at the table may read them (for the like counts);
+    // a player writes only their own; the GM marks their posts approved or not.
+    match /chatter/{uid} {
+      allow read: if isMember();
+      allow create, update: if isMember() && (isSelf(uid) || isGM());
+      allow delete: if isSelf(uid) || isGM();
+    }
+
     // GM only: loyalty scores, NPC secrets, place notes.
     match /gm/{id} {
       allow read, write: if isGM();
