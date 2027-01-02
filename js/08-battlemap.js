@@ -1102,7 +1102,7 @@ const BM_TER=[['W','Water'],['D','Rough ground'],['B','Wall'],['H','Hazard'],['C
 const BM_TERK={};BM_TER.forEach(t=>{BM_TERK[t[0]]=t[1];});
 const BM_MK=[['note','Note','i'],['trap','Trap','!'],['item','Item','★'],['exit','Exit','E'],['goal','Objective','◆'],['start','Start','S'],['lamp','Lamp','✶']];
 const BM_MKD={};BM_MK.forEach(m=>{BM_MKD[m[0]]=m;});
-const BM_TPMAX=6,BM_MKMAX=40,BM_FMMAX=8,BM_SCENES=12;
+const BM_TPMAX=6,BM_MKMAX=40,BM_FMMAX=8,BM_SCENES=30;
 const bmLibOk=()=>!!(typeof CFG!=='undefined'&&CFG&&S.me.admin);
 const bmFt=n=>n*5;
 
